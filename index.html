@@ -1,0 +1,1527 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="スミヌリ"><meta name="robots" content="noindex"><link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#1d2033"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font-size:14px}img{max-width:100%}[hidden]{display:none!important}</style></head><body><title>スミヌリ</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=M+PLUS+1:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* Layout: frosted-glass control column + document stage on a soft mesh backdrop; floating capsule dock at the bottom (one column under 900px) */
+:root{
+  --bg:#eef1f8; --blob1:#c9d6ff; --blob2:#f6d4ec; --blob3:#cdeee6;
+  --glass:rgba(255,255,255,.62); --glass-strong:rgba(255,255,255,.82); --glass-line:rgba(255,255,255,.9);
+  --ink:#141726; --ink-2:#4a5068; --ink-3:#8a90a6; --hair:rgba(20,23,38,.08);
+  --accent:#4f46e5; --accent-2:#7c3aed; --accent-ink:#ffffff; --accent-soft:rgba(79,70,229,.1);
+  --mark:#ffcc00; --mark-fill:rgba(255,204,0,.34); --manual:#ec4899; --manual-fill:rgba(236,72,153,.24);
+  --ok:#10b981; --warn:#b45309; --warn-soft:rgba(245,158,11,.14);
+  --shadow:0 1px 1px rgba(20,23,38,.04),0 8px 30px rgba(31,38,90,.10);
+  --shadow-lg:0 2px 4px rgba(20,23,38,.06),0 24px 60px rgba(31,38,90,.18);
+  --display:"M PLUS 1","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  --font:"Noto Sans JP",-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI",Meiryo,sans-serif;
+  --r-lg:26px; --r-md:18px; --r-sm:12px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0c0e16; --blob1:#28307a; --blob2:#5a1f55; --blob3:#0f4a45;
+  --glass:rgba(28,31,46,.58); --glass-strong:rgba(34,38,56,.86); --glass-line:rgba(255,255,255,.09);
+  --ink:#f1f2f8; --ink-2:#b4b9cc; --ink-3:#7c829a; --hair:rgba(255,255,255,.08);
+  --accent:#8b8cff; --accent-2:#b18cff; --accent-ink:#0b0c18; --accent-soft:rgba(139,140,255,.16);
+  --ok:#34d399; --warn:#fbbf24; --warn-soft:rgba(251,191,36,.12);
+  --shadow:0 1px 1px rgba(0,0,0,.3),0 8px 30px rgba(0,0,0,.35);
+  --shadow-lg:0 2px 4px rgba(0,0,0,.3),0 24px 60px rgba(0,0,0,.5); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0c0e16; --blob1:#28307a; --blob2:#5a1f55; --blob3:#0f4a45;
+  --glass:rgba(28,31,46,.58); --glass-strong:rgba(34,38,56,.86); --glass-line:rgba(255,255,255,.09);
+  --ink:#f1f2f8; --ink-2:#b4b9cc; --ink-3:#7c829a; --hair:rgba(255,255,255,.08);
+  --accent:#8b8cff; --accent-2:#b18cff; --accent-ink:#0b0c18; --accent-soft:rgba(139,140,255,.16);
+  --ok:#34d399; --warn:#fbbf24; --warn-soft:rgba(251,191,36,.12);
+  --shadow:0 1px 1px rgba(0,0,0,.3),0 8px 30px rgba(0,0,0,.35);
+  --shadow-lg:0 2px 4px rgba(0,0,0,.3),0 24px 60px rgba(0,0,0,.5); color-scheme:dark}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.65;-webkit-font-smoothing:antialiased;min-height:100vh}
+body::after{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;
+  background:radial-gradient(40% 35% at 15% 10%,var(--blob1),transparent 70%),radial-gradient(35% 30% at 90% 15%,var(--blob2),transparent 70%),radial-gradient(45% 40% at 70% 95%,var(--blob3),transparent 70%);filter:blur(10px);opacity:.9}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+svg.i{width:18px;height:18px;flex:none;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.glass{background:var(--glass);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(22px) saturate(170%);backdrop-filter:blur(22px) saturate(170%);box-shadow:var(--shadow)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 130px;max-width:1360px;margin:0 auto}
+/* header */
+header.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;padding-block:4px 22px}
+.brand{display:flex;align-items:center;gap:14px}
+.app-icon{width:48px;height:48px;border-radius:14px;flex:none;background:linear-gradient(140deg,#1d2033,#3b3f63);box-shadow:var(--shadow);display:grid;place-content:center;gap:5px;padding:0 11px}
+.app-icon i{display:block;height:6px;border-radius:2px;background:#fff}
+.app-icon i:first-child{width:18px}.app-icon i:last-child{width:26px;background:linear-gradient(90deg,var(--mark),#ff9f0a)}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(1.45rem,1.1rem + 1.3vw,1.95rem);line-height:1.15;margin:0;letter-spacing:.01em}
+.sub{margin:2px 0 0;font-size:.84rem;color:var(--ink-2)}
+.privacy{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border-radius:999px;font-size:.82rem;font-weight:500;color:var(--ink-2)}
+.privacy .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 4px color-mix(in srgb,var(--ok) 22%,transparent)}
+/* layout */
+.grid{display:grid;grid-template-columns:330px minmax(0,1fr);gap:22px;align-items:start}
+@media (max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.rail{display:flex;flex-direction:column;gap:14px;position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px)}
+@media (max-width:900px){
+  .rail{display:contents}
+  .rail > .card{order:3}
+  .rail > .card.add{order:1}
+  .grid > main{order:2}
+  .grid{gap:14px}
+  /* once documents are in, the add area becomes a slim button so the photo is near the top */
+  body.has-docs .add h2{display:none}
+  body.has-docs .add{padding:10px}
+  body.has-docs .drop{flex-direction:row;justify-content:center;padding:10px 14px;gap:10px}
+  body.has-docs .drop .small{display:none}
+  body.has-docs .drop-icon{width:36px;height:36px;border-radius:11px}
+  body.has-docs .drop-icon svg{width:20px;height:20px}
+  body.has-docs .drop strong{font-size:.95rem}
+  body.has-docs .stage-head,body.has-docs .hint{margin-bottom:8px}
+}
+.card{border-radius:var(--r-lg);padding:18px}
+.card h2{display:flex;align-items:center;gap:8px;font-family:var(--display);font-size:1rem;font-weight:700;margin:0 0 12px;letter-spacing:.02em}
+.card h2 .step{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:.72rem;background:var(--ink);color:var(--bg);font-family:var(--font);font-weight:700}
+/* drop zone */
+.drop{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;border-radius:var(--r-md);padding:22px 14px;cursor:pointer;
+  background:linear-gradient(var(--glass-strong),var(--glass-strong)) padding-box,linear-gradient(135deg,var(--accent),var(--accent-2),var(--manual)) border-box;border:1.5px dashed transparent;transition:transform .15s,box-shadow .15s}
+.drop:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+.drop.over{box-shadow:0 0 0 4px var(--accent-soft)}
+.drop-icon{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 35%,transparent)}
+.drop-icon svg{width:26px;height:26px}
+.drop strong{font-family:var(--display);font-size:1.05rem}
+.small{font-size:.8rem;color:var(--ink-3);line-height:1.55}
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--hair);background:var(--glass-strong);border-radius:999px;padding:9px 16px;font-weight:500;font-size:.9rem;min-height:42px;transition:transform .12s,background .15s,box-shadow .15s}
+.btn:hover{box-shadow:var(--shadow)}
+.btn:active{transform:scale(.97)}
+.btn.primary{border:0;color:var(--accent-ink);background:linear-gradient(135deg,var(--accent),var(--accent-2));font-weight:700;box-shadow:0 8px 22px color-mix(in srgb,var(--accent) 35%,transparent)}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none;box-shadow:none}
+.btn.block{width:100%}
+.btn.ghost{background:transparent;border-color:transparent}
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--hair);border-radius:999px;padding:6px 12px 6px 8px;font-size:.86rem;background:var(--glass-strong);min-height:38px;transition:background .15s,color .15s,border-color .15s}
+.chip .ck{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--ink-3);transition:inherit}
+.chip .ck svg{width:12px;height:12px;stroke-width:3.2;opacity:0}
+.chip .n{font-variant-numeric:tabular-nums;font-size:.74rem;font-weight:700;min-width:1.6em;padding:0 6px;border-radius:999px;background:var(--hair);text-align:center}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip[aria-pressed="true"] .ck{background:var(--mark);border-color:var(--mark);color:#141726}
+.chip[aria-pressed="true"] .ck svg{opacity:1}
+.chip[aria-pressed="true"] .n{background:rgba(255,255,255,.18)}
+textarea{width:100%;min-height:84px;border:1px solid var(--hair);border-radius:var(--r-sm);padding:10px 12px;background:var(--glass-strong);resize:vertical;line-height:1.6}
+textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.stack{display:flex;flex-direction:column;gap:10px}
+.note{display:flex;gap:9px;font-size:.82rem;background:var(--warn-soft);color:var(--warn);border-radius:var(--r-sm);padding:10px 12px;line-height:1.55}
+.note svg{margin-top:2px}
+/* stage */
+.stage-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 14px;margin:2px 4px 12px}
+.stage-head h2{font-family:var(--display);font-size:1.15rem;margin:0}
+.hint{font-size:.86rem;color:var(--ink-2);margin:0 4px 16px;max-width:60em}
+.doc{border-radius:var(--r-lg);margin-bottom:22px;overflow:hidden}
+.doc-head{display:flex;flex-direction:column;gap:8px;padding:12px 14px 12px 18px}
+.doc-top{display:flex;align-items:center;gap:10px}
+.doc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
+.doc-meta .btn{margin-left:auto}
+.btn.remove{flex:none;color:#e11d48;border-color:color-mix(in srgb,#e11d48 30%,transparent);background:transparent;min-height:38px;padding:6px 12px}
+.btn.remove:hover{background:color-mix(in srgb,#e11d48 8%,transparent)}
+#clearAll{color:#e11d48}
+.doc-name{font-weight:700;min-width:0;overflow-wrap:anywhere;flex:1 1 220px}
+.tag{font-size:.72rem;border-radius:999px;padding:3px 10px;background:var(--accent-soft);color:var(--accent);font-weight:700;white-space:nowrap}
+.status{font-size:.8rem;color:var(--ink-3)}
+.pages{display:flex;flex-direction:column;gap:18px;padding:6px 18px 22px}
+@media (max-width:520px){.pages{padding:4px 10px 14px}.card{padding:16px}}
+.page{position:relative;margin:0 auto;width:100%;max-width:880px;background:#fff;line-height:0;border-radius:6px;overflow:hidden;box-shadow:var(--shadow-lg)}
+.page img{display:block;width:100%;height:auto}
+.page{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.page svg{position:absolute;inset:0;width:100%;height:100%}
+.page .pno{position:absolute;right:10px;top:10px;line-height:1.4;font-size:.72rem;font-weight:700;background:rgba(20,23,38,.72);color:#fff;padding:3px 9px;border-radius:999px;pointer-events:none;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.bx{stroke-width:2.5;vector-effect:non-scaling-stroke;cursor:pointer;transition:fill .18s}
+.bx.on{fill:var(--mark-fill);stroke:var(--mark)}
+.bx.on.manual{fill:var(--manual-fill);stroke:var(--manual)}
+.bx.off{fill:transparent;stroke:#8a90a6;stroke-dasharray:6 4;stroke-width:1.5}
+.final .bx.on{fill:#000;stroke:#000}
+.final .bx.off{display:none}
+.draw svg{touch-action:pinch-zoom;cursor:crosshair}
+.draw .bx,.draw .wd{pointer-events:none}
+.wd{fill:transparent;stroke:var(--accent);stroke-opacity:.28;stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke;cursor:pointer}
+.wd:hover{fill:var(--accent-soft);stroke-opacity:.7}
+.final .wd,.draw .wd{display:none}
+.sel{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
+.tmp{fill:var(--manual-fill);stroke:var(--manual);stroke-width:2;vector-effect:non-scaling-stroke}
+.busy{display:flex;align-items:center;gap:12px;padding:6px 18px 20px;font-size:.88rem;color:var(--ink-2)}
+.bar{flex:1;height:8px;border-radius:999px;background:var(--hair);overflow:hidden;max-width:300px}
+.bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:0;transition:width .25s}
+.err{color:#e11d48;font-size:.86rem;padding:4px 18px 18px}
+.empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;border-radius:var(--r-lg);padding:48px 20px;cursor:pointer}
+.empty-art{width:120px;padding:16px 14px;border-radius:12px;background:#fff;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px;margin-bottom:6px}
+.empty-art i{display:block;height:7px;border-radius:3px;background:#dfe3ee}
+.empty-art i:nth-child(2){width:70%}
+.empty-art i.hl{width:55%;background:#141726}
+.empty strong{font-family:var(--display);font-size:1.1rem}
+.foot{text-align:center;padding-block:28px 0;font-size:.78rem;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.update{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));z-index:18;display:flex;align-items:center;gap:10px;padding:8px 8px 8px 18px;border-radius:22px;max-width:calc(100% - 24px);box-shadow:var(--shadow-lg);background:var(--glass-strong)}
+.update-txt{display:flex;flex-direction:column;line-height:1.35;min-width:0}
+.update-txt strong{font-size:.9rem}
+.update .icon-btn{width:38px;height:38px;font-size:1.2rem}
+.sep{border:0;border-top:1px solid var(--hair);margin:4px 0;width:100%}
+.sheet-bg{position:fixed;inset:0;z-index:25;background:rgba(12,14,22,.38);display:flex;align-items:flex-end;justify-content:center;padding:12px max(12px,env(safe-area-inset-right,0px)) calc(12px + env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))}
+@media (min-width:700px){.sheet-bg{align-items:center}}
+.sheet{width:100%;max-width:640px;max-height:calc(100% - 24px);border-radius:var(--r-lg);padding:16px 16px 18px;display:flex;flex-direction:column;gap:10px;background:var(--glass-strong)}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet-head h2{font-family:var(--display);font-size:1.05rem;margin:0}
+.sheet-text{flex:1;min-height:180px;overflow:auto;border:1px solid var(--hair);border-radius:var(--r-sm);padding:12px;background:var(--bg);font-size:.88rem;line-height:1.9;white-space:pre-wrap;overflow-wrap:anywhere}
+.sheet-text:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.sheet-text .tg{background:#141726;color:#fff;border-radius:4px;padding:1px 5px;font-size:.8em;white-space:nowrap}
+.sheet-text .sus{background:rgba(255,204,0,.35);border-bottom:2px dashed var(--mark);padding:0 1px}
+.note .lnk{border:0;background:transparent;color:inherit;text-decoration:underline;font-weight:700;padding:0 2px;cursor:pointer}
+.copybox{width:100%;min-height:160px;font-size:.8rem}
+/* floating dock */
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:15;display:flex;align-items:center;gap:6px;padding:7px;border-radius:999px;max-width:calc(100% - 24px);box-shadow:var(--shadow-lg);background:var(--glass-strong)}
+.seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--hair);position:relative}
+.seg button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;padding:8px 14px;min-height:40px;border-radius:999px;font-weight:500;font-size:.88rem;color:var(--ink-2);transition:background .18s,color .18s,box-shadow .18s}
+.seg button[aria-pressed="true"]{background:var(--glass-strong);color:var(--ink);box-shadow:0 1px 3px rgba(20,23,38,.14)}
+.tog{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 14px;min-height:46px;font-weight:500;font-size:.88rem;background:transparent;color:var(--ink-2)}
+.tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.icon-btn{width:46px;height:46px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:var(--ink-2)}
+.icon-btn:disabled{opacity:.3;cursor:not-allowed}
+.dock .count-pill{display:inline-flex;align-items:baseline;gap:3px;padding:0 10px;font-size:.78rem;color:var(--ink-3);white-space:nowrap}
+.dock .count{font-family:var(--display);font-size:1.15rem;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
+.dock .btn.primary{min-height:46px;padding:0 18px}
+.dock .lbl{display:inline}
+.dock button{white-space:nowrap;flex:none}
+@media (max-width:600px){.dock .lbl{display:none}.seg button,.tog{padding:8px 11px}.dock .count-pill{padding:0 4px}.dock{gap:3px}}
+@media (max-width:370px){.dock .count-pill{display:none}}
+.toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);background:var(--glass-strong);color:var(--ink);padding:10px 18px;border-radius:999px;font-size:.88rem;font-weight:500;z-index:20;max-width:calc(100% - 32px);text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:var(--shadow-lg);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-hand" viewBox="0 0 24 24"><path d="M4 20 14.5 9.5"/><path d="m13 5 6 6"/><path d="M16 3l5 5-3 3-5-5z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
+  <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a3 3 0 0 1 3-3h7"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><path d="M12 17h.01"/></symbol>
+</svg>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <span class="app-icon" aria-hidden="true"><i></i><i></i></span>
+      <div>
+        <h1>スミヌリ</h1>
+        <p class="sub">ケアプラン・アセスメントの個人情報を自動で黒塗り</p>
+      </div>
+    </div>
+    <span class="privacy glass"><span class="dot"></span>AIには送りません・この端末の中だけで処理</span>
+  </header>
+
+  <div class="grid">
+    <aside class="rail">
+      <section class="card glass add">
+        <h2><span class="step">1</span>書類を追加</h2>
+        <label class="drop" id="drop" for="file">
+          <span class="drop-icon"><svg class="i"><use href="#i-up"/></svg></span>
+          <strong>PDF・写真を選ぶ</strong>
+          <span class="small">ドラッグ＆ドロップもOK<br>iPhone・iPadでは「写真を撮る」も選べます</span>
+        </label>
+        <input id="file" type="file" accept="application/pdf,image/*" multiple hidden>
+      </section>
+
+      <section class="card glass">
+        <h2><span class="step">2</span>消す項目</h2>
+        <div class="chips" id="cats"></div>
+      </section>
+
+      <section class="card glass stack">
+        <h2 style="margin:0">必ず消す言葉</h2>
+        <textarea id="words" placeholder="例）山辺 花子、山辺 健一、さくら町" aria-label="必ず消す言葉"></textarea>
+        <span class="small">利用者さん・ご家族の名前を入れると確実に消えます。改行か「、」で区切ります。この欄は保存されません。</span>
+      </section>
+
+      <section class="card glass stack">
+        <h2 style="margin:0"><span class="step">3</span>保存</h2>
+        <button class="btn primary block" id="saveImg" hidden><svg class="i"><use href="#i-photo"/></svg>画像を保存（写真アプリへ）</button>
+        <button class="btn primary block" id="saveAll"><svg class="i"><use href="#i-save"/></svg><span id="saveAllLbl">黒塗りPDFを保存（全書類）</span></button>
+        <hr class="sep">
+        <button class="btn block" id="copyText"><svg class="i"><use href="#i-text"/></svg>文字だけ確認してコピー</button>
+        <span class="small" id="copyHint">AIに貼り付ける用。名前や住所は［氏名］［住所］に置き換わります。</span>
+        <div class="note"><svg class="i"><use href="#i-alert"/></svg><span>手書き・かすれ・縦書きは見落とすことがあります。保存の前に「仕上がり」で全ページを確認してください。</span></div>
+      </section>
+    </aside>
+
+    <main>
+      <div class="stage-head">
+        <h2>書類</h2>
+        <span class="small">黄色＝自動で検出　ピンク＝手で追加</span>
+        <button class="btn ghost" id="clearAll" hidden><svg class="i"><use href="#i-x"/></svg>書類をすべて外す</button>
+      </div>
+      <p class="hint" id="hint">黄色い枠が黒塗りされる場所です。枠をタップすると対象から外せます。</p>
+      <label class="empty glass" id="empty" for="file">
+        <span class="empty-art" aria-hidden="true"><i></i><i></i><i class="hl"></i><i></i></span>
+        <strong>まだ書類がありません</strong>
+        <span class="small">左の「PDF・写真を選ぶ」か、ここをタップして書類を追加してください。<br>ケアプラン・アセスメント・スクリーンショットなどに対応しています。</span>
+      </label>
+      <div id="docs"></div>
+    </main>
+  </div>
+  <footer class="foot"><span id="ver"></span></footer>
+</div>
+
+<div class="update glass" id="update" hidden role="status">
+  <span class="update-txt"><strong id="updTitle">新しいバージョンがあります</strong><span class="small" id="updNote"></span></span>
+  <button class="btn primary" id="updBtn">更新する</button>
+  <button class="icon-btn" id="updClose" aria-label="あとで">×</button>
+</div>
+
+<nav class="dock glass" aria-label="操作">
+  <div class="seg" role="group" aria-label="操作モード">
+    <button id="mReview" aria-pressed="true" title="確認"><svg class="i"><use href="#i-cursor"/></svg><span class="lbl">確認</span></button>
+    <button id="mDraw" aria-pressed="false" title="手で囲む"><svg class="i"><use href="#i-hand"/></svg><span class="lbl">手で囲む</span></button>
+  </div>
+  <button class="tog" id="mFinal" aria-pressed="false" title="仕上がり"><svg class="i"><use href="#i-eye"/></svg><span class="lbl">仕上がり</span></button>
+  <button class="icon-btn" id="undo" disabled title="元に戻す" aria-label="元に戻す"><svg class="i"><use href="#i-undo"/></svg></button>
+  <span class="count-pill"><span class="count" id="total">0</span>か所</span>
+  <button class="btn primary" id="saveDock" title="保存"><svg class="i"><use href="#i-save"/></svg><span class="lbl">保存</span></button>
+</nav>
+<div class="sheet-bg" id="sheetBg" hidden>
+  <section class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">コピーする文字を確認</h2>
+      <button class="icon-btn" id="sheetClose" aria-label="閉じる"><svg class="i"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="note" id="susNote" hidden></div>
+    <div class="sheet-text" id="sheetText" contenteditable="true" spellcheck="false" aria-label="コピーする文字（直接書き直せます）"></div>
+    <span class="small">文字は直接書き直せます。読み間違いもここで直してください。</span>
+    <button class="btn primary block" id="sheetCopy"><svg class="i"><use href="#i-copy"/></svg>コピーする</button>
+  </section>
+</div>
+<div class="sheet-bg" id="saveInfoBg" hidden>
+  <section class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="saveInfoTitle" style="max-width:460px">
+    <h2 id="saveInfoTitle" style="font-family:var(--display);font-size:1.05rem;margin:0">保存先を選ぶ画面を開きます</h2>
+    <p style="margin:0;line-height:1.7">このあと、ブラウザから「<strong>警告：このサイトはあなたが行った編集内容を参照できます</strong>」と表示されることがあります。</p>
+    <p style="margin:0;line-height:1.7">これは、選んだ<strong>そのファイル1つに保存するための確認</strong>です。ほかのファイルを見たり、内容をどこかへ送ったりすることはありません。そのまま「保存」を押してください。</p>
+    <span class="small">この説明は、この端末では最初の1回だけ表示します。</span>
+    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
+      <button class="btn" id="saveInfoCancel">キャンセル</button>
+      <button class="btn primary" id="saveInfoOk">保存先を選ぶ</button>
+    </div>
+  </section>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const SEP = '\u0001';
+const KANJI = '一-鿿々〆ヶ';
+const KATA = 'ァ-ヺー';
+const HIRA = 'ぁ-ゖ';
+
+const CATS = [
+  {k:'name',    label:'氏名',           tag:'氏名',     on:true},
+  {k:'birth',   label:'生年月日',       tag:'生年月日', on:true},
+  {k:'address', label:'住所',           tag:'住所',     on:true},
+  {k:'phone',   label:'電話・メール',   tag:'連絡先',   on:true},
+  {k:'id',      label:'保険者番号など', tag:'番号',     on:true},
+  {k:'family',  label:'家族・緊急連絡先', tag:'家族',   on:true},
+  {k:'facility', label:'施設・事業所', tag:'施設',     on:true},
+  {k:'medical', label:'病院・主治医',   tag:'医療機関', on:false},
+  {k:'staff',   label:'担当者・作成者', tag:'担当者',   on:false},
+];
+const TAGS = Object.fromEntries(CATS.map(c => [c.k, c.tag]));
+TAGS.custom = '指定語'; TAGS.manual = '黒塗り';
+try { const saved = JSON.parse(localStorage.getItem('sumi-cats2') || 'null'); if (saved) CATS.forEach(c => { if (c.k in saved) c.on = !!saved[c.k]; }); } catch (e) {}
+
+const state = { docs: [], mode: 'review', final: false, undo: [], seq: 1 };
+let downloads = null;
+if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
+}
+
+/* ---------- helpers ---------- */
+const toastEl = $('#toast'); let toastT;
+function toast(msg){ toastEl.textContent = msg; toastEl.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => toastEl.classList.remove('show'), 2600); }
+function norm(c){ const n = c.normalize('NFKC'); return n.length === 1 ? n : c; }
+function isHalf(c){ const code = c.charCodeAt(0); return code < 0x2E80 || (code >= 0xFF61 && code <= 0xFF9F); }
+function esc(s){ return s.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch])); }
+function reEsc(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function baseName(n){ return n.replace(/\.[^.]+$/, ''); }
+const tick = () => new Promise(r => setTimeout(r, 0));
+function canvasToBlob(c, type='image/jpeg', q=0.9){ return new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('画像の変換に失敗しました')), type, q)); }
+function loadImg(src){ return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('画像を読み込めませんでした')); i.src = src; }); }
+
+/* ---------- text model: runs -> rows ---------- */
+function buildRows(runs){
+  runs = runs.filter(r => r.chars.length).sort((a, b) => (a.y0 + a.y1) - (b.y0 + b.y1));
+  const rows = [];
+  for (const r of runs){
+    const rh = r.y1 - r.y0; let best = null, bestOv = 0;
+    for (let i = rows.length - 1; i >= Math.max(0, rows.length - 8); i--){
+      const row = rows[i]; const ov = Math.min(row.ry1, r.y1) - Math.max(row.ry0, r.y0);
+      if (ov > 0.5 * Math.min(row.ry1 - row.ry0, rh) && ov > bestOv){ best = row; bestOv = ov; }
+    }
+    if (best) best.runs.push(r); else rows.push({ runs:[r], ry0:r.y0, ry1:r.y1 });
+  }
+  return rows.map(row => {
+    row.runs.sort((a, b) => a.x0 - b.x0);
+    const hs = row.runs.map(r => r.y1 - r.y0).sort((a, b) => a - b);
+    const h = hs[Math.floor(hs.length / 2)];
+    const chars = []; let prevX1 = null;
+    const push = ch => {
+      const last = chars[chars.length - 1];
+      if (ch.n === SEP || ch.n === ' '){
+        if (!last) return;
+        if (last.n === SEP) return;
+        if (last.n === ' '){ if (ch.n === SEP) last.n = SEP; return; }
+      }
+      chars.push(ch);
+    };
+    const ascii = c => c && /[A-Za-z0-9@.+\-]/.test(norm(c));
+    for (const run of row.runs){
+      if (prevX1 !== null){
+        const gap = run.x0 - prevX1;
+        const lastC = chars.length ? chars[chars.length - 1].c : '';
+        if (gap > 1.1 * h) push({ n:SEP });
+        else if (gap > 0.3 * h && (ascii(lastC) && ascii(run.chars[0].c))) push({ n:' ' });
+      }
+      let spaces = 0;
+      for (const ch of run.chars){
+        if (/\s/.test(ch.c)){ spaces += 1; continue; }
+        if (spaces){ push({ n: spaces >= 2 ? SEP : ' ' }); spaces = 0; }
+        push({ c:ch.c, n:norm(ch.c), x0:ch.x0, y0:ch.y0, x1:ch.x1, y1:ch.y1 });
+      }
+      prevX1 = Math.max(prevX1 ?? -Infinity, run.x1);
+    }
+    while (chars.length && (chars[chars.length-1].n === SEP || chars[chars.length-1].n === ' ')) chars.pop();
+    // OCR often reads the katakana long mark ー as 一 or －; fix it next to katakana so names like コーポ match
+    const kata = c => c && /[\u30A1-\u30FA]/.test(c.n);
+    chars.forEach((ch, i) => { if (/^[一－\-—―]$/.test(ch.n) && (kata(chars[i-1]) && (kata(chars[i+1]) || !chars[i+1] || chars[i+1].n === ' ' || chars[i+1].n === SEP))) ch.n = 'ー'; });
+    return { chars, h, str: chars.map(c => c.n).join('') };
+  }).filter(r => r.chars.length);
+}
+
+/* ---------- detection rules ---------- */
+const PREF = '北海道|東京都|京都府|大阪府|(?:青森|岩手|宮城|秋田|山形|福島|茨城|栃木|群馬|埼玉|千葉|神奈川|新潟|富山|石川|福井|山梨|長野|岐阜|静岡|愛知|三重|滋賀|兵庫|奈良|和歌山|鳥取|島根|岡山|広島|山口|徳島|香川|愛媛|高知|福岡|佐賀|長崎|熊本|大分|宮崎|鹿児島|沖縄)県';
+const H = '[-ー−‐–—]';
+const NM = `[${KANJI}${KATA}${HIRA}]`;
+const NM0 = `[${KANJI}${KATA}]`;
+const KIN = '長男|長女|次男|次女|三男|三女|夫|妻|息子|娘|嫁|婿|孫|義母|義父|義姉|義妹|兄|弟|姉|妹|甥|姪|キーパーソン';
+const SURNAMES = '佐藤|鈴木|高橋|田中|伊藤|渡辺|渡邊|山本|中村|小林|加藤|吉田|山田|佐々木|山口|松本|井上|木村|林|斎藤|斉藤|清水|山崎|森|池田|橋本|阿部|石川|山下|中島|石井|小川|前田|岡田|長谷川|藤田|後藤|近藤|村上|遠藤|青木|坂本|斉藤|福田|太田|西村|藤井|金子|岡本|藤原|中野|三浦|原田|中川|松田|竹内|小野|田村|中山|和田|石田|森田|上田|内田|柴田|酒井|宮崎|横山|高木|安藤|宮本|大野|小島|谷口|今井|工藤|高田|増田|丸山|杉山|村田|大塚|新井|小山|平野|藤本|河野|上野|野口|武田|松井|千葉|岩崎|菅原|木下|久保|佐野|野村|松尾|市川|菊地|菊池|杉本|古川|大西|島田|水野|桜井|高野|渡部|吉川|山内|西田|飯田|菅野|服部|小松|北村|安田|五十嵐|川口|平田|関|中田|久保田|岩田|辻|樋口|山中|本田|永井|川村|大久保|野崎|荒木|田口|黒田|高山|松岡|小池|堀|小西|浅野|北川|吉村';
+const BLDG = 'マンション|アパート|ハイツ|コーポ|荘|レジデンス|ハイム|メゾン|パレス|ヒルズ|団地|ビル|コート|シャトー|ガーデン|フラット|カーサ|ドミール|グラン|サンライズ';
+// what may follow a street number: building name and/or room number
+const BLDG_TAIL = new RegExp(`^[ \u0001]?(?:[${KANJI}${KATA}${HIRA}A-Za-z0-9・]{0,20}(?:${BLDG})[${KANJI}${KATA}A-Za-z0-9・]{0,6})?(?: ?[A-Za-z0-9]{1,3}棟)?(?: ?[-ー−#]?[A-Za-z]?\\d{1,4}(?:号室|号|室)?)?`);
+const STOP_HONOR = /(利用者|家族|皆|各位|本人|お客|患者|主治医|先生|担当者|関係者|事業所|ケアマネ|ヘルパー|職員|御中|保護者|市長|区長|町長|村長|様方)$/;
+
+const LABELS = [
+  {cat:'name',    re:'利用者氏名|利用者名|被保険者氏名|本人氏名|患者氏名|患者名|氏名|お名前|名前|フリガナ|ふりがな', max:18, kind:'name'},
+  {cat:'birth',   re:'生年月日', max:22, kind:'digits1'},
+  {cat:'address', re:'現住所|自宅住所|住所地|居住地|住所２|住所2|住所', max:50, kind:'text3'},
+  {cat:'address', re:'建物名・部屋番号|建物名|マンション名|アパート名|方書|番地以降|部屋番号', max:40, kind:'text2'},
+  {cat:'phone',   re:'自宅電話|電話番号|携帯電話|携帯番号|携帯|電話|TEL|Tel|tel|FAX|Fax|連絡先', max:22, kind:'digits6'},
+  {cat:'id',      re:'被保険者証番号|被保険者番号|保険者番号|保険証番号|介護保険番号|受給者証番号|受給者番号|手帳番号|マイナンバー|個人番号', max:22, kind:'digits4'},
+  {cat:'family',  re:'緊急連絡先|キーパーソン|家族氏名|主介護者|介護者氏名|家族連絡先', max:30, kind:'text2'},
+  {cat:'medical', re:'主治医意見書作成医|主治医|かかりつけ医|医療機関名|医療機関|病院名|医師名', max:30, kind:'text2'},
+  {cat:'facility', re:'居宅介護支援事業所名|事業所名|事業者名|施設名|利用施設|入所施設|入所先|通所先|利用先|サービス事業者', max:30, kind:'text2'},
+  {cat:'staff',   re:'居宅サービス計画作成者氏名|計画作成者氏名|計画作成者|介護支援専門員|担当ケアマネジャー|担当ケアマネ|ケアマネジャー|作成者|担当者氏名', max:16, kind:'name'},
+];
+LABELS.forEach(l => { l.rx = new RegExp(`(?:^|(?<=[ (\\[【「]))(?:${l.re})`, 'g'); });
+// words that appear as column headers on care forms; never a person's name or a value
+const HEADER_WORDS = '続柄|同別居|同居|別居|家族構成図|家族構成|受診頻度|頻度|診療科|病名|疾患名|疾患|既往歴|職業|備考|関係|有無|区分|状況|内容|年齢|性別|要介護度|介護度|主訴|服薬|通院|健康状態|特記事項|就労|居住|介護力|支援者|連絡方法|曜日|時間|回数';
+const ANY_LABEL = new RegExp(LABELS.map(l => l.re).join('|') + '|生年月日|性別|年齢|要介護|認定|作成日|作成年月日|事業所|電話|住所|' + HEADER_WORDS, 'g');
+const LEAD_LABEL = new RegExp(`^(?:${ANY_LABEL.source})+[ :：]*`);
+const HEADER_ONLY = new RegExp(`^(?:${HEADER_WORDS}|${LABELS.map(l => l.re).join('|')}|生年月日|氏名|住所|電話)$`);
+// a whole table cell that looks like a person's name
+function nameCell(t){
+  const c = t.replace(/[\s\u3000]/g, '').replace(/[様殿]$/, '');
+  if (c.length < 2 || c.length > 12) return false;
+  if (!new RegExp(`^[${KANJI}${KATA}${HIRA}・]+$`).test(c)) return false;
+  if (HEADER_ONLY.test(c)) return false;
+  ANY_LABEL.lastIndex = 0; if (ANY_LABEL.test(c)) return false;
+  if (new RegExp(`^(?:${KIN}|本人|父|母|祖父|祖母|なし|無|有|あり|同居|別居)$`).test(c)) return false;
+  return true;
+}
+// names found through table structure: the column under a 氏名 header, and the cell beside a 続柄 word
+function tableNames(page){
+  const out = [];
+  const rows = page.rows;
+  rows.forEach((row, i) => {
+    const segs = segmentsOf(row.str);
+    const texts = segs.map(g => row.str.slice(g.a, g.b).trim());
+    // cell beside a kinship word (家族構成表: 山田太郎 | 長男 | 同居)
+    texts.forEach((t, k) => {
+      if (!new RegExp(`^(?:${KIN}|父|母|祖父|祖母)$`).test(t.replace(/\s/g, ''))) return;
+      for (const kk of [k - 1, k + 1]) if (texts[kk] && nameCell(texts[kk])) out.push({ row:i, a:segs[kk].a, b:segs[kk].b, cat:'family' });
+    });
+    // column under a name header
+    texts.forEach((t, k) => {
+      const head = t.replace(/\s/g, '');
+      if (!/^(?:氏名|利用者氏名|利用者名|お名前|名前|家族氏名|被保険者氏名|フリガナ|ふりがな)$/.test(head)) return;
+      const ch = row.chars[segs[k].a]; if (!ch || ch.x0 === undefined) return;
+      const hx0 = ch.x0, hx1 = row.chars[segs[k].b - 1].x1;
+      const cat = texts.some(x => /続柄|家族/.test(x)) || head === '家族氏名' ? 'family' : 'name';
+      let misses = 0;
+      for (let j = i + 1; j < rows.length && j <= i + 15 && misses < 2; j++){
+        const r = rows[j]; const sg = segmentsOf(r.str);
+        const hit = sg.find(g => { const c0 = r.chars[g.a]; if (!c0 || c0.x0 === undefined) return false; const cx0 = c0.x0, cx1 = r.chars[g.b - 1].x1; return cx0 < hx1 + row.h * 3 && cx1 > hx0 - row.h * 0.5; });
+        if (!hit){ misses++; continue; }
+        const txt = r.str.slice(hit.a, hit.b).trim();
+        ANY_LABEL.lastIndex = 0;
+        if (HEADER_ONLY.test(txt.replace(/\s/g, ''))) break;
+        if (nameCell(txt)) { out.push({ row:j, a:hit.a, b:hit.b, cat }); misses = 0; } else misses++;
+      }
+    });
+  });
+  return out;
+}
+
+
+function cutValue(kind, s){
+  // returns length of usable prefix of s for this kind (0 = invalid)
+  let t = s;
+  ANY_LABEL.lastIndex = 0; const m = ANY_LABEL.exec(t); if (m && m.index > 0) t = t.slice(0, m.index); else if (m && m.index === 0) return 0;
+  if (kind === 'name'){
+    const stop = t.search(/[様殿(（\d]|さん|男性|女性/); if (stop >= 0) t = t.slice(0, stop);
+    t = t.replace(/[\s:：、,]+$/, '');
+    const core = t.replace(/\s/g, '');
+    if (core.length < 2 || core.length > 20) return 0;
+    if (!new RegExp(`^[${KANJI}${KATA}${HIRA}A-Za-z・\\s]+$`).test(t)) return 0;
+    if (HEADER_ONLY.test(core)) return 0;
+    return t.length;
+  }
+  t = t.replace(/[\s:：、,]+$/, '');
+  const digits = (t.match(/\d/g) || []).length;
+  if (kind === 'digits1' && digits < 1) return 0;
+  if (kind === 'digits4' && digits < 4) return 0;
+  if (kind === 'digits6' && digits < 6) return 0;
+  if (kind === 'text3' && t.replace(/\s/g,'').length < 3) return 0;
+  if (kind === 'text2' && t.replace(/\s/g,'').length < 2) return 0;
+  return t.length;
+}
+
+function segmentsOf(s){
+  const segs = []; let a = 0;
+  for (let i = 0; i <= s.length; i++){ if (i === s.length || s[i] === SEP){ segs.push({ a, b:i }); a = i + 1; } }
+  return segs;
+}
+
+function labelScan(row, add){
+  const s = row.str, segs = segmentsOf(s);
+  segs.forEach((seg, si) => {
+    const text = s.slice(seg.a, seg.b);
+    for (const L of LABELS){
+      L.rx.lastIndex = 0; let m;
+      while ((m = L.rx.exec(text))){
+        let start = seg.a + m.index + m[0].length;
+        while (start < seg.b && /[\s:：)）】\]」]/.test(s[start])) start++;
+        let rest = s.slice(start, Math.min(seg.b, start + L.max));
+        let len = rest.trim() ? cutValue(L.kind, rest) : 0;
+        if (len){ add(start, start + len, L.cat, L.kind); continue; }
+        if (!rest.replace(/[\s:：()（）]/g, '') && segs[si + 1]){
+          const nx = segs[si + 1]; const v = s.slice(nx.a, Math.min(nx.b, nx.a + L.max));
+          len = cutValue(L.kind, v);
+          if (len) add(nx.a, nx.a + len, L.cat, L.kind);
+        }
+      }
+    }
+  });
+}
+
+const PATTERNS = [
+  {cat:'id', re:/(?<![\d-])(?:\d{12}|\d{10})(?![\d-])/g},
+  {cat:'phone', re:new RegExp(`(?<![\\d-])(?:\\+81 ?${H}? ?)?\\(?0\\d{1,4}\\)? ?${H}? ?\\(?\\d{1,4}\\)? ?${H}? ?\\d{3,4}(?!\\d)`, 'g'),
+    ok:m => { const d = m[0].replace(/\D/g, '').replace(/^81/, '0'); return d.length >= 10 && d.length <= 11; }},
+  {cat:'phone', re:/[\w.+-]+@[\w-]{2,}[\w.-]*/g},
+  {cat:'address', re:new RegExp(`〒? ?(?<!\\d)\\d{3}${H}\\d{4}(?!\\d)`, 'g')},
+  {cat:'address', re:new RegExp(`(?:${PREF})[^${SEP}]{2,40}`, 'g'), ok:m => /[0-9一二三四五六七八九十]/.test(m[0]), cut:true},
+  {cat:'address', re:new RegExp(`[${KANJI}${HIRA}${KATA}]{1,6}[市区町村郡][${KANJI}${HIRA}${KATA}]{1,12}\\d+(?:丁目|番地?|号|${H})[0-9番地号の\\-ー−‐–—]*`, 'g')},
+  {cat:'address', re:new RegExp(`[${KANJI}]{1,4}町[${KANJI}${HIRA}${KATA}]{0,6}\\d+${H}\\d+(?:${H}\\d+)?`, 'g')},
+  {cat:'address', re:new RegExp(`[${KANJI}${KATA}${HIRA}A-Za-z0-9・]{0,16}(?:${BLDG})[${KANJI}${KATA}${HIRA}A-Za-z0-9・]{0,10}(?: ?[A-Za-z0-9]{1,3}棟)?(?: ?[A-Za-z]?\\d{1,4}(?:号室|号|室)?)?`, 'g')},
+  {cat:'address', re:/(?<!\d)\d{1,4} ?号室/g},
+  {cat:'birth', re:/(?:明治|大正|昭和|[MTS]\.?) ?(?:\d{1,2}|元) ?[年.\/-] ?\d{1,2} ?[月.\/-] ?\d{1,2} ?日?/g},
+  {cat:'birth', re:/(?<!\d)19[0-5]\d ?[年.\/-] ?\d{1,2} ?[月.\/-] ?\d{1,2} ?日?/g},
+  {cat:'name', re:new RegExp(`(${NM}{2,9}) ?(?:様|殿)`, 'dg'), grp:1,
+    fix:(s, a, b) => { ANY_LABEL.lastIndex = 0; let lm, cut = a; const seg = s.slice(a, b); while ((lm = ANY_LABEL.exec(seg))) cut = a + lm.index + lm[0].length; a = cut; while (a < b && new RegExp(`[${HIRA}]`).test(s[a]) && b - a > 2) a++; const t = s.slice(a, b).replace(/\s/g,''); if (STOP_HONOR.test(t) || t.length < 2) return null; return [a, b]; }},
+  {cat:'name', re:new RegExp(`(?<![${KANJI}])(?:${SURNAMES}) ?[${KANJI}${HIRA}${KATA}]{1,3}(?=$|[${SEP} 様さ殿(:、,])`, 'g'),
+    fix:(s, a, b) => /(病院|医院|医師|先生|市|区|町|村|県|駅|店|課|科|部|室)$/.test(s.slice(a, b)) ? null : [a, b]},
+  {cat:'medical', re:new RegExp(`[${KANJI}${KATA}${HIRA}A-Za-z0-9・]{1,15}(?:病院|医院|クリニック|診療所)`, 'g')},
+  {cat:'facility', re:new RegExp(`[${KANJI}${KATA}${HIRA}A-Za-z0-9・ー]{1,14}(?:デイサービスセンター|デイサービス|デイケア|ショートステイ|特別養護老人ホーム|特養|介護老人保健施設|老人保健施設|老健|グループホーム|有料老人ホーム|老人ホーム|サービス付き高齢者向け住宅|サ高住|ケアハウス|小規模多機能型居宅介護|小規模多機能|看護小規模多機能|訪問介護事業所|訪問介護|訪問看護ステーション|訪問看護|訪問入浴|ヘルパーステーション|居宅介護支援事業所|地域包括支援センター|包括支援センター|介護センター|福祉センター|ケアセンター|ケアプランセンター|事業所|苑|の里|の郷|の家|荘)`, 'g'),
+    fix:(s, a, b) => {
+      const m = s.slice(a, b).match(new RegExp(`^(.*?)(?:デイサービスセンター|デイサービス|デイケア|ショートステイ|特別養護老人ホーム|特養|介護老人保健施設|老人保健施設|老健|グループホーム|有料老人ホーム|老人ホーム|サービス付き高齢者向け住宅|サ高住|ケアハウス|小規模多機能型居宅介護|小規模多機能|看護小規模多機能|訪問介護事業所|訪問介護|訪問看護ステーション|訪問看護|訪問入浴|ヘルパーステーション|居宅介護支援事業所|地域包括支援センター|包括支援センター|介護センター|福祉センター|ケアセンター|ケアプランセンター|事業所|苑|の里|の郷|の家|荘)$`)); if (!m) return null;
+      let pre = m[1];
+      // drop words before the last particle (週2回のデイサービス → nothing left); a particle follows a non-hiragana char, so かえで keeps its で
+      const pm = [...pre.matchAll(/(?<=[^\u3041-\u3096])[をがはにでとへも]|[、。・]/g)].pop();
+      if (pm){ const tail = pre.slice(pm.index + pm[0].length); a += pre.length - tail.length; pre = tail; }
+      // a generic office label glued in front (居宅介護支援事業所みどり居宅介護支援事業所): skip it
+      const GEN = `(?:通所介護|通所リハビリ|訪問|短期入所|生活介護|認知症対応型|地域密着型|指定|居宅|介護|福祉|在宅|老人|高齢者|有料|住宅型|介護付き?|小規模|看護|総合|地域|利用|当|他|各|近く|近所|新しい|別の|同じ|その|この|当該|担当|併設|系列|法人|市内|区内|町内|支援|事業)*(?:デイサービスセンター|デイサービス|デイケア|ショートステイ|特別養護老人ホーム|特養|介護老人保健施設|老人保健施設|老健|グループホーム|有料老人ホーム|老人ホーム|サービス付き高齢者向け住宅|サ高住|ケアハウス|小規模多機能型居宅介護|小規模多機能|看護小規模多機能|訪問介護事業所|訪問介護|訪問看護ステーション|訪問看護|訪問入浴|ヘルパーステーション|居宅介護支援事業所|地域包括支援センター|包括支援センター|介護センター|福祉センター|ケアセンター|ケアプランセンター|事業所|苑|の里|の郷|の家|荘)`;
+      let lm; while ((lm = new RegExp(`^${GEN}`).exec(pre)) && lm[0].length < pre.length){ a += lm[0].length; pre = pre.slice(lm[0].length); }
+      if (/^の/.test(pre)) { a += 1; pre = pre.slice(1); }
+      if (pre.replace(/[ー・]/g, '').length < 2) return null;
+      if (new RegExp(`^(?:通所介護|通所リハビリ|訪問|短期入所|生活介護|認知症対応型|地域密着型|指定|居宅|介護|福祉|在宅|老人|高齢者|有料|住宅型|介護付き?|小規模|看護|総合|地域|利用|当|他|各|近く|近所|新しい|別の|同じ|その|この|当該|担当|併設|系列|法人|市内|区内|町内)+$`).test(pre) || /\d/.test(pre)) return null;
+      return [a, b];
+    }},
+  {cat:'medical', re:new RegExp(`(?<![${KANJI}])[${KANJI}${KATA}${HIRA}]{1,8}(?:内科|外科|整形外科|歯科|眼科|皮膚科|耳鼻科|耳鼻咽喉科|泌尿器科|精神科|心療内科|脳神経外科|循環器内科|消化器内科|呼吸器内科|婦人科|小児科|形成外科|リハビリテーション科)(?![${KANJI}])`, 'g'), fix:(s, a, b) => /^(?:内科|外科|整形外科|歯科|眼科|皮膚科|耳鼻科|耳鼻咽喉科|泌尿器科|精神科|心療内科|脳神経外科|循環器内科|消化器内科|呼吸器内科|婦人科|小児科|形成外科|リハビリテーション科|心療|整形|脳神経|循環器|消化器|呼吸器|総合|一般|訪問|かかりつけ)?(?:内科|外科|整形外科|歯科|眼科|皮膚科|耳鼻科|耳鼻咽喉科|泌尿器科|精神科|心療内科|脳神経外科|循環器内科|消化器内科|呼吸器内科|婦人科|小児科|形成外科|リハビリテーション科)$/.test(s.slice(a, b)) ? null : [a, b]},
+  {cat:'medical', re:new RegExp(`[${KANJI}]{1,4} ?(?:医師|Dr\\.?)`, 'g'), fix:(s,a,b) => /^(主治|担当|専門|嘱託|かかりつけ)/.test(s.slice(a,b)) ? null : [a,b]},
+  {cat:'family', re:new RegExp(`(?<![${KANJI}])(?:${KIN})[${SEP} :：(]+(${NM0}{1,6}(?: ?${NM}{1,6})?)(?=$|[${SEP} (様さ0-9:])`, 'dg'), grp:1, learn:true, fix:(s, a, b) => nameCell(s.slice(a, b)) ? [a, b] : null},
+];
+
+function cutAtLabel(s, a, b){
+  ANY_LABEL.lastIndex = 0; const sub = s.slice(a, b); const m = ANY_LABEL.exec(sub);
+  return (m && m.index > 1) ? a + m.index : b;
+}
+
+function detectRow(row, enabled, dictRx){
+  const s = row.str, out = [];
+  const add = (a, b, cat) => {
+    while (a < b && /[\s\u0001:：、。,()（）「」]/.test(s[a])) a++;
+    while (b > a && /[\s\u0001:：、。,()（）「」]/.test(s[b-1])) b--;
+    if (b > a && enabled.has(cat)) out.push({ a, b, cat });
+  };
+  for (const p of PATTERNS){
+    p.re.lastIndex = 0; let m;
+    while ((m = p.re.exec(s))){
+      if (!m[0].length){ p.re.lastIndex++; continue; }
+      if (p.ok && !p.ok(m)) continue;
+      let a, b;
+      if (p.grp){ [a, b] = m.indices[p.grp]; } else { a = m.index; b = a + m[0].length; }
+      if (p.cut) b = cutAtLabel(s, a, b);
+      if (p.fix){ const r = p.fix(s, a, b); if (!r) continue; [a, b] = r; }
+      // OCR glues a field label to its value (主治医さくら整形外科): keep the label visible
+      const lead = LEAD_LABEL.exec(s.slice(a, b)); if (lead && lead[0].length < b - a) a += lead[0].length;
+      add(a, b, p.cat);
+    }
+  }
+  labelScan(row, (a, b, cat) => add(a, b, cat));
+  // extend addresses through the building name and room number that follow the street number
+  for (const o of out){
+    if (o.cat !== 'address') continue;
+    const m = BLDG_TAIL.exec(s.slice(o.b));
+    if (!m || !m[0].replace(/[ \u0001]/g, '').length) continue;
+    const hasBldg = new RegExp(BLDG).test(m[0]);
+    // across a column gap only a real building name counts; a bare number there is probably a phone or ID
+    if (hasBldg || (!m[0].startsWith('\u0001') && /\d/.test(m[0]))) o.b += m[0].length;
+  }
+  if (dictRx){
+    dictRx.lastIndex = 0; let m;
+    while ((m = dictRx.exec(s))){ if (!m[0].length){ dictRx.lastIndex++; continue; } const custom = state.customSet.has(m[0].replace(/\s/g,'')); out.push({ a:m.index, b:m.index + m[0].length, cat: custom ? 'custom' : 'name' }); }
+  }
+  out.sort((x, y) => x.a - y.a || y.b - x.b);
+  const merged = [];
+  for (const o of out){ const last = merged[merged.length - 1]; if (last && o.a < last.b){ last.b = Math.max(last.b, o.b); } else merged.push({ ...o }); }
+  return merged;
+}
+
+function rangeToBoxes(row, a, b){
+  const boxes = []; let cur = null;
+  for (let i = a; i < b; i++){
+    const ch = row.chars[i];
+    if (ch.n === SEP){ if (cur){ boxes.push(cur); cur = null; } continue; }
+    if (ch.x0 === undefined) continue;
+    if (!cur) cur = { x0:ch.x0, y0:ch.y0, x1:ch.x1, y1:ch.y1 };
+    else { cur.x0 = Math.min(cur.x0, ch.x0); cur.y0 = Math.min(cur.y0, ch.y0); cur.x1 = Math.max(cur.x1, ch.x1); cur.y1 = Math.max(cur.y1, ch.y1); }
+  }
+  if (cur) boxes.push(cur);
+  const pad = row.h * 0.14;
+  return boxes.map(bx => ({ x0:bx.x0 - pad, y0:bx.y0 - pad, x1:bx.x1 + pad, y1:bx.y1 + pad }));
+}
+
+function learnName(raw, set){
+  const t = raw.replace(/[(（\d].*$/, '').replace(new RegExp(`^(?:${KIN})[\\s:：]*`), '').replace(/[様殿]$/, '').trim();
+  if (new RegExp(`^(?:${KIN})$`).test(t) || !nameCell(t)) return;
+  const parts = t.split(/\s+/).filter(Boolean);
+  const full = parts.join('');
+  const ok = new RegExp(`^[${KANJI}${KATA}${HIRA}]{2,12}$`);
+  if (ok.test(full)) set.add(full);
+  if (parts.length >= 2 && parts[0].length >= 2 && new RegExp(`^[${KANJI}]{2,4}$`).test(parts[0])) set.add(parts[0]);
+}
+
+function allPages(){ return state.docs.flatMap(d => d.pages.filter(p => p.rows)); }
+
+function detectAll(){
+  const enabled = new Set(CATS.filter(c => c.on).map(c => c.k)); enabled.add('custom');
+  const learned = new Set();
+  const all = new Set(LABELS.map(l => l.cat));
+  for (const page of allPages()){
+    page.tableHits = tableNames(page).filter(h => enabled.has(h.cat));
+    for (const h of page.tableHits) learnName(page.rows[h.row].str.slice(h.a, h.b), learned);
+    for (const row of page.rows){
+      labelScan(row, (a, b, cat) => { if ((cat === 'name' || cat === 'family') && enabled.has(cat)) learnName(row.str.slice(a, b), learned); });
+      const fam = PATTERNS.find(p => p.learn); fam.re.lastIndex = 0; let m;
+      if (enabled.has('family')) while ((m = fam.re.exec(row.str))) if (nameCell(m[1])) learnName(m[1], learned);
+    }
+  }
+  const custom = $('#words').value.split(/[\n、,，]+/).map(w => w.replace(/\s/g, '')).filter(w => w.length >= 1);
+  state.customSet = new Set(custom);
+  const terms = [...new Set([...custom, ...learned])].sort((a, b) => b.length - a.length);
+  const dictRx = terms.length ? new RegExp(terms.map(t => [...t].map(c => reEsc(norm(c))).join(' ?')).join('|'), 'g') : null;
+  for (const page of allPages()){
+    const offKeys = new Set(page.boxes.filter(b => b.auto && !b.on).map(b => b.key));
+    const keep = page.boxes.filter(b => !b.auto);
+    const autos = [];
+    const rowMatches = page.rows.map(row => detectRow(row, enabled, dictRx));
+    for (const h of (page.tableHits || [])) if (!rowMatches[h.row].some(m => m.a <= h.a && m.b >= h.b)) rowMatches[h.row].push({ a:h.a, b:h.b, cat:h.cat });
+    // an address that wraps: the short line right under it ending in a room number is the building + room
+    if (enabled.has('address')) page.rows.forEach((row, i) => {
+      const next = page.rows[i + 1]; if (!next) return;
+      const addr = rowMatches[i].find(m => m.cat === 'address' && m.b >= row.str.replace(/[\s\u0001]+$/, '').length - 1);
+      if (!addr) return;
+      const seg0 = segmentsOf(next.str)[0]; const t = next.str.slice(seg0.a, seg0.b).trim();
+      const startA = row.chars[addr.a] && row.chars[addr.a].x0, startN = next.chars[seg0.a] && next.chars[seg0.a].x0;
+      const aligned = startA !== undefined && startN !== undefined && Math.abs(startA - startN) < row.h * 6;
+      const gap = next.chars[0].y0 - row.chars[addr.a].y1;
+      if (aligned && gap < row.h * 1.5 && t.length <= 25 && (new RegExp(BLDG).test(t) || /[A-Za-z]?\d{2,4}(号室|号|室)?$/.test(t)) && !rowMatches[i + 1].some(m => m.a <= seg0.a && m.b >= seg0.b))
+        rowMatches[i + 1].push({ a: seg0.a, b: seg0.b, cat:'address' });
+    });
+    for (const [ri, row] of page.rows.entries()){
+      for (const m of rowMatches[ri]){
+        for (const bx of rangeToBoxes(row, m.a, m.b)){
+          const key = m.cat + ':' + Math.round(bx.x0 / 8) + ':' + Math.round(bx.y0 / 8);
+          autos.push({ id: state.seq++, ...bx, cat:m.cat, text:row.str.slice(m.a, m.b).replace(/\s+/g, ' '), auto:true, key, on: !offKeys.has(key) });
+        }
+      }
+    }
+    page.boxes = autos.concat(keep);
+  }
+  state.undo = [];
+  renderAllOverlays(); updateCounts();
+}
+
+/* ---------- extraction ---------- */
+function pdfRuns(tc, vp){
+  const runs = [];
+  for (const it of tc.items){
+    if (!it.str || !it.str.trim()) continue;
+    const t = pdfjsLib.Util.transform(vp.transform, it.transform);
+    const fh = Math.hypot(t[2], t[3]); if (fh < 1) continue;
+    if (Math.abs(t[1]) > Math.abs(t[0]) || t[0] < 0) continue; // rotated / vertical text not supported yet
+    const x = t[4], base = t[5];
+    const str = [...it.str];
+    let w = it.width * vp.scale; if (!(w > 0)) w = fh * str.length * 0.9;
+    const y0 = base - fh * 0.9, y1 = base + fh * 0.16;
+    const ws = str.map(c => /\s/.test(c) ? 0.33 : (isHalf(c) ? 0.55 : 1)); const tot = ws.reduce((p, q) => p + q, 0) || 1;
+    let cx = x;
+    const chars = str.map((c, i) => { const cw = w * ws[i] / tot; const o = { c, x0:cx, x1:cx + cw, y0, y1 }; cx += cw; return o; });
+    runs.push({ chars, x0:x, x1:x + w, y0, y1 });
+  }
+  return runs;
+}
+
+function b64ToBytes(s){ const bin = atob(s.trim()); const out = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i); return out; }
+let cmapsPromise = null;
+class JaCMapReader {
+  constructor(){}
+  async fetch({ name }){
+    if (!cmapsPromise) cmapsPromise = fetch(new URL('cmaps-ja.json', document.baseURI).href).then(r => { if (!r.ok) throw new Error('cmap'); return r.json(); });
+    const all = await cmapsPromise;
+    if (!all[name]) throw new Error('この文字コードには対応していません: ' + name);
+    return { cMapData: b64ToBytes(all[name]), compressionType: 1 };
+  }
+}
+let ocrPromise = null, ocrProgress = null;
+function getOCR(){
+  if (!ocrPromise){
+    ocrPromise = (async () => {
+      if (!window.Tesseract) throw new Error('文字読み取りの部品を読み込めませんでした');
+      const base = new URL('./', document.baseURI).href;
+      const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('文字読み取りの準備がタイムアウトしました')), 120000));
+      const w = await Promise.race([timeout, Tesseract.createWorker('jpn', 1, {
+        workerPath: base + 'boot.js', corePath: base, langPath: base.replace(/\/$/, ''),
+        workerBlobURL: false, gzip: true, cacheMethod: 'none',
+        logger: m => { if (ocrProgress) ocrProgress(m); },
+        errorHandler: e => console.error(e)
+      })]);
+      await w.setParameters({ tessedit_pageseg_mode: '11' });
+      return w;
+    })();
+    ocrPromise.catch(() => { ocrPromise = null; });
+  }
+  return ocrPromise;
+}
+function ocrWords(data){
+  if (data.words && data.words.length) return data.words;
+  const out = [];
+  (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => (l.words || []).forEach(w => out.push(w)))));
+  return out;
+}
+// Prepares a photo or screenshot for OCR: grayscale, stretch contrast, flip light-on-dark screens, enlarge small images.
+function ocrCanvas(src){
+  const k = Math.max(src.width, src.height) < 1800 ? 2 : 1;
+  const c = document.createElement('canvas'); c.width = src.width * k; c.height = src.height * k;
+  const ctx = c.getContext('2d', { willReadFrequently:true });
+  ctx.imageSmoothingQuality = 'high'; ctx.drawImage(src, 0, 0, c.width, c.height);
+  const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data;
+  const hist = new Uint32Array(256); let sum = 0; const n = d.length / 4;
+  for (let i = 0; i < d.length; i += 4){ const y = (d[i] * 299 + d[i+1] * 587 + d[i+2] * 114) / 1000 | 0; d[i] = y; hist[y]++; sum += y; }
+  let lo = 0, hi = 255, acc = 0;
+  for (; lo < 255; lo++){ acc += hist[lo]; if (acc > n * 0.01) break; }
+  acc = 0; for (; hi > 0; hi--){ acc += hist[hi]; if (acc > n * 0.01) break; }
+  const invert = sum / n < 110;
+  // mostly-white screenshots: both percentiles land on white, so keep a wide range instead of crushing everything to black
+  if (hi - lo < 120){ if (invert) hi = Math.min(255, lo + 200); else lo = Math.max(0, hi - 200); }
+  const span = Math.max(1, hi - lo);
+  for (let i = 0; i < d.length; i += 4){ let v = (d[i] - lo) * 255 / span; v = v < 0 ? 0 : v > 255 ? 255 : v; if (invert) v = 255 - v; d[i] = d[i+1] = d[i+2] = v; }
+  // erase table ruling lines: long straight runs of dark pixels confuse the OCR far more than anything else
+  const W = c.width, Hh = c.height, dark = i => d[i] < 140;
+  const hMin = Math.max(120, W * 0.06), vMin = Math.max(90, Hh * 0.035);
+  const wipe = [];
+  for (let y = 0; y < Hh; y++){
+    let run = 0;
+    for (let x = 0; x <= W; x++){
+      if (x < W && dark((y * W + x) * 4)) { run++; continue; }
+      if (run >= hMin) wipe.push([x - run, y, run, 1]);
+      run = 0;
+    }
+  }
+  for (let x = 0; x < W; x++){
+    let run = 0;
+    for (let y = 0; y <= Hh; y++){
+      if (y < Hh && dark((y * W + x) * 4)) { run++; continue; }
+      if (run >= vMin) wipe.push([x, y - run, 1, run]);
+      run = 0;
+    }
+  }
+  for (const [x0, y0, w, h] of wipe){
+    for (let y = Math.max(0, y0 - 1); y < Math.min(Hh, y0 + h + 1); y++)
+      for (let x = Math.max(0, x0 - 1); x < Math.min(W, x0 + w + 1); x++){ const i = (y * W + x) * 4; d[i] = d[i+1] = d[i+2] = 255; }
+  }
+  ctx.putImageData(img, 0, 0);
+  return { c, k };
+}
+
+function rotateCanvas(src, deg){
+  if (!deg) return src;
+  const c = document.createElement('canvas');
+  const swap = deg === 90 || deg === 270;
+  c.width = swap ? src.height : src.width; c.height = swap ? src.width : src.height;
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.translate(c.width / 2, c.height / 2); ctx.rotate(deg * Math.PI / 180); ctx.drawImage(src, -src.width / 2, -src.height / 2);
+  return c;
+}
+// Try-reads a small copy in each orientation and returns the angle (clockwise) that makes the text upright.
+async function bestRotation(canvas, onStep){
+  const worker = await getOCR();
+  const k = Math.min(1, 1300 / Math.max(canvas.width, canvas.height));
+  const small = document.createElement('canvas'); small.width = Math.round(canvas.width * k); small.height = Math.round(canvas.height * k);
+  small.getContext('2d').drawImage(canvas, 0, 0, small.width, small.height);
+  const score = async deg => {
+    const prep = ocrCanvas(rotateCanvas(small, deg));
+    const { data } = await worker.recognize(prep.c, {}, { blocks:true, text:true });
+    prep.c.width = prep.c.height = 0;
+    let n = 0;
+    for (const w of ocrWords(data)){ const t = (w.text || '').trim(); if (w.confidence >= 60 && /[\u3040-\u30FF\u4E00-\u9FFF0-9]/.test(t)) n += [...t].length; }
+    return n;
+  };
+  const results = {};
+  for (const deg of [0, 90, 270, 180]){
+    if (onStep) onStep(deg);
+    results[deg] = await score(deg);
+    if (deg === 0 && results[0] >= 40) return 0; // clearly upright already
+  }
+  small.width = small.height = 0;
+  let best = 0; for (const d of [90, 270, 180]) if (results[d] > results[best] * 1.3 + 5) best = d;
+  return best;
+}
+async function ocrRuns(canvas, onProg){
+  const worker = await getOCR();
+  ocrProgress = m => { if (m.status === 'recognizing text' && onProg) onProg(m.progress); };
+  const prep = ocrCanvas(canvas);
+  const { data } = await worker.recognize(prep.c, {}, { blocks:true, text:true });
+  const k = prep.k; prep.c.width = prep.c.height = 0;
+  ocrProgress = null;
+  const sc = bb => ({ x0:bb.x0 / k, y0:bb.y0 / k, x1:bb.x1 / k, y1:bb.y1 / k });
+  const runs = [];
+  for (const w of ocrWords(data)){
+    const txt = (w.text || '').trim(); if (!txt || /^[|｜_—=\-~〜]+$/.test(txt)) continue;
+    if (w.confidence < 20 && !/[\d一-鿿]/.test(txt)) continue;
+    let chars; const wb = sc(w.bbox);
+    const syms = (w.symbols || []).filter(s => s.text && s.text.trim() && !/^[|｜]$/.test(s.text.trim()));
+    if (syms.length){ chars = syms.map(s => { const b = sc(s.bbox); return { c:s.text, x0:b.x0, y0:wb.y0, x1:b.x1, y1:wb.y1 }; }); }
+    else { const cs = [...txt]; const cw = (wb.x1 - wb.x0) / cs.length; chars = cs.map((c, i) => ({ c, x0:wb.x0 + i*cw, x1:wb.x0 + (i+1)*cw, y0:wb.y0, y1:wb.y1 })); }
+    runs.push({ chars, ...wb });
+  }
+  return runs;
+}
+
+async function finishPage(page, canvas, runs){
+  page.w = canvas.width; page.h = canvas.height;
+  const blob = await canvasToBlob(canvas, 'image/jpeg', 0.92);
+  page.url = URL.createObjectURL(blob);
+  page.rows = buildRows(runs);
+  page.words = [];
+  page.rows.forEach((row, ri) => {
+    let a = null;
+    const flush = b => {
+      if (a === null) return;
+      const bxs = rangeToBoxes(row, a, b);
+      if (bxs.length) { const u = bxs.reduce((p, q) => ({ x0:Math.min(p.x0, q.x0), y0:Math.min(p.y0, q.y0), x1:Math.max(p.x1, q.x1), y1:Math.max(p.y1, q.y1) })); page.words.push({ row:ri, a, b, ...u }); }
+      a = null;
+    };
+    row.chars.forEach((ch, i) => { if (ch.n === SEP || ch.n === ' ') flush(i); else if (a === null) a = i; });
+    flush(row.chars.length);
+  });
+  page.nChars = page.rows.reduce((s, r) => s + r.chars.filter(c => c.x0 !== undefined).length, 0);
+  canvas.width = canvas.height = 0;
+}
+
+async function processPdf(doc, file){
+  const data = new Uint8Array(await file.arrayBuffer());
+  const pdf = await pdfjsLib.getDocument({ data, CMapReaderFactory: JaCMapReader, isEvalSupported: false, useSystemFonts: true }).promise;
+  doc.total = pdf.numPages;
+  for (let i = 1; i <= pdf.numPages; i++){
+    const page = { n:i, boxes:[] }; doc.pages.push(page);
+    setStatus(doc, `${i} / ${pdf.numPages} ページ目を読み込み中`, (i - 1) / pdf.numPages);
+    const p = await pdf.getPage(i);
+    const vp1 = p.getViewport({ scale:1 });
+    const scale = Math.min(2.6, 1500 / vp1.width);
+    const vp = p.getViewport({ scale });
+    let canvas = document.createElement('canvas'); canvas.width = Math.round(vp.width); canvas.height = Math.round(vp.height);
+    const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    await p.render({ canvasContext:ctx, viewport:vp }).promise;
+    page.ptW = vp1.width; page.ptH = vp1.height;
+    const tc = await p.getTextContent();
+    let runs = pdfRuns(tc, vp);
+    const nChars = runs.reduce((s, r) => s + r.chars.length, 0);
+    if (nChars < 15){
+      doc.ocr = true;
+      setStatus(doc, `${i} / ${pdf.numPages} ページ目の文字を読み取り中（スキャンPDF）`, (i - 1) / pdf.numPages);
+      try {
+        const deg = await bestRotation(canvas);
+        if (deg){ const r = rotateCanvas(canvas, deg); canvas.width = canvas.height = 0; canvas = r; if (deg !== 180) [page.ptW, page.ptH] = [page.ptH, page.ptW]; }
+        runs = await ocrRuns(canvas, pr => setStatus(doc, `${i} / ${pdf.numPages} ページ目の文字を読み取り中（スキャンPDF）`, (i - 1 + pr) / pdf.numPages));
+      }
+      catch (e) { doc.warn = '文字の読み取りができませんでした。「手で囲む」で消す場所を指定してください。'; console.error(e); }
+    }
+    await finishPage(page, canvas, runs);
+    p.cleanup();
+  }
+  pdf.destroy();
+}
+
+async function processImage(doc, file){
+  const url = URL.createObjectURL(file);
+  let img;
+  try { img = await loadImg(url); } catch (e) { URL.revokeObjectURL(url); throw new Error('この画像形式は読み込めません。JPEGかPNGで保存し直してください'); }
+  const maxSide = 2400; const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement('canvas'); canvas.width = Math.round(img.naturalWidth * k); canvas.height = Math.round(img.naturalHeight * k);
+  const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  URL.revokeObjectURL(url);
+  const page = { n:1, boxes:[] }; doc.pages.push(page); doc.total = 1; doc.ocr = true;
+  let runs = [], cv = canvas;
+  setStatus(doc, '写真の向きを確認中（初回は準備に少し時間がかかります）', 0);
+  try {
+    const deg = await bestRotation(canvas, d => setStatus(doc, '写真の向きを確認中', [0, 90, 270, 180].indexOf(d) / 8));
+    if (deg){ cv = rotateCanvas(canvas, deg); canvas.width = canvas.height = 0; doc.rotated = deg; }
+    runs = await ocrRuns(cv, pr => setStatus(doc, '文字を読み取り中', 0.5 + pr / 2));
+  }
+  catch (e) { doc.warn = '文字の読み取りができませんでした。「手で囲む」で消す場所を指定してください。'; console.error(e); }
+  page.ptW = cv.width * 0.5; page.ptH = cv.height * 0.5;
+  await finishPage(page, cv, runs);
+}
+
+/* ---------- rendering ---------- */
+const docsEl = $('#docs');
+function docEl(doc){ return docsEl.querySelector(`[data-doc="${doc.id}"]`); }
+
+function renderDoc(doc){
+  let el = docEl(doc);
+  if (!el){ el = document.createElement('section'); el.className = 'doc'; el.dataset.doc = doc.id; docsEl.appendChild(el); }
+  const ready = doc.done && !doc.error;
+  el.innerHTML = `
+    <div class="doc-head">
+      <div class="doc-top">
+        <span class="doc-name"></span>
+        <button class="btn remove" data-act="remove"><svg class="i"><use href="#i-x"/></svg>書類を外す</button>
+      </div>
+      <div class="doc-meta">
+        ${doc.ocr ? '<span class="tag">写真・スキャンから読み取り</span>' : ''}
+        <span class="status"></span>
+        ${ready && doc.ocr ? `<button class="btn" data-act="rotate" title="90°回して読み直す"><svg class="i"><use href="#i-rotate"/></svg>回転</button>` : ''}
+        ${ready ? `<button class="btn" data-act="save"><svg class="i"><use href="#i-save"/></svg>${doc.kind === 'image' ? '画像で保存' : 'PDFで保存'}</button>` : ''}
+      </div>
+    </div>
+    ${doc.error ? '<div class="err"></div>' : ''}
+    ${doc.warn ? '<div class="note" style="margin:10px 14px 0"></div>' : ''}
+    ${doc.done ? '' : '<div class="busy"><span class="bmsg">準備中</span><span class="bar"><i></i></span></div>'}
+    <div class="pages"></div>`;
+  el.querySelector('.doc-name').textContent = doc.name;
+  const nChars = doc.pages.reduce((s, p) => s + (p.nChars || 0), 0);
+  el.querySelector('.status').textContent = doc.done && !doc.error ? `${doc.pages.length}ページ・${nChars}文字を読み取り` : '';
+  if (doc.error) el.querySelector('.err').textContent = doc.error;
+  if (doc.warn) el.querySelector('.note').textContent = doc.warn;
+  const pagesEl = el.querySelector('.pages');
+  if (!doc.done || doc.error){ pagesEl.hidden = true; return; }
+  doc.pages.forEach(page => {
+    const pe = document.createElement('div'); pe.className = 'page'; pe.dataset.page = `${doc.id}:${page.n}`;
+    pe.style.aspectRatio = `${page.w} / ${page.h}`;
+    pe.innerHTML = `<img alt="${esc(doc.name)} ${page.n}ページ目" src="${page.url}"><svg viewBox="0 0 ${page.w} ${page.h}" preserveAspectRatio="none" role="group" aria-label="黒塗り箇所"></svg>${doc.pages.length > 1 ? `<span class="pno">${page.n} / ${doc.pages.length}</span>` : ''}`;
+    pagesEl.appendChild(pe);
+    attachPageEvents(pe, doc, page);
+    renderOverlay(pe, page);
+  });
+  applyModeClasses();
+}
+
+function setStatus(doc, msg, frac){
+  const el = docEl(doc); if (!el) return;
+  const m = el.querySelector('.bmsg'), b = el.querySelector('.bar i');
+  if (m) m.textContent = msg; if (b) b.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%';
+}
+
+function renderOverlay(pe, page){
+  const svg = pe.querySelector('svg');
+  const words = (page.words || []).map((w, i) => `<rect class="wd" data-w="${i}" x="${w.x0.toFixed(1)}" y="${w.y0.toFixed(1)}" width="${(w.x1 - w.x0).toFixed(1)}" height="${(w.y1 - w.y0).toFixed(1)}"></rect>`).join('');
+  svg.innerHTML = words + page.boxes.map(b => `<rect class="bx ${b.on ? 'on' : 'off'} ${b.auto ? '' : 'manual'}" data-id="${b.id}" x="${b.x0.toFixed(1)}" y="${b.y0.toFixed(1)}" width="${(b.x1 - b.x0).toFixed(1)}" height="${(b.y1 - b.y0).toFixed(1)}" rx="2"><title>${esc(TAGS[b.cat] || '')}${b.text ? '：' + esc(b.text) : ''}</title></rect>`).join('');
+}
+function renderAllOverlays(){
+  for (const doc of state.docs) for (const page of doc.pages){
+    const pe = docsEl.querySelector(`[data-page="${doc.id}:${page.n}"]`); if (pe) renderOverlay(pe, page);
+  }
+}
+function updateCounts(){
+  state.ver = (state.ver || 0) + 1;
+  const counts = {}; let total = 0;
+  for (const p of allPages()) for (const b of p.boxes) if (b.on){ total++; counts[b.cat] = (counts[b.cat] || 0) + 1; }
+  $('#total').textContent = total;
+  CATS.forEach(c => { const n = document.querySelector(`[data-cat="${c.k}"] .n`); if (n) n.textContent = c.on ? (counts[c.k] || 0) : '–'; });
+  $('#undo').disabled = !state.undo.length;
+  const any = state.docs.some(d => d.done && !d.error);
+  $('#empty').hidden = state.docs.length > 0;
+  $('#clearAll').hidden = state.docs.length < 2;
+  document.body.classList.toggle('has-docs', state.docs.length > 0);
+  const ready = state.docs.filter(d => d.done && !d.error && d.pages.length);
+  const onlyImages = ready.length > 0 && ready.every(d => d.kind === 'image');
+  $('#saveImg').hidden = !onlyImages;
+  $('#saveAll').classList.toggle('primary', !onlyImages);
+  $('#saveAllLbl').textContent = onlyImages ? 'PDFにまとめて保存' : '黒塗りPDFを保存（全書類）';
+  $('#copyHint').textContent = onlyImages ? 'AIに貼り付ける用。名前や住所は［氏名］［住所］に置き換わります。スクショや写真は、黒塗りした画像をそのままAIに渡す方が正確です。' : 'AIに貼り付ける用。名前や住所は［氏名］［住所］に置き換わります。';
+  $('#saveAll').disabled = !any; $('#copyText').disabled = !any; $('#saveDock').disabled = !any;
+}
+
+function renderCats(){
+  const el = $('#cats');
+  el.innerHTML = CATS.map(c => `<button class="chip" data-cat="${c.k}" aria-pressed="${c.on}"><span class="ck"><svg class="i"><use href="#i-check"/></svg></span>${esc(c.label)}<span class="n">0</span></button>`).join('');
+  el.querySelectorAll('.chip').forEach(btn => btn.addEventListener('click', () => {
+    const c = CATS.find(x => x.k === btn.dataset.cat); c.on = !c.on; btn.setAttribute('aria-pressed', c.on);
+    try { localStorage.setItem('sumi-cats2', JSON.stringify(Object.fromEntries(CATS.map(x => [x.k, x.on])))); } catch (e) {}
+    detectAll();
+  }));
+}
+
+/* ---------- interaction ---------- */
+function svgPoint(svg, e){
+  const r = svg.getBoundingClientRect(); const vb = svg.viewBox.baseVal;
+  return { x:(e.clientX - r.left) / r.width * vb.width, y:(e.clientY - r.top) / r.height * vb.height };
+}
+function attachPageEvents(pe, doc, page){
+  const svg = pe.querySelector('svg');
+  let start = null, tmp = null;
+  svg.addEventListener('click', e => {
+    if (state.mode !== 'review') return;
+    if (longFired){ longFired = false; return; }
+    const wr = e.target.closest('rect.wd');
+    if (wr){
+      const w = page.words[+wr.dataset.w]; if (!w) return;
+      const p = svgPoint(svg, e);
+      const r = (w.b - w.a) > 12 ? pickRun(page.rows[w.row], w.a, w.b, p.x) : groupRange(page, w);
+      const text = addGroup(page, w.row, r[0], r[1]); if (!text) return;
+      renderOverlay(pe, page); updateCounts();
+      toast(`「${text}」を黒塗りにしました（${isTouch() ? '長押しで行の最後まで' : 'ドラッグでなぞるとまとめて'}）`);
+      return;
+    }
+    const rect = e.target.closest('rect.bx'); if (!rect) return;
+    const b = page.boxes.find(x => x.id === +rect.dataset.id); if (!b) return;
+    b.on = !b.on; state.undo.push({ type:'toggle', page, box:b });
+    renderOverlay(pe, page); updateCounts();
+    toast(`${TAGS[b.cat]}${b.text ? '「' + b.text + '」' : ''}を${b.on ? '黒塗りに戻しました' : '対象から外しました'}`);
+  });
+  // long-press on a read word: black out from there to the end of the line (stops before the next field label)
+  let longTimer = null, longFired = false, lp0 = null;
+  const cancelLong = () => { clearTimeout(longTimer); longTimer = null; };
+  svg.addEventListener('pointerdown', e => {
+    if (state.mode !== 'review') return;
+    if (e.pointerType === 'mouse') return; // mouse users drag instead (below)
+    const wr = e.target.closest('rect.wd'); if (!wr) return;
+    lp0 = { x:e.clientX, y:e.clientY }; longFired = false; cancelLong();
+    longTimer = setTimeout(() => {
+      longTimer = null;
+      const w = page.words[+wr.dataset.w]; if (!w) return;
+      const text = addGroup(page, w.row, w.a, lineEnd(page, w));
+      if (!text) return;
+      longFired = true;
+      if (navigator.vibrate) try { navigator.vibrate(15); } catch (err) {}
+      renderOverlay(pe, page); updateCounts();
+      toast(`行の最後まで黒塗りにしました：「${text}」`);
+    }, 550);
+  });
+  svg.addEventListener('pointermove', e => { if (longTimer && lp0 && Math.hypot(e.clientX - lp0.x, e.clientY - lp0.y) > 12) cancelLong(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => svg.addEventListener(t, cancelLong));
+  svg.addEventListener('contextmenu', e => { if (state.mode === 'review') e.preventDefault(); });
+  // mouse: drag across words to black out everything the drag box touches (row by row)
+  let ds = null, selRect = null;
+  svg.addEventListener('pointerdown', e => {
+    if (state.mode !== 'review' || e.pointerType !== 'mouse' || e.button !== 0) return;
+    ds = { p: svgPoint(svg, e), x: e.clientX, y: e.clientY, moved: false, id: e.pointerId };
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!ds || e.pointerId !== ds.id) return;
+    if (!ds.moved && Math.hypot(e.clientX - ds.x, e.clientY - ds.y) < 8) return;
+    if (!ds.moved){ ds.moved = true; try { svg.setPointerCapture(e.pointerId); } catch (err) {} selRect = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); selRect.setAttribute('class', 'sel'); svg.appendChild(selRect); }
+    const p = svgPoint(svg, e);
+    selRect.setAttribute('x', Math.min(ds.p.x, p.x)); selRect.setAttribute('y', Math.min(ds.p.y, p.y));
+    selRect.setAttribute('width', Math.abs(p.x - ds.p.x)); selRect.setAttribute('height', Math.abs(p.y - ds.p.y));
+  });
+  const endDrag = e => {
+    if (!ds) return;
+    const d0 = ds; ds = null;
+    if (selRect){ selRect.remove(); selRect = null; }
+    if (!d0.moved) return;
+    longFired = true; // swallow the click that follows the drag
+    const p = svgPoint(svg, e);
+    const x0 = Math.min(d0.p.x, p.x), x1 = Math.max(d0.p.x, p.x), y0 = Math.min(d0.p.y, p.y), y1 = Math.max(d0.p.y, p.y);
+    const hit = (page.words || []).filter(w => w.x1 > x0 && w.x0 < x1 && w.y1 > y0 && w.y0 < y1);
+    const byRow = new Map(); for (const w of hit){ const r = byRow.get(w.row) || [Infinity, -Infinity]; byRow.set(w.row, [Math.min(r[0], w.a), Math.max(r[1], w.b)]); }
+    const texts = []; for (const [ri, [a, b]] of byRow){ const t = addGroup(page, ri, a, b); if (t) texts.push(t); }
+    if (!texts.length){ toast('文字の上をなぞってください'); return; }
+    if (texts.length > 1){ const last = state.undo.splice(-texts.length); state.undo.push({ type:'addMany', page, boxes: last.flatMap(u => u.boxes) }); } // one undo step
+    renderOverlay(pe, page); updateCounts();
+    toast(texts.length === 1 ? `「${texts[0]}」を黒塗りにしました` : `なぞった${texts.length}行を黒塗りにしました`);
+  };
+  svg.addEventListener('pointerup', endDrag);
+  svg.addEventListener('pointercancel', () => { ds = null; if (selRect){ selRect.remove(); selRect = null; } });
+  const pointers = new Set();
+  const cancelDraw = () => { start = null; if (tmp){ tmp.remove(); tmp = null; } };
+  svg.addEventListener('pointerdown', e => {
+    if (state.mode !== 'draw') return;
+    pointers.add(e.pointerId);
+    if (pointers.size > 1){ cancelDraw(); return; } // two fingers = pinch zoom, not drawing
+    svg.setPointerCapture(e.pointerId);
+    start = svgPoint(svg, e);
+    tmp = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); tmp.setAttribute('class', 'tmp'); svg.appendChild(tmp);
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!start || !tmp) return;
+    const p = svgPoint(svg, e);
+    tmp.setAttribute('x', Math.min(start.x, p.x)); tmp.setAttribute('y', Math.min(start.y, p.y));
+    tmp.setAttribute('width', Math.abs(p.x - start.x)); tmp.setAttribute('height', Math.abs(p.y - start.y));
+  });
+  const end = e => {
+    pointers.delete(e.pointerId);
+    if (!start) return;
+    const p = svgPoint(svg, e);
+    const b = { id: state.seq++, x0:Math.min(start.x, p.x), y0:Math.min(start.y, p.y), x1:Math.max(start.x, p.x), y1:Math.max(start.y, p.y), cat:'manual', text:'', auto:false, on:true };
+    start = null; if (tmp){ tmp.remove(); tmp = null; }
+    if (b.x1 - b.x0 < 6 || b.y1 - b.y0 < 6) return;
+    page.boxes.push(b); state.undo.push({ type:'add', page, box:b });
+    renderOverlay(pe, page); updateCounts();
+  };
+  svg.addEventListener('pointerup', end);
+  svg.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); cancelDraw(); });
+}
+
+// words on the same line as w, left to right
+function rowWords(page, w){ return page.words.filter(x => x.row === w.row).sort((p, q) => p.a - q.a); }
+function labelish(page, x){ const t = page.rows[x.row].str.slice(x.a, x.b).replace(/\s/g, ''); ANY_LABEL.lastIndex = 0; return HEADER_ONLY.test(t) || new RegExp(`^(?:${ANY_LABEL.source})`).test(t); }
+// a tap takes the neighbouring short pieces too (090 1234 5678, サンハイツ 桜 203), stopping at labels and wide gaps
+function groupRange(page, w){
+  const row = page.rows[w.row], ws = rowWords(page, w), i = ws.indexOf(w), gapMax = row.h * 2.2;
+  let L = i, R = i, start = null;
+  while (L > 0 && ws[L].x0 - ws[L - 1].x1 <= gapMax && (ws[L - 1].b - ws[L - 1].a) <= 12){
+    const prev = ws[L - 1];
+    if (labelish(page, prev)){ // 被保険者番号00 | 1234: take the 00, leave the label
+      const t = row.str.slice(prev.a, prev.b); const lead = LEAD_LABEL.exec(t);
+      if (lead && lead[0].length < t.length) start = prev.a + lead[0].length;
+      break;
+    }
+    L--;
+  }
+  while (R < ws.length - 1 && ws[R + 1].x0 - ws[R].x1 <= gapMax && (ws[R + 1].b - ws[R + 1].a) <= 12 && !labelish(page, ws[R + 1])) R++;
+  return [start ?? ws[L].a, ws[R].b];
+}
+function lineEnd(page, w){
+  const ws = rowWords(page, w); let end = w.b;
+  for (const x of ws){ if (x.a < w.b) continue; if (labelish(page, x)) break; end = x.b; }
+  return end;
+}
+// adds one manual group (undone in one step); returns its text
+function addGroup(page, ri, a, b){
+  const row = page.rows[ri];
+  // keep a glued label (被保険者番号0012…) visible
+  const lead = LEAD_LABEL.exec(row.str.slice(a, b)); if (lead && lead[0].length < b - a) a += lead[0].length;
+  const bxs = rangeToBoxes(row, a, b); if (!bxs.length) return '';
+  const text = row.str.slice(a, b).replace(/[\s\u0001]+/g, ' ').trim();
+  const boxes = bxs.map(bx => ({ id: state.seq++, ...bx, cat:'manual', text, auto:false, on:true }));
+  page.boxes.push(...boxes); state.undo.push({ type:'addMany', page, boxes });
+  return text;
+}
+// Picks the part of a word the user tapped: short words whole, long ones only the same-script run under the finger.
+function charClass(c){
+  if (!c) return 'x';
+  if (/[一-鿿々〆ヶ]/.test(c)) return 'k';
+  if (/[ァ-ヺー]/.test(c)) return 'K';
+  if (/[ぁ-ゖ]/.test(c)) return 'h';
+  if (/[0-9\-()]/.test(c)) return 'd';
+  if (/[A-Za-z@._+]/.test(c)) return 'l';
+  return 'x';
+}
+function pickRun(row, a, b, x){
+  if (b - a <= 12) return [a, b];
+  let idx = a, best = Infinity;
+  for (let i = a; i < b; i++){ const ch = row.chars[i]; if (ch.x0 === undefined) continue; const d = x < ch.x0 ? ch.x0 - x : x > ch.x1 ? x - ch.x1 : 0; if (d < best){ best = d; idx = i; } }
+  const cls = charClass(row.chars[idx].n);
+  let s = idx, t = idx + 1;
+  while (s > a && charClass(row.chars[s - 1].n) === cls) s--;
+  while (t < b && charClass(row.chars[t].n) === cls) t++;
+  return [s, t];
+}
+
+function applyModeClasses(){
+  docsEl.querySelectorAll('.page').forEach(pe => { pe.classList.toggle('draw', state.mode === 'draw'); pe.classList.toggle('final', state.final); });
+}
+function setMode(m){
+  state.mode = m;
+  $('#mReview').setAttribute('aria-pressed', m === 'review'); $('#mDraw').setAttribute('aria-pressed', m === 'draw');
+  $('#hint').textContent = m === 'draw'
+    ? '消したいところを1本指・ペン・マウスでなぞって囲みます。2本指でつまむと拡大・縮小できます。スクロールは「確認」に戻してから。'
+    : (isTouch()
+      ? '黄色い枠が黒塗りされる場所です。枠をタップすると外せます。点線の枠（読み取った文字）をタップすると黒塗りに追加、長押しするとその行の最後までまとめて黒塗りにできます。'
+      : '黄色い枠が黒塗りされる場所です。枠をクリックすると外せます。点線の枠（読み取った文字）をクリックすると黒塗りに追加、文字の上をドラッグでなぞると、なぞった範囲をまとめて黒塗りにできます。');
+  applyModeClasses();
+}
+$('#mReview').addEventListener('click', () => setMode('review'));
+$('#mDraw').addEventListener('click', () => setMode('draw'));
+$('#mFinal').addEventListener('click', () => { state.final = !state.final; $('#mFinal').setAttribute('aria-pressed', state.final); applyModeClasses(); });
+$('#undo').addEventListener('click', () => {
+  const a = state.undo.pop(); if (!a) return;
+  if (a.type === 'toggle') a.box.on = !a.box.on;
+  if (a.type === 'add') a.page.boxes = a.page.boxes.filter(b => b !== a.box);
+  if (a.type === 'addMany') a.page.boxes = a.page.boxes.filter(b => !a.boxes.includes(b));
+  renderAllOverlays(); updateCounts();
+});
+let wordsT; $('#words').addEventListener('input', () => { clearTimeout(wordsT); wordsT = setTimeout(detectAll, 400); });
+
+/* ---------- files ---------- */
+async function addFiles(files){
+  for (const file of files){
+    const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+    const isImg = file.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp|gif|bmp)$/i.test(file.name);
+    if (!isPdf && !isImg){ toast(`${file.name} はPDFか画像ではないため追加できません`); continue; }
+    const doc = { id: state.seq++, name:file.name, kind: isPdf ? 'pdf' : 'image', png: !isPdf && (file.type === 'image/png' || /\.png$/i.test(file.name)), pages:[], done:false };
+    state.docs.push(doc); renderDoc(doc);
+    docEl(doc).scrollIntoView({ behavior:'smooth', block:'start' });
+    try { if (isPdf) await processPdf(doc, file); else await processImage(doc, file); }
+    catch (e){ console.error(e); doc.error = (e && e.message && /[ぁ-ん]/.test(e.message)) ? e.message : 'このファイルは読み込めませんでした。パスワード付きPDFや壊れたファイルでないか確認してください。'; }
+    doc.done = true;
+    if (!doc.error && doc.ocr && !doc.warn && doc.pages.reduce((s, p) => s + (p.nChars || 0), 0) < 5)
+      doc.warn = '文字をほとんど読み取れませんでした。手書き・暗い写真・ぼやけた写真は苦手です。「手で囲む」で消す場所を指定してください。';
+    detectAll(); renderDoc(doc);
+    if (!doc.error && doc.ocr) toast('読み取った文字には点線の枠が付きます。タップすると黒塗りにできます');
+  }
+  updateCounts();
+}
+// Turns every page of a photo/scan 90° clockwise and reads it again.
+async function rotateDoc(doc){
+  if (!doc.done) return;
+  doc.done = false; doc.warn = null; renderDoc(doc);
+  try {
+    for (const [i, page] of doc.pages.entries()){
+      setStatus(doc, `${i + 1} / ${doc.pages.length} ページを回転して読み直し中`, i / doc.pages.length);
+      const img = await loadImg(page.url);
+      const c = document.createElement('canvas'); c.width = page.w; c.height = page.h; c.getContext('2d').drawImage(img, 0, 0);
+      const r = rotateCanvas(c, 90); c.width = c.height = 0;
+      URL.revokeObjectURL(page.url);
+      const runs = await ocrRuns(r, pr => setStatus(doc, `${i + 1} / ${doc.pages.length} ページを回転して読み直し中`, (i + pr) / doc.pages.length));
+      [page.ptW, page.ptH] = [page.ptH, page.ptW];
+      page.boxes = [];
+      await finishPage(page, r, runs);
+    }
+  } catch (e) { console.error(e); doc.warn = '回転して読み直せませんでした。もう一度お試しください。'; }
+  state.undo = state.undo.filter(u => !doc.pages.includes(u.page));
+  if (!doc.warn && doc.pages.reduce((n, p) => n + (p.nChars || 0), 0) < 5) doc.warn = 'この向きでは文字を読み取れませんでした。文字がまっすぐになるまで、もう一度「回転」を押してください。';
+  doc.done = true; detectAll(); renderDoc(doc); updateCounts();
+}
+function removeDoc(doc){
+  doc.pages.forEach(p => p.url && URL.revokeObjectURL(p.url));
+  state.docs = state.docs.filter(d => d !== doc);
+  const el = docEl(doc); if (el) el.remove();
+  state.undo = state.undo.filter(u => !doc.pages.includes(u.page));
+  updateCounts(); toast(`「${doc.name}」を外しました（元のファイルは消えません）`);
+}
+$('#clearAll').addEventListener('click', () => {
+  const n = state.docs.length; [...state.docs].forEach(d => { d.pages.forEach(p => p.url && URL.revokeObjectURL(p.url)); const el = docEl(d); if (el) el.remove(); });
+  state.docs = []; state.undo = []; updateCounts(); toast(`${n}件の書類を外しました（元のファイルは消えません）`);
+});
+$('#file').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs); });
+const drop = $('#drop');
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => addFiles([...e.dataTransfer.files]));
+docsEl.addEventListener('click', e => {
+  const btn = e.target.closest('button[data-act]'); if (!btn) return;
+  const id = +btn.closest('.doc').dataset.doc; const doc = state.docs.find(d => d.id === id); if (!doc) return;
+  if (btn.dataset.act === 'remove') removeDoc(doc);
+  if (btn.dataset.act === 'save') saveDoc(doc, btn);
+  if (btn.dataset.act === 'rotate') rotateDoc(doc);
+});
+
+/* ---------- export ---------- */
+async function flatten(page){
+  const img = await loadImg(page.url);
+  const c = document.createElement('canvas'); c.width = page.w; c.height = page.h;
+  const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, page.w, page.h);
+  ctx.fillStyle = '#000';
+  for (const b of page.boxes) if (b.on) ctx.fillRect(Math.floor(b.x0), Math.floor(b.y0), Math.ceil(b.x1 - b.x0) + 1, Math.ceil(b.y1 - b.y0) + 1);
+  return c;
+}
+async function buildPdf(docs){
+  const { jsPDF } = window.jspdf;
+  let pdf = null;
+  for (const doc of docs) for (const page of doc.pages){
+    const w = page.ptW, h = page.ptH, o = w > h ? 'l' : 'p';
+    if (!pdf) pdf = new jsPDF({ unit:'pt', format:[w, h], orientation:o, compress:true });
+    else pdf.addPage([w, h], o);
+    const c = await flatten(page);
+    pdf.addImage(c.toDataURL('image/jpeg', 0.9), 'JPEG', 0, 0, w, h, undefined, 'FAST');
+    c.width = c.height = 0; await tick();
+  }
+  pdf.setProperties({ title:'', subject:'', author:'', keywords:'', creator:'' });
+  return pdf.output('blob');
+}
+const isTouch = () => matchMedia('(pointer: coarse)').matches;
+// Phones/tablets: open the share sheet so images can go straight to the Photos app. Returns true when handled.
+async function shareFiles(items){
+  if (downloads || !isTouch() || !navigator.canShare) return false;
+  const files = items.map(it => new File([it.blob], it.filename, { type: it.blob.type }));
+  if (!navigator.canShare({ files })) return false;
+  toast(/\.pdf$/i.test(items[0].filename) ? '「ファイルに保存」を選ぶと、保存先のフォルダを選べます' : '「画像を保存」で写真アプリ、「ファイルに保存」でフォルダを選べます');
+  try { await navigator.share({ files }); state.pending = null; }
+  catch (e) {
+    if (e && e.name === 'AbortError') { toast('保存をキャンセルしました'); return true; }
+    if (e && e.name === 'NotAllowedError') { // image took too long to prepare; the next tap shares instantly
+      state.pending = { ver: state.ver, items }; toast('準備ができました。もう一度「保存」を押してください'); return true;
+    }
+    return false;
+  }
+  return true;
+}
+async function offer(filename, blob){
+  if (await shareFiles([{ filename, blob }])) return;
+  if (!downloads){
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a'); a.href = url; a.download = filename; a.rel = 'noopener';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    toast('保存しました（「ダウンロード」フォルダに入っています）');
+    return;
+  }
+  try { await downloads.save({ filename, data:blob }); toast('保存しました'); }
+  catch (e){
+    const code = e && e.code;
+    if (code === 'declined') toast('保存をキャンセルしました');
+    else if (code === 'rate_limited') toast('少し待ってからもう一度お試しください');
+    else if (code === 'host_unavailable') toast('このアプリでは保存できません。ブラウザかパソコンで開いてください');
+    else toast('保存できませんでした');
+  }
+}
+const FILE_TYPES = { pdf: { description:'PDF', accept:{ 'application/pdf':['.pdf'] } }, png: { description:'PNG画像', accept:{ 'image/png':['.png'] } }, jpg: { description:'JPEG画像', accept:{ 'image/jpeg':['.jpg', '.jpeg'] } } };
+// Saves one file: phones/tablets use the share sheet (choose a folder via ファイルに保存),
+// desktop Chrome/Edge open a Save As dialog first (it needs the fresh click), others fall back to a download.
+// one-time note about the browser's own warning shown with the Save As dialog
+function saveInfoOnce(){
+  let seen = false; try { seen = localStorage.getItem('sumi-saveinfo') === '1'; } catch (e) {}
+  if (seen) return Promise.resolve(true);
+  return new Promise(res => {
+    const bg = $('#saveInfoBg'), ok = $('#saveInfoOk'), no = $('#saveInfoCancel');
+    const done = v => { bg.hidden = true; ok.onclick = no.onclick = bg.onclick = null; if (v) { try { localStorage.setItem('sumi-saveinfo', '1'); } catch (e) {} } res(v); };
+    ok.onclick = () => done(true); no.onclick = () => done(false); bg.onclick = e => { if (e.target === bg) done(false); };
+    bg.hidden = false; ok.focus();
+  });
+}
+async function saveFlow(filename, build){
+  if (state.pending && state.pending.ver === state.ver && state.pending.items.length === 1 && state.pending.items[0].filename === filename){
+    const items = state.pending.items; state.pending = null; if (await shareFiles(items)) return;
+  }
+  let handle = null;
+  if (!downloads && !isTouch() && window.showSaveFilePicker){
+    if (!(await saveInfoOnce())){ toast('保存をキャンセルしました'); return; }
+    const ext = (filename.match(/\.(\w+)$/) || [])[1] || 'pdf';
+    try { handle = await window.showSaveFilePicker({ suggestedName: filename, types: [FILE_TYPES[ext === 'jpeg' ? 'jpg' : ext] || FILE_TYPES.pdf] }); }
+    catch (e){ if (e && e.name === 'AbortError'){ toast('保存をキャンセルしました'); return; } handle = null; }
+  }
+  const blob = await build();
+  if (handle){
+    try { const w = await handle.createWritable(); await w.write(blob); await w.close(); toast(`「${handle.name}」を保存しました`); return; }
+    catch (e){ console.error(e); }
+  }
+  await offer(filename, blob);
+}
+async function saveDoc(doc, btn){
+  btn.disabled = true; const label = btn.innerHTML; btn.textContent = "作成中…";
+  try {
+    if (doc.kind === 'image') await saveFlow(imageName(doc), async () => (await imageItem(doc)).blob);
+    else await saveFlow(`${baseName(doc.name)}_黒塗り.pdf`, () => buildPdf([doc]));
+  } catch (e){ console.error(e); toast('保存用ファイルを作れませんでした'); }
+  btn.disabled = false; btn.innerHTML = label;
+}
+$('#saveAll').addEventListener('click', async e => {
+  const docs = state.docs.filter(d => d.done && !d.error && d.pages.length); if (!docs.length) return;
+  const btn = e.currentTarget; btn.disabled = true; const label = btn.innerHTML; btn.textContent = "作成中…";
+  try { await saveFlow(docs.length === 1 ? `${baseName(docs[0].name)}_黒塗り.pdf` : `黒塗り書類_${docs.length}件.pdf`, () => buildPdf(docs)); }
+  catch (err){ console.error(err); toast('保存用ファイルを作れませんでした'); }
+  btn.disabled = false; btn.innerHTML = label;
+});
+
+function imageName(doc){ return `${baseName(doc.name)}_黒塗り.${doc.png ? 'png' : 'jpg'}`; }
+// Screenshots/photos keep their format (PNG stays PNG so text stays sharp).
+async function imageItem(doc){
+  const c = await flatten(doc.pages[0]);
+  const png = doc.png;
+  const blob = await canvasToBlob(c, png ? 'image/png' : 'image/jpeg', 0.92);
+  c.width = c.height = 0;
+  return { filename: `${baseName(doc.name)}_黒塗り.${png ? 'png' : 'jpg'}`, blob };
+}
+// Dock save: only images → save them as images; otherwise one PDF.
+$('#saveImg').addEventListener('click', () => $('#saveDock').click());
+$('#saveDock').addEventListener('click', async e => {
+  const docs = state.docs.filter(d => d.done && !d.error && d.pages.length); if (!docs.length) return;
+  if (!docs.every(d => d.kind === 'image')) return $('#saveAll').click();
+  if (state.pending && state.pending.ver === state.ver){ const items = state.pending.items; state.pending = null; if (await shareFiles(items)) return; }
+  const btn = e.currentTarget; btn.disabled = true;
+  if (docs.length === 1 && !isTouch()){ try { await saveFlow(imageName(docs[0]), async () => (await imageItem(docs[0])).blob); } catch (err){ console.error(err); toast('保存用の画像を作れませんでした'); } btn.disabled = false; return; }
+  try {
+    const items = []; for (const d of docs) items.push(await imageItem(d));
+    if (!(await shareFiles(items))) for (const it of items) await offer(it.filename, it.blob);
+  } catch (err){ console.error(err); toast('保存用の画像を作れませんでした'); }
+  btn.disabled = false;
+});
+
+function redactedText(){
+  const out = [];
+  for (const doc of state.docs.filter(d => d.done && !d.error)){
+    out.push(`■ ${doc.sample ? 'サンプル書類' : '書類' + (state.docs.indexOf(doc) + 1)}`);
+    for (const page of doc.pages){
+      if (doc.pages.length > 1) out.push(`--- ${page.n}ページ ---`);
+      const on = page.boxes.filter(b => b.on);
+      for (const row of page.rows){
+        let line = '', lastBox = null;
+        for (const ch of row.chars){
+          if (ch.n === SEP){ line += '　'; lastBox = null; continue; }
+          if (ch.n === ' '){ if (!lastBox) line += ' '; continue; }
+          const cx = (ch.x0 + ch.x1) / 2, cy = (ch.y0 + ch.y1) / 2;
+          const hit = on.find(b => cx >= b.x0 && cx <= b.x1 && cy >= b.y0 && cy <= b.y1);
+          if (hit){ if (hit !== lastBox) line += `［${TAGS[hit.cat]}］`; lastBox = hit; }
+          else { line += ch.c; lastBox = null; }
+        }
+        out.push(line.replace(/\s+$/, ''));
+      }
+    }
+    out.push('');
+  }
+  return out.join('\n');
+}
+// ---- copy check sheet ----
+const TAG_RE = /［[^］]{1,6}］/g;
+function susWords(text){
+  const found = new Set();
+  const kata = /(?:^|[^ァ-ヺ])([ァ-ヺー]{2,6})[ 　]([ァ-ヺー]{2,6})(?![ァ-ヺ])/g; // フリガナ like ヤマベ ハナコ
+  let m; while ((m = kata.exec(text))) { found.add(m[1]); found.add(m[2]); kata.lastIndex = m.index + 1; }
+  const sur = new RegExp(`(?<![${KANJI}])(?:${SURNAMES})(?:[ 　]?[${KANJI}]{1,3})?(?=[ 　]?(?:様|さん|殿|氏|くん|ちゃん)|[ 　、。,]|$)`, 'gm');
+  while ((m = sur.exec(text))) found.add(m[0]);
+  const ignore = /^(サービス|ヘルパー|デイサービス|ショートステイ|ケアマネ|ケアマネジャー|プラン|モニタリング|アセスメント|リハビリ|ベッド|トイレ|シャワー|カンファレンス|ステーション|センター|クリニック|ホーム|メール|フリガナ)$/;
+  return [...found].filter(w => !ignore.test(w));
+}
+function sheetHTML(text, sus){
+  let h = esc(text).replace(TAG_RE, t => `<span class="tg" contenteditable="false">${t}</span>`);
+  for (const w of sus.sort((a, b) => b.length - a.length)){
+    h = h.replace(new RegExp(`(^|[^"\\w])(${reEsc(esc(w))})`, 'g'), (all, pre, word) => `${pre}<span class="sus">${word}</span>`);
+  }
+  return h;
+}
+function renderSusNote(){
+  const el = $('#susNote'); const spans = [...$('#sheetText').querySelectorAll('.sus')];
+  const words = [...new Set(spans.map(s => s.textContent))];
+  if (!words.length){ el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = `<svg class="i"><use href="#i-alert"/></svg><span>名前かもしれない言葉が残っています。${words.map(w => `<button class="lnk" data-w="${esc(w)}">「${esc(w)}」を隠す</button>`).join('')}${words.length > 1 ? '<button class="lnk" data-all="1">全部隠す</button>' : ''}<button class="lnk" data-keep="1">このままでいい</button></span>`;
+}
+function hideWord(w){
+  $('#sheetText').querySelectorAll('.sus').forEach(sp => {
+    if (w && sp.textContent !== w) return;
+    const t = document.createElement('span'); t.className = 'tg'; t.contentEditable = 'false'; t.textContent = '［氏名］'; sp.replaceWith(t);
+  });
+  renderSusNote();
+}
+$('#susNote').addEventListener('click', e => {
+  const b = e.target.closest('button.lnk'); if (!b) return;
+  if (b.dataset.keep){ $('#sheetText').querySelectorAll('.sus').forEach(sp => sp.replaceWith(document.createTextNode(sp.textContent))); renderSusNote(); return; }
+  hideWord(b.dataset.all ? null : b.dataset.w);
+});
+let lastFocus = null;
+function openSheet(){
+  const text = redactedText();
+  $('#sheetText').innerHTML = sheetHTML(text, susWords(text));
+  renderSusNote();
+  lastFocus = document.activeElement;
+  $('#sheetBg').hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('#sheetCopy').focus();
+}
+function closeSheet(){ $('#sheetBg').hidden = true; document.body.style.overflow = ''; if (lastFocus) lastFocus.focus(); }
+$('#copyText').addEventListener('click', openSheet);
+$('#sheetClose').addEventListener('click', closeSheet);
+$('#sheetBg').addEventListener('click', e => { if (e.target === e.currentTarget) closeSheet(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheetBg').hidden) closeSheet(); });
+$('#sheetCopy').addEventListener('click', async () => {
+  const text = $('#sheetText').innerText.replace(/ /g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  try { await navigator.clipboard.writeText(text); toast('コピーしました。AIの入力欄に貼り付けてください'); closeSheet(); }
+  catch (e){
+    const r = document.createRange(); r.selectNodeContents($('#sheetText')); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    let ok = false; try { ok = document.execCommand('copy'); } catch (err) {}
+    toast(ok ? 'コピーしました。AIの入力欄に貼り付けてください' : '文字を選択しました。長押しして「コピー」を選んでください');
+    if (ok) closeSheet();
+  }
+});
+
+/* ---------- version & auto-update ---------- */
+const APP_VERSION = '1.6.0';
+const APP_DATE = '2026年11月29日';
+$('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
+function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
+function goLatest(v){ location.replace(location.pathname + '?v=' + encodeURIComponent(v)); }
+let updDismissed = null;
+async function checkUpdate(){
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+  let info;
+  try { const r = await fetch('version.json?t=' + Date.now(), { cache:'no-store' }); if (!r.ok) return; info = await r.json(); } catch (e) { return; }
+  if (!info || !info.version || !newer(info.version, APP_VERSION)) return;
+  let tried = null; try { tried = sessionStorage.getItem('sumi-upd'); } catch (e) {}
+  const busy = state.docs.length > 0;
+  if (!busy && tried !== info.version){ // nothing open: switch right away
+    try { sessionStorage.setItem('sumi-upd', info.version); } catch (e) {}
+    goLatest(info.version); return;
+  }
+  if (updDismissed === info.version) return;
+  $('#updTitle').textContent = `新しいバージョン ${info.version} があります`;
+  $('#updNote').textContent = busy ? '開いている書類は閉じられます。保存してから更新してください。' : (info.note || '');
+  $('#updBtn').onclick = () => goLatest(info.version);
+  $('#updClose').onclick = () => { updDismissed = info.version; $('#update').hidden = true; };
+  $('#update').hidden = false;
+}
+checkUpdate();
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+setInterval(checkUpdate, 30 * 60 * 1000);
+
+/* ---------- start ---------- */
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+renderCats(); setMode('review'); updateCounts();
+})();
+</script>
+</body></html>
