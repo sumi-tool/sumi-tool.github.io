@@ -189,6 +189,26 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
 @media (max-width:370px){.dock .count-pill{display:none}}
 .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);background:var(--glass-strong);color:var(--ink);padding:10px 18px;border-radius:999px;font-size:.88rem;font-weight:500;z-index:20;max-width:calc(100% - 32px);text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:var(--shadow-lg);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.btn.cam-open{margin-top:10px}
+.cam{position:fixed;inset:0;z-index:40;background:#000;color:#fff;display:flex;flex-direction:column}
+.cam video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
+.cam-top{position:absolute;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;text-align:center;font-size:.9rem;background:linear-gradient(rgba(0,0,0,.6),transparent)}
+.cam-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:#000}
+.cam-bar button{color:#fff;font:inherit}
+.cam-cancel{justify-self:start;background:transparent;border:0;padding:12px 6px;font-size:1rem}
+.cam-shot{width:76px;height:76px;border-radius:50%;border:5px solid #fff;background:#fff;box-shadow:inset 0 0 0 3px #000;transition:transform .1s}
+.cam-shot:active{transform:scale(.9)}
+.cam-shot:disabled{opacity:.4}
+.cam-done{justify-self:end;display:flex;align-items:center;gap:10px;background:#4f46e5;border:0;border-radius:999px;padding:6px 18px 6px 6px;font-weight:700;font-size:1rem;min-height:56px}
+.cam-done:disabled{background:#333;color:#999}
+.cam-done img{width:44px;height:44px;border-radius:10px;object-fit:cover;background:#222}
+.cam-done img:not([src]){visibility:hidden}
+.cam-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
+.cam-flash.on{opacity:.8;transition:none}
+.done{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));z-index:22;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:22px;max-width:calc(100% - 24px);box-shadow:var(--shadow-lg);background:var(--glass-strong);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.done-ck{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;background:#16a34a;color:#fff}
+.done-txt{display:flex;flex-direction:column;line-height:1.45;font-size:.9rem}
+.done .btn{min-height:38px;padding:6px 14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 
@@ -202,6 +222,7 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
   <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/></symbol>
   <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></symbol>
   <symbol id="i-text" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a3 3 0 0 1 3-3h7"/></symbol>
@@ -230,6 +251,7 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
           <span class="small">ドラッグ＆ドロップもOK<br>iPhone・iPadでは「写真を撮る」も選べます</span>
         </label>
         <input id="file" type="file" accept="application/pdf,image/*" multiple hidden>
+        <button class="btn block cam-open" id="camOpen" hidden><svg class="i"><use href="#i-photo"/></svg>カメラで続けて撮る</button>
       </section>
 
       <section class="card glass">
@@ -313,6 +335,22 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
   </section>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="cam" id="cam" hidden role="dialog" aria-modal="true" aria-label="カメラで続けて撮る">
+  <video id="camVideo" playsinline muted autoplay></video>
+  <div class="cam-top" id="camMsg">書類が画面いっぱいに入るように撮ってください。何枚でも続けて撮れます。</div>
+  <div class="cam-flash" id="camFlash"></div>
+  <div class="cam-bar">
+    <button class="cam-cancel" id="camCancel">やめる</button>
+    <button class="cam-shot" id="camShot" aria-label="撮影"></button>
+    <button class="cam-done" id="camDone" disabled><img id="camThumb" alt=""><span>完了（<b id="camN">0</b>枚）</span></button>
+  </div>
+</div>
+<div class="done" id="done" hidden role="status">
+  <span class="done-ck"><svg class="i"><use href="#i-check"/></svg></span>
+  <span class="done-txt"><strong id="doneTitle">保存しました</strong><span class="small" id="doneNote"></span></span>
+  <button class="btn" id="doneUndo">画面に戻す</button>
+  <button class="icon-btn" id="doneClose" aria-label="閉じる"><svg class="i"><use href="#i-x"/></svg></button>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
@@ -1209,12 +1247,12 @@ $('#undo').addEventListener('click', () => {
 let wordsT; $('#words').addEventListener('input', () => { clearTimeout(wordsT); wordsT = setTimeout(detectAll, 400); });
 
 /* ---------- files ---------- */
-async function addFiles(files){
+async function addFiles(files, opt = {}){
   for (const file of files){
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     const isImg = file.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp|gif|bmp)$/i.test(file.name);
     if (!isPdf && !isImg){ toast(`${file.name} はPDFか画像ではないため追加できません`); continue; }
-    const doc = { id: state.seq++, name:file.name, kind: isPdf ? 'pdf' : 'image', png: !isPdf && (file.type === 'image/png' || /\.png$/i.test(file.name)), pages:[], done:false };
+    const doc = { id: state.seq++, name:file.name, kind: isPdf ? 'pdf' : 'image', png: !isPdf && (file.type === 'image/png' || /\.png$/i.test(file.name)), pages:[], done:false, cam: !!opt.cam };
     state.docs.push(doc); renderDoc(doc);
     docEl(doc).scrollIntoView({ behavior:'smooth', block:'start' });
     try { if (isPdf) await processPdf(doc, file); else await processImage(doc, file); }
@@ -1253,7 +1291,7 @@ function removeDoc(doc){
   state.docs = state.docs.filter(d => d !== doc);
   const el = docEl(doc); if (el) el.remove();
   state.undo = state.undo.filter(u => !doc.pages.includes(u.page));
-  updateCounts(); toast(`「${doc.name}」を外しました（元のファイルは消えません）`);
+  updateCounts(); toast(doc.cam ? `「${doc.name}」を外しました` : `「${doc.name}」を外しました（元のファイルは消えません）`);
 }
 $('#clearAll').addEventListener('click', () => {
   const n = state.docs.length; [...state.docs].forEach(d => { d.pages.forEach(p => p.url && URL.revokeObjectURL(p.url)); const el = docEl(d); if (el) el.remove(); });
@@ -1304,25 +1342,26 @@ async function shareFiles(items){
   toast(/\.pdf$/i.test(items[0].filename) ? '「ファイルに保存」を選ぶと、保存先のフォルダを選べます' : '「画像を保存」で写真アプリ、「ファイルに保存」でフォルダを選べます');
   try { await navigator.share({ files }); state.pending = null; }
   catch (e) {
-    if (e && e.name === 'AbortError') { toast('保存をキャンセルしました'); return true; }
+    if (e && e.name === 'AbortError') { toast('保存をキャンセルしました'); return 'cancel'; }
     if (e && e.name === 'NotAllowedError') { // image took too long to prepare; the next tap shares instantly
-      state.pending = { ver: state.ver, items }; toast('準備ができました。もう一度「保存」を押してください'); return true;
+      state.pending = { ver: state.ver, items }; toast('準備ができました。もう一度「保存」を押してください'); return 'pending';
     }
     return false;
   }
-  return true;
+  return 'ok';
 }
+// Returns true when the file was (as far as we can tell) saved.
 async function offer(filename, blob){
-  if (await shareFiles([{ filename, blob }])) return;
+  const sh = await shareFiles([{ filename, blob }]); if (sh) return sh === 'ok';
   if (!downloads){
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a'); a.href = url; a.download = filename; a.rel = 'noopener';
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
     toast('保存しました（「ダウンロード」フォルダに入っています）');
-    return;
+    return true;
   }
-  try { await downloads.save({ filename, data:blob }); toast('保存しました'); }
+  try { await downloads.save({ filename, data:blob }); toast('保存しました'); return true; }
   catch (e){
     const code = e && e.code;
     if (code === 'declined') toast('保存をキャンセルしました');
@@ -1330,6 +1369,7 @@ async function offer(filename, blob){
     else if (code === 'host_unavailable') toast('このアプリでは保存できません。ブラウザかパソコンで開いてください');
     else toast('保存できませんでした');
   }
+  return false;
 }
 const FILE_TYPES = { pdf: { description:'PDF', accept:{ 'application/pdf':['.pdf'] } }, png: { description:'PNG画像', accept:{ 'image/png':['.png'] } }, jpg: { description:'JPEG画像', accept:{ 'image/jpeg':['.jpg', '.jpeg'] } } };
 // Saves one file: phones/tablets use the share sheet (choose a folder via ファイルに保存),
@@ -1347,36 +1387,40 @@ function saveInfoOnce(){
 }
 async function saveFlow(filename, build){
   if (state.pending && state.pending.ver === state.ver && state.pending.items.length === 1 && state.pending.items[0].filename === filename){
-    const items = state.pending.items; state.pending = null; if (await shareFiles(items)) return;
+    const items = state.pending.items; state.pending = null; const sh = await shareFiles(items); if (sh) return sh === 'ok';
   }
   let handle = null;
   if (!downloads && !isTouch() && window.showSaveFilePicker){
-    if (!(await saveInfoOnce())){ toast('保存をキャンセルしました'); return; }
+    if (!(await saveInfoOnce())){ toast('保存をキャンセルしました'); return false; }
     const ext = (filename.match(/\.(\w+)$/) || [])[1] || 'pdf';
     try { handle = await window.showSaveFilePicker({ suggestedName: filename, types: [FILE_TYPES[ext === 'jpeg' ? 'jpg' : ext] || FILE_TYPES.pdf] }); }
-    catch (e){ if (e && e.name === 'AbortError'){ toast('保存をキャンセルしました'); return; } handle = null; }
+    catch (e){ if (e && e.name === 'AbortError'){ toast('保存をキャンセルしました'); return false; } handle = null; }
   }
   const blob = await build();
   if (handle){
-    try { const w = await handle.createWritable(); await w.write(blob); await w.close(); toast(`「${handle.name}」を保存しました`); return; }
+    try { const w = await handle.createWritable(); await w.write(blob); await w.close(); toast(`「${handle.name}」を保存しました`); return true; }
     catch (e){ console.error(e); }
   }
-  await offer(filename, blob);
+  return offer(filename, blob);
 }
 async function saveDoc(doc, btn){
   btn.disabled = true; const label = btn.innerHTML; btn.textContent = "作成中…";
+  let ok = false;
   try {
-    if (doc.kind === 'image') await saveFlow(imageName(doc), async () => (await imageItem(doc)).blob);
-    else await saveFlow(`${baseName(doc.name)}_黒塗り.pdf`, () => buildPdf([doc]));
+    if (doc.kind === 'image') ok = await saveFlow(imageName(doc), async () => (await imageItem(doc)).blob);
+    else ok = await saveFlow(`${baseName(doc.name)}_黒塗り.pdf`, () => buildPdf([doc]));
   } catch (e){ console.error(e); toast('保存用ファイルを作れませんでした'); }
   btn.disabled = false; btn.innerHTML = label;
+  if (ok) clearSaved([doc]);
 }
 $('#saveAll').addEventListener('click', async e => {
   const docs = state.docs.filter(d => d.done && !d.error && d.pages.length); if (!docs.length) return;
   const btn = e.currentTarget; btn.disabled = true; const label = btn.innerHTML; btn.textContent = "作成中…";
-  try { await saveFlow(docs.length === 1 ? `${baseName(docs[0].name)}_黒塗り.pdf` : `黒塗り書類_${docs.length}件.pdf`, () => buildPdf(docs)); }
+  let ok = false;
+  try { ok = await saveFlow(docs.length === 1 ? `${baseName(docs[0].name)}_黒塗り.pdf` : `黒塗り書類_${docs.length}件.pdf`, () => buildPdf(docs)); }
   catch (err){ console.error(err); toast('保存用ファイルを作れませんでした'); }
   btn.disabled = false; btn.innerHTML = label;
+  if (ok) clearSaved(docs);
 });
 
 function imageName(doc){ return `${baseName(doc.name)}_黒塗り.${doc.png ? 'png' : 'jpg'}`; }
@@ -1393,15 +1437,106 @@ $('#saveImg').addEventListener('click', () => $('#saveDock').click());
 $('#saveDock').addEventListener('click', async e => {
   const docs = state.docs.filter(d => d.done && !d.error && d.pages.length); if (!docs.length) return;
   if (!docs.every(d => d.kind === 'image')) return $('#saveAll').click();
-  if (state.pending && state.pending.ver === state.ver){ const items = state.pending.items; state.pending = null; if (await shareFiles(items)) return; }
+  if (state.pending && state.pending.ver === state.ver){ const items = state.pending.items; state.pending = null; const sh = await shareFiles(items); if (sh){ if (sh === 'ok') clearSaved(docs); return; } }
   const btn = e.currentTarget; btn.disabled = true;
-  if (docs.length === 1 && !isTouch()){ try { await saveFlow(imageName(docs[0]), async () => (await imageItem(docs[0])).blob); } catch (err){ console.error(err); toast('保存用の画像を作れませんでした'); } btn.disabled = false; return; }
+  if (docs.length === 1 && !isTouch()){ let ok = false; try { ok = await saveFlow(imageName(docs[0]), async () => (await imageItem(docs[0])).blob); } catch (err){ console.error(err); toast('保存用の画像を作れませんでした'); } btn.disabled = false; if (ok) clearSaved(docs); return; }
+  let ok = false;
   try {
     const items = []; for (const d of docs) items.push(await imageItem(d));
-    if (!(await shareFiles(items))) for (const it of items) await offer(it.filename, it.blob);
+    const sh = await shareFiles(items);
+    if (sh) ok = sh === 'ok';
+    else { ok = true; for (const it of items) ok = (await offer(it.filename, it.blob)) && ok; }
   } catch (err){ console.error(err); toast('保存用の画像を作れませんでした'); }
   btn.disabled = false;
+  if (ok) clearSaved(docs);
 });
+
+/* ---------- after saving: clear the screen (with a short undo) ---------- */
+let trash = null, doneT = null;
+function dropTrash(){ if (!trash) return; trash.docs.forEach(d => d.pages.forEach(p => p.url && URL.revokeObjectURL(p.url))); trash = null; }
+function hideDone(){ $('#done').hidden = true; clearTimeout(doneT); dropTrash(); }
+function clearSaved(docs){
+  dropTrash();
+  docs = docs.filter(d => state.docs.includes(d)); if (!docs.length) return;
+  trash = { docs, order: docs.map(d => state.docs.indexOf(d)) };
+  docs.forEach(d => { const el = docEl(d); if (el) el.remove(); });
+  state.docs = state.docs.filter(d => !docs.includes(d));
+  state.undo = state.undo.filter(u => !docs.some(d => d.pages.includes(u.page)));
+  const left = state.docs.length;
+  const msg = toastEl.classList.contains('show') ? toastEl.textContent : '';
+  $('#doneTitle').textContent = /保存しました/.test(msg) ? msg : '保存しました';
+  $('#doneNote').textContent = (left ? `保存した${docs.length}件を画面から片付けました（残り${left}件）` : '書類を画面から片付けました')
+    + (docs.every(d => d.cam) ? '' : '。元のファイルは消えません');
+  updateCounts(); toastEl.classList.remove('show');
+  $('#done').hidden = false;
+  clearTimeout(doneT); doneT = setTimeout(hideDone, 12000);
+  if (!left) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('#doneClose').addEventListener('click', hideDone);
+$('#doneUndo').addEventListener('click', () => {
+  if (!trash) return hideDone();
+  const t = trash; trash = null;
+  t.docs.forEach((d, i) => state.docs.splice(Math.min(t.order[i], state.docs.length), 0, d));
+  docsEl.innerHTML = ''; state.docs.forEach(renderDoc);
+  updateCounts(); hideDone(); toast('書類を画面に戻しました');
+});
+
+/* ---------- camera: shoot several pages in a row ---------- */
+const cam = { stream: null, shots: [], busy: false };
+const camEl = $('#cam'), camVideo = $('#camVideo');
+if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) $('#camOpen').hidden = false;
+function camStamp(){ const d = new Date(), z = n => String(n).padStart(2, '0'); return `${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`; }
+function camUpdate(){
+  const n = cam.shots.length; $('#camN').textContent = n; $('#camDone').disabled = !n;
+  const th = $('#camThumb'); if (th.src) URL.revokeObjectURL(th.src);
+  if (n) th.src = URL.createObjectURL(cam.shots[n - 1]); else th.removeAttribute('src');
+}
+function camStop(){
+  if (cam.stream) cam.stream.getTracks().forEach(t => t.stop());
+  cam.stream = null; camVideo.srcObject = null; camEl.hidden = true; document.body.style.overflow = '';
+  const th = $('#camThumb'); if (th.src) URL.revokeObjectURL(th.src); th.removeAttribute('src');
+}
+$('#camOpen').addEventListener('click', async () => {
+  cam.shots = []; cam.stamp = camStamp(); camUpdate();
+  try {
+    cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 4096 }, height: { ideal: 3072 } } });
+  } catch (e){
+    console.error(e);
+    toast(e && e.name === 'NotAllowedError' ? 'カメラの使用が許可されていません。ブラウザの設定でカメラを許可してください' : 'カメラを起動できませんでした');
+    return;
+  }
+  camVideo.srcObject = cam.stream; camEl.hidden = false; document.body.style.overflow = 'hidden';
+  try { await camVideo.play(); } catch (e) {}
+  $('#camShot').focus();
+});
+$('#camShot').addEventListener('click', async () => {
+  if (cam.busy || !camVideo.videoWidth) return;
+  cam.busy = true;
+  const c = document.createElement('canvas'); c.width = camVideo.videoWidth; c.height = camVideo.videoHeight;
+  c.getContext('2d').drawImage(camVideo, 0, 0, c.width, c.height);
+  const f = $('#camFlash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on')));
+  try {
+    const blob = await canvasToBlob(c, 'image/jpeg', 0.92);
+    cam.shots.push(new File([blob], `撮影${cam.stamp}_${cam.shots.length + 1}.jpg`, { type: 'image/jpeg' }));
+    camUpdate();
+  } catch (e){ console.error(e); toast('撮影できませんでした'); }
+  c.width = c.height = 0; cam.busy = false;
+});
+$('#camDone').addEventListener('click', () => {
+  const files = cam.shots; cam.shots = []; camStop();
+  if (files.length){ toast(`${files.length}枚を読み取ります`); addFiles(files, { cam: true }); }
+});
+$('#camCancel').addEventListener('click', () => {
+  if (cam.shots.length && !confirm(`撮った${cam.shots.length}枚を使わずに閉じますか？`)) return;
+  cam.shots = []; camStop();
+});
+document.addEventListener('keydown', e => {
+  if (camEl.hidden) return;
+  if (e.key === 'Escape') $('#camCancel').click();
+  if (e.key === ' ' || e.key === 'Enter'){ if (document.activeElement === $('#camShot') || document.activeElement === document.body){ e.preventDefault(); $('#camShot').click(); } }
+});
+// Photos taken in the app exist only on this screen until saved.
+window.addEventListener('beforeunload', e => { if (state.docs.some(d => d.cam)){ e.preventDefault(); e.returnValue = ''; } });
 
 function redactedText(){
   const out = [];
@@ -1491,8 +1626,8 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '1.6.0';
-const APP_DATE = '2026年11月29日';
+const APP_VERSION = '1.7.0';
+const APP_DATE = '2026年12月2日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
 function goLatest(v){ location.replace(location.pathname + '?v=' + encodeURIComponent(v)); }
