@@ -62,6 +62,7 @@ h1{font-family:var(--display);font-weight:800;font-size:clamp(1.45rem,1.1rem + 1
   .rail{display:contents}
   .rail > .card{order:3}
   .rail > .card.add{order:1}
+  .rail > .card.appmode{order:0}
   .grid > main{order:2}
   .grid{gap:14px}
   /* once documents are in, the add area becomes a slim button so the photo is near the top */
@@ -190,6 +191,24 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
 .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);background:var(--glass-strong);color:var(--ink);padding:10px 18px;border-radius:999px;font-size:.88rem;font-weight:500;z-index:20;max-width:calc(100% - 32px);text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:var(--shadow-lg);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .btn.cam-open{margin-top:10px}
+/* app switch: 黒塗り / 暫定プラン */
+.card.appmode{padding:6px}
+.appseg{display:flex;gap:4px}
+.appseg button{flex:1;border:0;background:transparent;border-radius:999px;padding:10px 8px;font-weight:700;font-size:.92rem;color:var(--ink-2);min-height:44px}
+.appseg button[aria-pressed="true"]{background:linear-gradient(135deg,var(--accent),var(--accent-2));color:var(--accent-ink);box-shadow:0 6px 16px color-mix(in srgb,var(--accent) 30%,transparent)}
+.only-z{display:none}
+body.zantei .only-z{display:flex}
+body.zantei .only-r{display:none!important}
+.zcard{flex-direction:column;gap:10px}
+.zcard h2{margin-bottom:0}
+.chip.zst[aria-pressed="true"]{background:#fff;color:#d6202a;border-color:#d6202a}
+.chip.zst[aria-pressed="true"] .ck{background:#d6202a;color:#fff}
+body.zantei .bx.on,body.zantei .bx.on.manual{fill:rgba(14,165,233,.12);stroke:#0ea5e9;stroke-dasharray:7 4}
+body.zantei .final .bx.on{fill:#fff;stroke:#fff;stroke-dasharray:none}
+.stamp{cursor:grab;touch-action:none}
+.stamp .st-hit{fill:transparent}
+.stamp .st-ring{fill:none;stroke:#0ea5e9;stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
+.final .stamp .st-ring{display:none}
 /* touch devices with a camera (iPad/iPhone): one big "書類を撮る" button replaces the drop zone */
 .shoot,.only-cam{display:none}
 body.cam-first .shoot{display:flex;flex-direction:column;gap:10px}
@@ -271,6 +290,12 @@ body.cam-first strong.only-cam{display:block}
 
   <div class="grid">
     <aside class="rail">
+      <section class="card glass appmode">
+        <div class="appseg" role="group" aria-label="使い方の切り替え">
+          <button id="appRedact" aria-pressed="true">■ 黒塗り</button>
+          <button id="appZantei" aria-pressed="false">暫定プラン</button>
+        </div>
+      </section>
       <section class="card glass add">
         <h2><span class="step">1</span>書類を追加</h2>
         <label class="drop" id="drop" for="file">
@@ -290,12 +315,22 @@ body.cam-first strong.only-cam{display:block}
         <button class="btn block cam-open" id="camOpen" hidden><svg class="i"><use href="#i-photo"/></svg>カメラで続けて撮る</button>
       </section>
 
-      <section class="card glass">
+      <section class="card glass zcard only-z">
+        <h2><span class="step">2</span>暫定プランにするときの処理</h2>
+        <div class="chips" id="zopts">
+          <button class="chip" data-z="nintei" aria-pressed="true"><span class="ck"><svg class="i"><use href="#i-check"/></svg></span>認定日を白く消す<span class="n">0</span></button>
+          <button class="chip" data-z="kikan" aria-pressed="true"><span class="ck"><svg class="i"><use href="#i-check"/></svg></span>認定の有効期間を白く消す<span class="n">0</span></button>
+          <button class="chip zst" data-z="stamp" aria-pressed="true"><span class="ck"><svg class="i"><use href="#i-check"/></svg></span>［暫定］スタンプ</button>
+        </div>
+        <span class="small">第1表（居宅サービス計画書（1））の日付を白く消し、「総合的な援助の方針」の枠の右下にスタンプを押します。スタンプは指で動かせます。氏名などは消しません。</span>
+      </section>
+
+      <section class="card glass only-r">
         <h2><span class="step">2</span>消す項目</h2>
         <div class="chips" id="cats"></div>
       </section>
 
-      <section class="card glass stack">
+      <section class="card glass stack only-r">
         <h2 style="margin:0">必ず消す言葉</h2>
         <textarea id="words" placeholder="例）山辺 花子、山辺 健一、さくら町" aria-label="必ず消す言葉"></textarea>
         <span class="small">利用者さん・ご家族の名前を入れると確実に消えます。改行か「、」で区切ります。この欄は保存されません。</span>
@@ -305,9 +340,9 @@ body.cam-first strong.only-cam{display:block}
         <h2 style="margin:0"><span class="step">3</span>保存</h2>
         <button class="btn primary block" id="saveImg" hidden><svg class="i"><use href="#i-photo"/></svg>画像を保存（写真アプリへ）</button>
         <button class="btn primary block" id="saveAll"><svg class="i"><use href="#i-save"/></svg><span id="saveAllLbl">黒塗りPDFを保存（全書類）</span></button>
-        <hr class="sep">
-        <button class="btn block" id="copyText"><svg class="i"><use href="#i-text"/></svg>文字だけ確認してコピー</button>
-        <span class="small" id="copyHint">AIに貼り付ける用。名前や住所は［氏名］［住所］に置き換わります。</span>
+        <hr class="sep only-r">
+        <button class="btn block only-r" id="copyText"><svg class="i"><use href="#i-text"/></svg>文字だけ確認してコピー</button>
+        <span class="small only-r" id="copyHint">AIに貼り付ける用。名前や住所は［氏名］［住所］に置き換わります。</span>
         <div class="note"><svg class="i"><use href="#i-alert"/></svg><span>手書き・かすれ・縦書きは見落とすことがあります。保存の前に「仕上がり」で全ページを確認してください。</span></div>
       </section>
     </aside>
@@ -315,7 +350,7 @@ body.cam-first strong.only-cam{display:block}
     <main>
       <div class="stage-head">
         <h2>書類</h2>
-        <span class="small">黄色＝自動で検出　ピンク＝手で追加</span>
+        <span class="small" id="legend">黄色＝自動で検出　ピンク＝手で追加</span>
         <button class="btn ghost" id="clearAll" hidden><svg class="i"><use href="#i-x"/></svg>書類をすべて外す</button>
       </div>
       <p class="hint" id="hint">黄色い枠が黒塗りされる場所です。枠をタップすると対象から外せます。</p>
@@ -324,7 +359,7 @@ body.cam-first strong.only-cam{display:block}
         <strong class="only-pc">まだ書類がありません</strong>
         <strong class="only-cam">撮った書類がここに並びます</strong>
         <span class="small only-pc">左の「PDF・写真を選ぶ」か、ここをタップして書類を追加してください。<br>ケアプラン・アセスメント・スクリーンショットなどに対応しています。</span>
-        <span class="small only-cam">「書類を撮る」を押して、書類を1枚ずつ撮ってください。<br>撮り終わったら「完了」を押すと、自動で黒塗りされます。</span>
+        <span class="small only-cam">「書類を撮る」を押して、書類を1枚ずつ撮ってください。<br>撮り終わったら「完了」を押すと、自動で読み取って消す場所を見つけます。</span>
       </label>
       <div id="docs"></div>
     </main>
@@ -415,10 +450,16 @@ const CATS = [
   {k:'staff',   label:'担当者・作成者', tag:'担当者',   on:false},
 ];
 const TAGS = Object.fromEntries(CATS.map(c => [c.k, c.tag]));
-TAGS.custom = '指定語'; TAGS.manual = '黒塗り';
+TAGS.custom = '指定語'; TAGS.manual = '黒塗り'; TAGS.nintei = '認定日'; TAGS.kikan = '認定の有効期間';
 try { const saved = JSON.parse(localStorage.getItem('sumi-cats2') || 'null'); if (saved) CATS.forEach(c => { if (c.k in saved) c.on = !!saved[c.k]; }); } catch (e) {}
 
-const state = { docs: [], mode: 'review', final: false, undo: [], seq: 1 };
+const state = { docs: [], mode: 'review', final: false, undo: [], seq: 1, app: 'redact' };
+// 暫定プラン options
+const Z = { nintei: true, kikan: true, stamp: true };
+try { Object.assign(Z, JSON.parse(localStorage.getItem('sumi-z') || '{}')); } catch (e) {}
+const zan = () => state.app === 'zantei';
+const ink = () => zan() ? '白く消す対象' : '黒塗り';
+const outSuffix = () => zan() ? '_暫定' : '_黒塗り';
 let downloads = null;
 if (window.claude && typeof window.claude.use === 'function') {
   window.claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
@@ -760,6 +801,7 @@ function withFurigana(page, row, bx){
 }
 
 function detectAll(){
+  if (zan()) return detectZantei();
   const enabled = new Set(CATS.filter(c => c.on).map(c => c.k)); enabled.add('custom');
   const learned = new Set();
   const all = new Set(LABELS.map(l => l.cat));
@@ -809,6 +851,138 @@ function detectAll(){
   state.undo = [];
   renderAllOverlays(); updateCounts();
 }
+
+/* ---------- 暫定プラン: blank the 認定日 / 認定の有効期間 on 第1表 and stamp 暫定 ---------- */
+const spaced = t => [...t].map(reEsc).join(' ?');
+const Z_DATE = String.raw`(?:(?:令和|平成|昭和|[RrHhSs]) ?\.? ?)?(?:\d{1,4}|元) ?[年.\/-] ?\d{1,2} ?[月.\/-] ?\d{1,2} ?日?`;
+const Z_LABELS = {
+  nintei: new RegExp(spaced('認定') + ' ?(?:' + spaced('年月') + ' ?)?日', 'g'),
+  kikan: new RegExp('(?:' + spaced('認定の') + ' ?)?' + spaced('有効期間'), 'g'),
+  policy: new RegExp(spaced('総合的な援助'), 'g'),
+  next: new RegExp(spaced('生活援助中心型') + '|' + spaced('算定理由'), 'g')
+};
+function zFind(page, re){
+  const out = [];
+  page.rows.forEach((row, ri) => { re.lastIndex = 0; let m; while ((m = re.exec(row.str))) out.push({ ri, row, a: m.index, b: m.index + m[0].length }); });
+  return out;
+}
+// the date(s) written after a label on the same line: one date for 認定日, "date ～ date" for 有効期間
+function zValue(row, from, range){
+  const rest = row.str.slice(from);
+  const dre = new RegExp(Z_DATE, 'g'); const d1 = dre.exec(rest); if (!d1) return null;
+  if (d1.index > 24) return null;
+  let a = from + d1.index, b = a + d1[0].length;
+  if (range){
+    const after = row.str.slice(b);
+    // the separator (～ / から) is often misread by OCR, so allow a few non-digit characters before the second date
+    const m2 = new RegExp('^[^\\d年月日]{0,6}?(' + Z_DATE + ')').exec(after);
+    if (m2) b = b + m2[0].length;
+    else { const m3 = new RegExp('^[\\s\u0001~〜～ー\\-−―から]{0,6}$').exec(after); if (m3) b = b + m3[0].length; }
+  }
+  while (b > a && /[\s\u0001]/.test(row.str[b - 1])) b--;
+  return [a, b];
+}
+function zStamp(page){
+  const pol = zFind(page, Z_LABELS.policy)[0];
+  const chars = page.rows.flatMap(r => r.chars.filter(c => c.x0 !== undefined));
+  if (!chars.length) return null;
+  const right = Math.min(page.w, Math.max(...chars.map(c => c.x1)));
+  let h, bottom;
+  if (pol){
+    const lc = pol.row.chars.slice(pol.a, pol.b).filter(c => c.x0 !== undefined);
+    h = pol.row.h || (lc[0].y1 - lc[0].y0);
+    const lx0 = Math.min(...lc.map(c => c.x0)), ly0 = Math.min(...lc.map(c => c.y0)), ly1 = Math.max(...lc.map(c => c.y1));
+    const nxt = zFind(page, Z_LABELS.next).map(n => n.row).filter(r => r.chars.some(c => c.y0 > ly1));
+    const below = page.rows.filter(r => { const c = r.chars.find(c => c.x0 !== undefined); return c && c.y0 > ly1 + h * 0.5 && Math.abs(c.x0 - lx0) < h * 3; });
+    const stop = [...nxt, ...below].map(r => Math.min(...r.chars.filter(c => c.x0 !== undefined).map(c => c.y0))).filter(y => y > ly1);
+    if (stop.length) bottom = Math.min(...stop) - h * 0.5;
+    else {
+      const cellText = page.rows.filter(r => r.chars.some(c => c.x0 !== undefined && c.x0 > lx0 + h * 4 && c.y0 > ly0 - h * 4));
+      bottom = Math.max(ly1, ...cellText.map(r => Math.max(...r.chars.filter(c => c.y1 !== undefined).map(c => c.y1)))) + h * 1.2;
+    }
+    bottom = Math.min(page.h - h * 0.3, Math.max(bottom, ly1 + h * 2.2));
+  } else {
+    h = Math.max(12, ...[]); const hs = page.rows.map(r => r.h).filter(Boolean).sort((p, q) => p - q);
+    h = hs.length ? hs[hs.length >> 1] : page.h / 60;
+    bottom = Math.min(page.h * 0.95, Math.max(...chars.map(c => c.y1)) + h);
+  }
+  const sh = h * 2.4, sw = sh * 2.3;
+  return { x: Math.max(0, right - sw - h * 0.3), y: Math.max(0, bottom - sh), w: sw, h: sh, moved: false };
+}
+function stampSvg(st){
+  const fs = st.h * 0.62;
+  return `<g class="stamp" transform="translate(${st.x.toFixed(1)} ${st.y.toFixed(1)})"><title>暫定スタンプ（指で動かせます）</title>`
+    + `<rect class="st-ring" x="${(-st.h * 0.15).toFixed(1)}" y="${(-st.h * 0.15).toFixed(1)}" width="${(st.w + st.h * 0.3).toFixed(1)}" height="${(st.h * 1.3).toFixed(1)}" rx="6"></rect>`
+    + `<g transform="rotate(-3 ${(st.w / 2).toFixed(1)} ${(st.h / 2).toFixed(1)})" opacity=".92">`
+    + `<rect x="${(st.h * 0.06).toFixed(1)}" y="${(st.h * 0.06).toFixed(1)}" width="${(st.w - st.h * 0.12).toFixed(1)}" height="${(st.h * 0.88).toFixed(1)}" fill="none" stroke="#d6202a" stroke-width="${(st.h * 0.08).toFixed(1)}"></rect>`
+    + `<text x="${(st.w / 2).toFixed(1)}" y="${(st.h / 2).toFixed(1)}" fill="#d6202a" font-size="${fs.toFixed(1)}" font-weight="900" text-anchor="middle" dominant-baseline="central" letter-spacing="${(fs * 0.3).toFixed(1)}" style="font-family:'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif">暫定</text></g>`
+    + `<rect class="st-hit" x="0" y="0" width="${st.w.toFixed(1)}" height="${st.h.toFixed(1)}"></rect></g>`;
+}
+function drawStamp(ctx, st){
+  ctx.save();
+  ctx.translate(st.x + st.w / 2, st.y + st.h / 2); ctx.rotate(-3 * Math.PI / 180);
+  ctx.globalAlpha = 0.92; ctx.strokeStyle = ctx.fillStyle = '#d6202a';
+  ctx.lineWidth = st.h * 0.08;
+  ctx.strokeRect(-st.w / 2 + st.h * 0.06, -st.h / 2 + st.h * 0.06, st.w - st.h * 0.12, st.h * 0.88);
+  const fs = st.h * 0.62;
+  ctx.font = `900 ${fs}px "Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  const gap = fs * 0.3, w1 = ctx.measureText('暫').width, w2 = ctx.measureText('定').width, tot = w1 + gap + w2;
+  ctx.fillText('暫', -tot / 2 + w1 / 2, 0); ctx.fillText('定', tot / 2 - w2 / 2, 0);
+  ctx.restore();
+}
+function detectZantei(){
+  for (const page of allPages()){
+    const offKeys = new Set(page.boxes.filter(b => b.auto && !b.on).map(b => b.key));
+    const keep = page.boxes.filter(b => !b.auto);
+    const autos = []; let isForm1 = false;
+    for (const cat of ['nintei', 'kikan']){
+      for (const hit of zFind(page, Z_LABELS[cat])){
+        isForm1 = true;
+        if (!Z[cat]) continue;
+        // 認定日 must not be the start of 認定の有効期間 / 認定年月日 handled by the regex; skip 初回 etc.
+        const v = zValue(hit.row, hit.b, cat === 'kikan'); if (!v) continue;
+        for (const bx of rangeToBoxes(hit.row, v[0], v[1])){
+          const key = cat + ':' + Math.round(bx.x0 / 8) + ':' + Math.round(bx.y0 / 8);
+          autos.push({ id: state.seq++, ...bx, cat, text: hit.row.str.slice(v[0], v[1]).replace(/[\s\u0001]+/g, ' ').trim(), auto: true, key, on: !offKeys.has(key) });
+        }
+      }
+    }
+    if (zFind(page, Z_LABELS.policy).length) isForm1 = true;
+    page.boxes = autos.concat(keep);
+    if (isForm1 && !(page.stamp && page.stamp.moved)) page.stamp = zStamp(page);
+    if (!isForm1 && page.stamp && !page.stamp.moved) page.stamp = null;
+  }
+  state.undo = [];
+  renderAllOverlays(); updateCounts();
+}
+function setApp(app){
+  if (state.app === app) return;
+  for (const doc of state.docs) for (const page of doc.pages){
+    page.sets = page.sets || {};
+    page.sets[state.app] = page.boxes || [];
+    page.boxes = page.sets[app] || [];
+  }
+  state.app = app; state.undo = []; state.pending = null;
+  document.body.classList.toggle('zantei', app === 'zantei');
+  $('#appRedact').setAttribute('aria-pressed', app === 'redact'); $('#appZantei').setAttribute('aria-pressed', app === 'zantei');
+  $('#mDraw').querySelector('.lbl').textContent = app === 'zantei' ? '手で白く消す' : '手で囲む';
+  $('#mDraw').title = app === 'zantei' ? '手で白く消す' : '手で囲む';
+  $('#legend').textContent = app === 'zantei' ? '青い点線＝白く消す場所　赤＝暫定スタンプ' : '黄色＝自動で検出　ピンク＝手で追加';
+  try { localStorage.setItem('sumi-app', app); } catch (e) {}
+  setMode(state.mode); detectAll();
+  if (app === 'zantei') toast('暫定プラン：認定日と有効期間を白く消し、「暫定」スタンプを押します');
+}
+$('#appRedact').addEventListener('click', () => setApp('redact'));
+$('#appZantei').addEventListener('click', () => setApp('zantei'));
+document.querySelectorAll('#zopts [data-z]').forEach(b => {
+  b.setAttribute('aria-pressed', Z[b.dataset.z]);
+  b.addEventListener('click', () => {
+    const k = b.dataset.z; Z[k] = !Z[k]; b.setAttribute('aria-pressed', Z[k]);
+    try { localStorage.setItem('sumi-z', JSON.stringify(Z)); } catch (e) {}
+    detectAll();
+  });
+});
 
 /* ---------- extraction ---------- */
 function pdfRuns(tc, vp){
@@ -1094,7 +1268,7 @@ function setStatus(doc, msg, frac){
 function renderOverlay(pe, page){
   const svg = pe.querySelector('svg');
   const words = (page.words || []).map((w, i) => `<rect class="wd" data-w="${i}" x="${w.x0.toFixed(1)}" y="${w.y0.toFixed(1)}" width="${(w.x1 - w.x0).toFixed(1)}" height="${(w.y1 - w.y0).toFixed(1)}"></rect>`).join('');
-  svg.innerHTML = words + page.boxes.map(b => `<rect class="bx ${b.on ? 'on' : 'off'} ${b.auto ? '' : 'manual'}" data-id="${b.id}" x="${b.x0.toFixed(1)}" y="${b.y0.toFixed(1)}" width="${(b.x1 - b.x0).toFixed(1)}" height="${(b.y1 - b.y0).toFixed(1)}" rx="2"><title>${esc(TAGS[b.cat] || '')}${b.text ? '：' + esc(b.text) : ''}</title></rect>`).join('');
+  svg.innerHTML = words + page.boxes.map(b => `<rect class="bx ${b.on ? 'on' : 'off'} ${b.auto ? '' : 'manual'}" data-id="${b.id}" x="${b.x0.toFixed(1)}" y="${b.y0.toFixed(1)}" width="${(b.x1 - b.x0).toFixed(1)}" height="${(b.y1 - b.y0).toFixed(1)}" rx="2"><title>${esc(TAGS[b.cat] || '')}${b.text ? '：' + esc(b.text) : ''}</title></rect>`).join('') + (zan() && Z.stamp && page.stamp ? stampSvg(page.stamp) : '');
 }
 function renderAllOverlays(){
   for (const doc of state.docs) for (const page of doc.pages){
@@ -1116,7 +1290,8 @@ function updateCounts(){
   const onlyImages = ready.length > 0 && ready.every(d => d.kind === 'image');
   $('#saveImg').hidden = !onlyImages;
   $('#saveAll').classList.toggle('primary', !onlyImages);
-  $('#saveAllLbl').textContent = onlyImages ? 'PDFにまとめて保存' : '黒塗りPDFを保存（全書類）';
+  $('#saveAllLbl').textContent = onlyImages ? 'PDFにまとめて保存' : (zan() ? 'PDFを保存（全書類）' : '黒塗りPDFを保存（全書類）');
+  document.querySelectorAll('#zopts [data-z]').forEach(b => { const n = b.querySelector('.n'); if (n) n.textContent = Z[b.dataset.z] ? (counts[b.dataset.z] || 0) : '–'; });
   $('#copyHint').textContent = onlyImages ? 'AIに貼り付ける用。名前や住所は［氏名］［住所］に置き換わります。スクショや写真は、黒塗りした画像をそのままAIに渡す方が正確です。' : 'AIに貼り付ける用。名前や住所は［氏名］［住所］に置き換わります。';
   $('#saveAll').disabled = !any; $('#copyText').disabled = !any; $('#saveDock').disabled = !any;
 }
@@ -1139,6 +1314,24 @@ function svgPoint(svg, e){
 function attachPageEvents(pe, doc, page){
   const svg = pe.querySelector('svg');
   let start = null, tmp = null;
+  // 暫定 stamp: drag it with a finger / pen / mouse in any tool
+  let drag = null;
+  svg.addEventListener('pointerdown', e => {
+    const g = e.target.closest && e.target.closest('.stamp'); if (!g || !page.stamp) return;
+    e.stopPropagation(); e.preventDefault();
+    const p = svgPoint(svg, e); drag = { id: e.pointerId, dx: p.x - page.stamp.x, dy: p.y - page.stamp.y };
+    svg.setPointerCapture(e.pointerId);
+  }, true);
+  svg.addEventListener('pointermove', e => {
+    if (!drag || e.pointerId !== drag.id) return;
+    e.stopPropagation();
+    const p = svgPoint(svg, e), st = page.stamp;
+    st.x = Math.max(0, Math.min(page.w - st.w, p.x - drag.dx)); st.y = Math.max(0, Math.min(page.h - st.h, p.y - drag.dy)); st.moved = true;
+    const g = svg.querySelector('.stamp'); if (g) g.setAttribute('transform', `translate(${st.x.toFixed(1)} ${st.y.toFixed(1)})`);
+  }, true);
+  const dragEnd = e => { if (drag && e.pointerId === drag.id){ e.stopPropagation(); drag = null; state.ver = (state.ver || 0) + 1; } };
+  svg.addEventListener('pointerup', dragEnd, true);
+  svg.addEventListener('pointercancel', dragEnd, true);
   svg.addEventListener('click', e => {
     if (state.mode !== 'review') return;
     if (longFired){ longFired = false; return; }
@@ -1149,14 +1342,14 @@ function attachPageEvents(pe, doc, page){
       const r = (w.b - w.a) > 12 ? pickRun(page.rows[w.row], w.a, w.b, p.x) : groupRange(page, w);
       const text = addGroup(page, w.row, r[0], r[1]); if (!text) return;
       renderOverlay(pe, page); updateCounts();
-      toast(`「${text}」を黒塗りにしました（${isTouch() ? '長押しで行の最後まで' : 'ドラッグでなぞるとまとめて'}）`);
+      toast(`「${text}」を${ink()}にしました（${isTouch() ? '長押しで行の最後まで' : 'ドラッグでなぞるとまとめて'}）`);
       return;
     }
     const rect = e.target.closest('rect.bx'); if (!rect) return;
     const b = page.boxes.find(x => x.id === +rect.dataset.id); if (!b) return;
     b.on = !b.on; state.undo.push({ type:'toggle', page, box:b });
     renderOverlay(pe, page); updateCounts();
-    toast(`${TAGS[b.cat]}${b.text ? '「' + b.text + '」' : ''}を${b.on ? '黒塗りに戻しました' : '対象から外しました'}`);
+    toast(`${TAGS[b.cat]}${b.text ? '「' + b.text + '」' : ''}を${b.on ? ink() + 'に戻しました' : '対象から外しました'}`);
   });
   // long-press on a read word: black out from there to the end of the line (stops before the next field label)
   let longTimer = null, longFired = false, lp0 = null;
@@ -1174,7 +1367,7 @@ function attachPageEvents(pe, doc, page){
       longFired = true;
       if (navigator.vibrate) try { navigator.vibrate(15); } catch (err) {}
       renderOverlay(pe, page); updateCounts();
-      toast(`行の最後まで黒塗りにしました：「${text}」`);
+      toast(`行の最後まで${ink()}にしました：「${text}」`);
     }, 550);
   });
   svg.addEventListener('pointermove', e => { if (longTimer && lp0 && Math.hypot(e.clientX - lp0.x, e.clientY - lp0.y) > 12) cancelLong(); });
@@ -1208,7 +1401,7 @@ function attachPageEvents(pe, doc, page){
     if (!texts.length){ toast('文字の上をなぞってください'); return; }
     if (texts.length > 1){ const last = state.undo.splice(-texts.length); state.undo.push({ type:'addMany', page, boxes: last.flatMap(u => u.boxes) }); } // one undo step
     renderOverlay(pe, page); updateCounts();
-    toast(texts.length === 1 ? `「${texts[0]}」を黒塗りにしました` : `なぞった${texts.length}行を黒塗りにしました`);
+    toast(texts.length === 1 ? `「${texts[0]}」を${ink()}にしました` : `なぞった${texts.length}行を${ink()}にしました`);
   };
   svg.addEventListener('pointerup', endDrag);
   svg.addEventListener('pointercancel', () => { ds = null; if (selRect){ selRect.remove(); selRect = null; } });
@@ -1304,6 +1497,12 @@ function applyModeClasses(){
 function setMode(m){
   state.mode = m;
   $('#mReview').setAttribute('aria-pressed', m === 'review'); $('#mDraw').setAttribute('aria-pressed', m === 'draw');
+  if (zan()){
+    $('#hint').textContent = m === 'draw'
+      ? '白く消したいところを1本指・ペン・マウスでなぞって囲みます。2本指でつまむと拡大・縮小できます。スクロールは「確認」に戻してから。'
+      : '青い点線の枠が白く消される場所です。枠をタップすると外せます。赤い「暫定」スタンプは指で動かせます。「仕上がり」で保存後の見た目を確認できます。';
+    applyModeClasses(); return;
+  }
   $('#hint').textContent = m === 'draw'
     ? '消したいところを1本指・ペン・マウスでなぞって囲みます。2本指でつまむと拡大・縮小できます。スクロールは「確認」に戻してから。'
     : (isTouch()
@@ -1338,7 +1537,7 @@ async function addFiles(files, opt = {}){
     if (!doc.error && doc.ocr && !doc.warn && doc.pages.reduce((s, p) => s + (p.nChars || 0), 0) < 5)
       doc.warn = '文字をほとんど読み取れませんでした。手書き・暗い写真・ぼやけた写真は苦手です。「手で囲む」で消す場所を指定してください。';
     detectAll(); renderDoc(doc);
-    if (!doc.error && doc.ocr) toast('読み取った文字には点線の枠が付きます。タップすると黒塗りにできます');
+    if (!doc.error && doc.ocr) toast(`読み取った文字には点線の枠が付きます。タップすると${ink()}にできます`);
   }
   updateCounts();
 }
@@ -1393,8 +1592,9 @@ async function flatten(page){
   const img = await loadImg(page.url);
   const c = document.createElement('canvas'); c.width = page.w; c.height = page.h;
   const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, page.w, page.h);
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = zan() ? '#fff' : '#000';
   for (const b of page.boxes) if (b.on) ctx.fillRect(Math.floor(b.x0), Math.floor(b.y0), Math.ceil(b.x1 - b.x0) + 1, Math.ceil(b.y1 - b.y0) + 1);
+  if (zan() && Z.stamp && page.stamp) drawStamp(ctx, page.stamp);
   return c;
 }
 async function buildPdf(docs){
@@ -1486,7 +1686,7 @@ async function saveDoc(doc, btn){
   let ok = false;
   try {
     if (doc.kind === 'image') ok = await saveFlow(imageName(doc), async () => (await imageItem(doc)).blob);
-    else ok = await saveFlow(`${baseName(doc.name)}_黒塗り.pdf`, () => buildPdf([doc]));
+    else ok = await saveFlow(`${baseName(doc.name)}${outSuffix()}.pdf`, () => buildPdf([doc]));
   } catch (e){ console.error(e); toast('保存用ファイルを作れませんでした'); }
   btn.disabled = false; btn.innerHTML = label;
   if (ok) clearSaved([doc]);
@@ -1495,20 +1695,20 @@ $('#saveAll').addEventListener('click', async e => {
   const docs = state.docs.filter(d => d.done && !d.error && d.pages.length); if (!docs.length) return;
   const btn = e.currentTarget; btn.disabled = true; const label = btn.innerHTML; btn.textContent = "作成中…";
   let ok = false;
-  try { ok = await saveFlow(docs.length === 1 ? `${baseName(docs[0].name)}_黒塗り.pdf` : `黒塗り書類_${docs.length}件.pdf`, () => buildPdf(docs)); }
+  try { ok = await saveFlow(docs.length === 1 ? `${baseName(docs[0].name)}${outSuffix()}.pdf` : `${zan() ? '暫定プラン' : '黒塗り書類'}_${docs.length}件.pdf`, () => buildPdf(docs)); }
   catch (err){ console.error(err); toast('保存用ファイルを作れませんでした'); }
   btn.disabled = false; btn.innerHTML = label;
   if (ok) clearSaved(docs);
 });
 
-function imageName(doc){ return `${baseName(doc.name)}_黒塗り.${doc.png ? 'png' : 'jpg'}`; }
+function imageName(doc){ return `${baseName(doc.name)}${outSuffix()}.${doc.png ? 'png' : 'jpg'}`; }
 // Screenshots/photos keep their format (PNG stays PNG so text stays sharp).
 async function imageItem(doc){
   const c = await flatten(doc.pages[0]);
   const png = doc.png;
   const blob = await canvasToBlob(c, png ? 'image/png' : 'image/jpeg', 0.92);
   c.width = c.height = 0;
-  return { filename: `${baseName(doc.name)}_黒塗り.${png ? 'png' : 'jpg'}`, blob };
+  return { filename: imageName(doc), blob };
 }
 // Dock save: only images → save them as images; otherwise one PDF.
 $('#saveImg').addEventListener('click', () => $('#saveDock').click());
@@ -1709,7 +1909,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '1.8.1';
+const APP_VERSION = '1.9.0';
 const APP_DATE = '2026年12月2日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
@@ -1740,6 +1940,7 @@ setInterval(checkUpdate, 30 * 60 * 1000);
 /* ---------- start ---------- */
 if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 renderCats(); setMode('review'); updateCounts();
+try { if (localStorage.getItem('sumi-app') === 'zantei') setApp('zantei'); } catch (e) {}
 })();
 </script>
 </body></html>
