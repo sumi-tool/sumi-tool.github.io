@@ -972,14 +972,14 @@ function stampSvg(st){
   const fs = st.h * 0.62;
   return `<g class="stamp" transform="translate(${st.x.toFixed(1)} ${st.y.toFixed(1)})"><title>暫定スタンプ（指で動かせます）</title>`
     + `<rect class="st-ring" x="${(-st.h * 0.15).toFixed(1)}" y="${(-st.h * 0.15).toFixed(1)}" width="${(st.w + st.h * 0.3).toFixed(1)}" height="${(st.h * 1.3).toFixed(1)}" rx="6"></rect>`
-    + `<g transform="rotate(-3 ${(st.w / 2).toFixed(1)} ${(st.h / 2).toFixed(1)})" opacity=".92">`
+    + `<g opacity=".92">`
     + `<rect x="${(st.h * 0.06).toFixed(1)}" y="${(st.h * 0.06).toFixed(1)}" width="${(st.w - st.h * 0.12).toFixed(1)}" height="${(st.h * 0.88).toFixed(1)}" fill="none" stroke="#111" stroke-width="${(st.h * 0.08).toFixed(1)}"></rect>`
     + `<text x="${(st.w / 2).toFixed(1)}" y="${(st.h / 2).toFixed(1)}" fill="#111" font-size="${fs.toFixed(1)}" font-weight="900" text-anchor="middle" dominant-baseline="central" letter-spacing="${(fs * 0.3).toFixed(1)}" style="font-family:'Hiragino Mincho ProN','Yu Mincho','Noto Serif JP',serif">暫定</text></g>`
     + `<rect class="st-hit" x="0" y="0" width="${st.w.toFixed(1)}" height="${st.h.toFixed(1)}"></rect></g>`;
 }
 function drawStamp(ctx, st){
   ctx.save();
-  ctx.translate(st.x + st.w / 2, st.y + st.h / 2); ctx.rotate(-3 * Math.PI / 180);
+  ctx.translate(st.x + st.w / 2, st.y + st.h / 2);
   ctx.globalAlpha = 0.92; ctx.strokeStyle = ctx.fillStyle = '#111';
   ctx.lineWidth = st.h * 0.08;
   ctx.strokeRect(-st.w / 2 + st.h * 0.06, -st.h / 2 + st.h * 0.06, st.w - st.h * 0.12, st.h * 0.88);
@@ -2053,7 +2053,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '1.9.4';
+const APP_VERSION = '1.9.5';
 const APP_DATE = '2026年12月2日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
