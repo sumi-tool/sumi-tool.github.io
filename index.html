@@ -117,7 +117,7 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
 .doc-head{display:flex;flex-direction:column;gap:8px;padding:12px 14px 12px 18px}
 .doc-top{display:flex;align-items:center;gap:10px}
 .doc-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px}
-.doc-meta .btn{margin-left:auto}
+.doc-meta .btn:first-of-type{margin-left:auto}
 .btn.remove{flex:none;color:#e11d48;border-color:color-mix(in srgb,#e11d48 30%,transparent);background:transparent;min-height:38px;padding:6px 12px}
 .btn.remove:hover{background:color-mix(in srgb,#e11d48 8%,transparent)}
 #clearAll{color:#e11d48}
@@ -251,7 +251,8 @@ body.cam-first strong.only-cam{display:block}
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
   <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
-  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/></symbol>
+  <symbol id="i-rotate-l" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a3 3 0 0 1 3-3h7"/></symbol>
   <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4"/><path d="M12 17h.01"/></symbol>
 </svg>
@@ -728,7 +729,35 @@ function learnName(raw, set){
   if (parts.length >= 2 && parts[0].length >= 2 && new RegExp(`^[${KANJI}]{2,4}$`).test(parts[0])) set.add(parts[0]);
 }
 
-function allPages(){ return state.docs.flatMap(d => d.pages.filter(p => p.rows)); }
+function allPages(){ return state.docs.flatMap(d => d.pages.filter(p => p.rows).map(p => { p.isOcr = !!d.ocr; return p; })); }
+
+// Names are often printed with small furigana right above them (やまべ はなこ over 山辺 花子).
+// Stretch a name box upward over that strip so the reading is blacked out too. Stops at any
+// normal-size text above. On photos the furigana is often not read at all, so cover the strip anyway;
+// on PDFs (reliable text) only when small text is actually there.
+function withFurigana(page, row, bx){
+  const h = bx.y1 - bx.y0, lim = bx.y0 - h * 0.75, slack = h * 0.25;
+  let top = lim, found = false, x0 = bx.x0, x1 = bx.x1;
+  for (const r of page.rows){
+    if (r === row) continue;
+    for (const c of r.chars){
+      if (c.x0 === undefined || c.x1 < bx.x0 - slack || c.x0 > bx.x1 + slack) continue;
+      if (c.y1 > bx.y0 + h * 0.2 || c.y1 <= lim) continue;
+      if (c.y1 - c.y0 >= h * 0.6) top = Math.max(top, c.y1 + 1); // a normal line above: don't touch it
+    }
+  }
+  for (const r of page.rows){
+    if (r === row) continue;
+    for (const c of r.chars){
+      if (c.x0 === undefined || c.x1 < bx.x0 - slack || c.x0 > bx.x1 + slack) continue;
+      if (c.y0 < top || c.y1 > bx.y0 + h * 0.2 || c.y1 - c.y0 >= h * 0.6) continue;
+      found = true; x0 = Math.min(x0, c.x0 - 2); x1 = Math.max(x1, c.x1 + 2);
+    }
+  }
+  if (!found && !page.isOcr) return bx;
+  if (bx.y0 - top < h * 0.2) return bx;
+  return { ...bx, y0: top, x0, x1 };
+}
 
 function detectAll(){
   const enabled = new Set(CATS.filter(c => c.on).map(c => c.k)); enabled.add('custom');
@@ -767,7 +796,9 @@ function detectAll(){
     });
     for (const [ri, row] of page.rows.entries()){
       for (const m of rowMatches[ri]){
-        for (const bx of rangeToBoxes(row, m.a, m.b)){
+        const furi = (m.cat === 'name' || m.cat === 'family' || m.cat === 'custom') && new RegExp(`[${KANJI}]`).test(row.str.slice(m.a, m.b));
+        for (let bx of rangeToBoxes(row, m.a, m.b)){
+          if (furi) bx = withFurigana(page, row, bx);
           const key = m.cat + ':' + Math.round(bx.x0 / 8) + ':' + Math.round(bx.y0 / 8);
           autos.push({ id: state.seq++, ...bx, cat:m.cat, text:row.str.slice(m.a, m.b).replace(/\s+/g, ' '), auto:true, key, on: !offKeys.has(key) });
         }
@@ -925,7 +956,7 @@ async function ocrRuns(canvas, onProg){
   const runs = [];
   for (const w of ocrWords(data)){
     const txt = (w.text || '').trim(); if (!txt || /^[|｜_—=\-~〜]+$/.test(txt)) continue;
-    if (w.confidence < 20 && !/[\d一-鿿]/.test(txt)) continue;
+    if (w.confidence < 20 && !/[\d一-鿿ぁ-ゖァ-ヺ]/.test(txt)) continue; // keep kana too: small furigana is often read with low confidence
     let chars; const wb = sc(w.bbox);
     const syms = (w.symbols || []).filter(s => s.text && s.text.trim() && !/^[|｜]$/.test(s.text.trim()));
     if (syms.length){ chars = syms.map(s => { const b = sc(s.bbox); return { c:s.text, x0:b.x0, y0:wb.y0, x1:b.x1, y1:wb.y1 }; }); }
@@ -1028,7 +1059,7 @@ function renderDoc(doc){
       <div class="doc-meta">
         ${doc.ocr ? '<span class="tag">写真・スキャンから読み取り</span>' : ''}
         <span class="status"></span>
-        ${ready && doc.ocr ? `<button class="btn" data-act="rotate" title="90°回して読み直す"><svg class="i"><use href="#i-rotate"/></svg>回転</button>` : ''}
+        ${ready && doc.ocr ? `<button class="btn" data-act="rotl" title="左（反時計回り）に90°回して読み直す"><svg class="i"><use href="#i-rotate-l"/></svg>左に回す</button><button class="btn" data-act="rotr" title="右（時計回り）に90°回して読み直す"><svg class="i"><use href="#i-rotate"/></svg>右に回す</button>` : ''}
         ${ready ? `<button class="btn" data-act="save"><svg class="i"><use href="#i-save"/></svg>${doc.kind === 'image' ? '画像で保存' : 'PDFで保存'}</button>` : ''}
       </div>
     </div>
@@ -1311,8 +1342,8 @@ async function addFiles(files, opt = {}){
   }
   updateCounts();
 }
-// Turns every page of a photo/scan 90° clockwise and reads it again.
-async function rotateDoc(doc){
+// Turns every page of a photo/scan 90° (clockwise = 90, counter-clockwise = 270) and reads it again.
+async function rotateDoc(doc, deg = 90){
   if (!doc.done) return;
   doc.done = false; doc.warn = null; renderDoc(doc);
   try {
@@ -1320,7 +1351,7 @@ async function rotateDoc(doc){
       setStatus(doc, `${i + 1} / ${doc.pages.length} ページを回転して読み直し中`, i / doc.pages.length);
       const img = await loadImg(page.url);
       const c = document.createElement('canvas'); c.width = page.w; c.height = page.h; c.getContext('2d').drawImage(img, 0, 0);
-      const r = rotateCanvas(c, 90); c.width = c.height = 0;
+      const r = rotateCanvas(c, deg); c.width = c.height = 0;
       URL.revokeObjectURL(page.url);
       const runs = await ocrRuns(r, pr => setStatus(doc, `${i + 1} / ${doc.pages.length} ページを回転して読み直し中`, (i + pr) / doc.pages.length));
       [page.ptW, page.ptH] = [page.ptH, page.ptW];
@@ -1329,7 +1360,7 @@ async function rotateDoc(doc){
     }
   } catch (e) { console.error(e); doc.warn = '回転して読み直せませんでした。もう一度お試しください。'; }
   state.undo = state.undo.filter(u => !doc.pages.includes(u.page));
-  if (!doc.warn && doc.pages.reduce((n, p) => n + (p.nChars || 0), 0) < 5) doc.warn = 'この向きでは文字を読み取れませんでした。文字がまっすぐになるまで、もう一度「回転」を押してください。';
+  if (!doc.warn && doc.pages.reduce((n, p) => n + (p.nChars || 0), 0) < 5) doc.warn = 'この向きでは文字を読み取れませんでした。文字がまっすぐになるまで「左に回す」か「右に回す」を押してください。';
   doc.done = true; detectAll(); renderDoc(doc); updateCounts();
 }
 function removeDoc(doc){
@@ -1353,7 +1384,8 @@ docsEl.addEventListener('click', e => {
   const id = +btn.closest('.doc').dataset.doc; const doc = state.docs.find(d => d.id === id); if (!doc) return;
   if (btn.dataset.act === 'remove') removeDoc(doc);
   if (btn.dataset.act === 'save') saveDoc(doc, btn);
-  if (btn.dataset.act === 'rotate') rotateDoc(doc);
+  if (btn.dataset.act === 'rotr') rotateDoc(doc, 90);
+  if (btn.dataset.act === 'rotl') rotateDoc(doc, 270);
 });
 
 /* ---------- export ---------- */
@@ -1677,7 +1709,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '1.8.0';
+const APP_VERSION = '1.8.1';
 const APP_DATE = '2026年12月2日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
