@@ -214,6 +214,8 @@ body.zantei .empty .only-z{display:block}
 .chip.zst[aria-pressed="true"] .ck{background:#111;color:#fff}
 body.zantei .bx.on,body.zantei .bx.on.manual{fill:rgba(14,165,233,.12);stroke:#0ea5e9;stroke-dasharray:7 4}
 body.zantei .final .bx.on{fill:#fff;stroke:#fff;stroke-dasharray:none}
+.bx{pointer-events:all}
+body.zantei .bx.off{stroke:#8a90a6;stroke-width:2;stroke-dasharray:2 4;fill:rgba(138,144,166,.08)}
 .stamp{cursor:grab;touch-action:none}
 .stamp .st-hit{fill:transparent}
 .stamp .st-ring{fill:none;stroke:#0ea5e9;stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
@@ -895,6 +897,34 @@ function zValue(row, from, range){
   while (b > a && /[\s\u0001]/.test(row.str[b - 1])) b--;
   return [a, b];
 }
+// White-out boxes hug the characters: no stretching toward neighbours, and never past the next / previous character.
+function zBoxes(row, a, b){
+  const out = []; let cur = null;
+  for (let i = a; i < b; i++){
+    const ch = row.chars[i];
+    if (ch.n === SEP || /\s/.test(ch.n || '')){ if (cur){ out.push(cur); cur = null; } continue; }
+    if (ch.x0 === undefined) continue;
+    if (!cur) cur = { x0: ch.x0, y0: ch.y0, x1: ch.x1, y1: ch.y1, a: i, b: i + 1 };
+    else { cur.x0 = Math.min(cur.x0, ch.x0); cur.y0 = Math.min(cur.y0, ch.y0); cur.x1 = Math.max(cur.x1, ch.x1); cur.y1 = Math.max(cur.y1, ch.y1); cur.b = i + 1; }
+  }
+  if (cur) out.push(cur);
+  // merge pieces on the same line that are close together (令和8年12月1日 ～ 令和9年…)
+  const merged = [];
+  for (const bx of out){ const l = merged[merged.length - 1]; if (l && bx.x0 - l.x1 < row.h * 1.6){ l.x1 = Math.max(l.x1, bx.x1); l.y0 = Math.min(l.y0, bx.y0); l.y1 = Math.max(l.y1, bx.y1); l.b = bx.b; } else merged.push({ ...bx }); }
+  const padY = row.h * 0.1, padX = row.h * 0.08;
+  return merged.map(bx => {
+    let x0 = bx.x0 - padX, x1 = bx.x1 + padX;
+    for (let i = bx.a - 1; i >= 0; i--){ const c = row.chars[i]; if (c.n === SEP || c.x1 === undefined || /\s/.test(c.n || '')) continue; x0 = Math.max(x0, c.x1 + 1); break; }
+    for (let i = bx.b; i < row.chars.length; i++){ const c = row.chars[i]; if (c.n === SEP || c.x0 === undefined || /\s/.test(c.n || '')) continue; x1 = Math.min(x1, c.x0 - 1); break; }
+    return { x0, y0: bx.y0 - padY, x1, y1: bx.y1 + padY };
+  });
+}
+// The date (or date range) under a tapped spot in a row, as [a, b] character indexes, or null.
+function zDateAt(row, idx){
+  const re = new RegExp(Z_DATE + '(?:[^\\d年月日]{0,6}?' + Z_DATE + ')?', 'g'); let m;
+  while ((m = re.exec(row.str))){ if (idx >= m.index - 1 && idx <= m.index + m[0].length) return [m.index, m.index + m[0].length]; }
+  return null;
+}
 function zStamp(page){
   const pol = zFind(page, Z_LABELS.policy)[0];
   const chars = page.rows.flatMap(r => r.chars.filter(c => c.x0 !== undefined));
@@ -955,7 +985,7 @@ function detectZantei(){
         if (!Z[cat]) continue;
         // 認定日 must not be the start of 認定の有効期間 / 認定年月日 handled by the regex; skip 初回 etc.
         const v = zValue(hit.row, hit.b, cat === 'kikan'); if (!v) continue;
-        for (let bx of rangeToBoxes(hit.row, v[0], v[1])){
+        for (let bx of zBoxes(hit.row, v[0], v[1])){
           bx = trimToLines(page, bx);
           const key = cat + ':' + Math.round(bx.x0 / 8) + ':' + Math.round(bx.y0 / 8);
           autos.push({ id: state.seq++, ...bx, cat, text: hit.row.str.slice(v[0], v[1]).replace(/[\s\u0001]+/g, ' ').trim(), auto: true, key, on: !offKeys.has(key) });
@@ -1387,7 +1417,19 @@ function attachPageEvents(pe, doc, page){
     if (wr){
       const w = page.words[+wr.dataset.w]; if (!w) return;
       const p = svgPoint(svg, e);
-      const r = (w.b - w.a) > 12 ? pickRun(page.rows[w.row], w.a, w.b, p.x) : groupRange(page, w);
+      let r = (w.b - w.a) > 12 ? pickRun(page.rows[w.row], w.a, w.b, p.x) : groupRange(page, w);
+      if (zan()){
+        const row = page.rows[w.row];
+        let idx = w.a; for (let i = w.a; i < w.b; i++){ const c = row.chars[i]; if (c.x0 !== undefined && c.x0 <= p.x) idx = i; }
+        const d = zDateAt(row, idx);
+        if (d){
+          const bxs = zBoxes(row, d[0], d[1]).map(bx => trimToLines(page, bx));
+          const text = row.str.slice(d[0], d[1]).replace(/[\s\u0001]+/g, ' ').trim();
+          const boxes = bxs.map(bx => ({ id: state.seq++, ...bx, cat:'manual', text, auto:false, on:true }));
+          page.boxes.push(...boxes); state.undo.push({ type:'addMany', page, boxes });
+          renderOverlay(pe, page); updateCounts(); toast(`「${text}」を白く消す対象にしました`); return;
+        }
+      }
       const text = addGroup(page, w.row, r[0], r[1]); if (!text) return;
       renderOverlay(pe, page); updateCounts();
       toast(`「${text}」を${ink()}にしました（${isTouch() ? '長押しで行の最後まで' : 'ドラッグでなぞるとまとめて'}）`);
@@ -1964,7 +2006,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '1.9.2';
+const APP_VERSION = '1.9.3';
 const APP_DATE = '2026年12月2日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
