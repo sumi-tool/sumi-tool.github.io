@@ -602,6 +602,9 @@ const PATTERNS = [
       // a generic office label glued in front (居宅介護支援事業所みどり居宅介護支援事業所): skip it
       const GEN = `(?:通所介護|通所リハビリ|訪問|短期入所|生活介護|認知症対応型|地域密着型|指定|居宅|介護|福祉|在宅|老人|高齢者|有料|住宅型|介護付き?|小規模|看護|総合|地域|利用|当|他|各|近く|近所|新しい|別の|同じ|その|この|当該|担当|併設|系列|法人|市内|区内|町内|支援|事業)*(?:デイサービスセンター|デイサービス|デイケア|ショートステイ|特別養護老人ホーム|特養|介護老人保健施設|老人保健施設|老健|グループホーム|有料老人ホーム|老人ホーム|サービス付き高齢者向け住宅|サ高住|ケアハウス|小規模多機能型居宅介護|小規模多機能|看護小規模多機能|訪問介護事業所|訪問介護|訪問看護ステーション|訪問看護|訪問入浴|ヘルパーステーション|居宅介護支援事業所|地域包括支援センター|包括支援センター|介護センター|福祉センター|ケアセンター|ケアプランセンター|事業所|苑|の里|の郷|の家|荘)`;
       let lm; while ((lm = new RegExp(`^${GEN}`).exec(pre)) && lm[0].length < pre.length){ a += lm[0].length; pre = pre.slice(lm[0].length); }
+      // a service-type label glued in front, even with one character misread (蔽所介護さくらデイサービス)
+      const SVC = /^(?:[^\s]?所介護|[^\s]?所リハビリ(?:テーション)?|[^\s]?問介護|[^\s]?問看護|[^\s]?問入浴(?:介護)?|短期入所(?:生活|療養)?介護|福祉用具(?:貸与|購入)?|居宅療養管理指導)[ :：]*/;
+      const sv = SVC.exec(pre); if (sv && pre.length - sv[0].length >= 2){ a += sv[0].length; pre = pre.slice(sv[0].length); }
       if (/^の/.test(pre)) { a += 1; pre = pre.slice(1); }
       if (pre.replace(/[ー・]/g, '').length < 2) return null;
       if (new RegExp(`^(?:通所介護|通所リハビリ|訪問|短期入所|生活介護|認知症対応型|地域密着型|指定|居宅|介護|福祉|在宅|老人|高齢者|有料|住宅型|介護付き?|小規模|看護|総合|地域|利用|当|他|各|近く|近所|新しい|別の|同じ|その|この|当該|担当|併設|系列|法人|市内|区内|町内)+$`).test(pre) || /\d/.test(pre)) return null;
@@ -668,6 +671,12 @@ function rangeToBoxes(row, a, b){
     else { cur.x0 = Math.min(cur.x0, ch.x0); cur.y0 = Math.min(cur.y0, ch.y0); cur.x1 = Math.max(cur.x1, ch.x1); cur.y1 = Math.max(cur.y1, ch.y1); }
   }
   if (cur) boxes.push(cur);
+  // OCR sometimes gives the first/last character a box that covers only part of it (昭 → right half):
+  // stretch the ends up to the neighbouring characters so the whole character is covered
+  const prev = row.chars[a - 1], next = row.chars[b];
+  if (boxes.length && prev && prev.n !== SEP && prev.x1 !== undefined && prev.x1 < boxes[0].x0) boxes[0].x0 = prev.x1;
+  const lb = boxes[boxes.length - 1];
+  if (lb && next && next.n !== SEP && next.x0 !== undefined && next.x0 > lb.x1) lb.x1 = next.x0;
   const pad = row.h * 0.14;
   return boxes.map(bx => ({ x0:bx.x0 - pad, y0:bx.y0 - pad, x1:bx.x1 + pad, y1:bx.y1 + pad }));
 }
