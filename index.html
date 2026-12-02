@@ -1964,11 +1964,12 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '1.9.1';
+const APP_VERSION = '1.9.2';
 const APP_DATE = '2026年12月2日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
-function goLatest(v){ location.replace(location.pathname + '?v=' + encodeURIComponent(v)); }
+// a fresh address every time, so neither the browser nor the CDN can hand back an old copy
+function goLatest(v){ location.replace(location.pathname + '?v=' + encodeURIComponent(v) + '&t=' + Date.now().toString(36)); }
 let updDismissed = null;
 async function checkUpdate(){
   if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
@@ -1983,14 +1984,17 @@ async function checkUpdate(){
   }
   if (updDismissed === info.version) return;
   $('#updTitle').textContent = `新しいバージョン ${info.version} があります`;
-  $('#updNote').textContent = busy ? '開いている書類は閉じられます。保存してから更新してください。' : (info.note || '');
+  $('#updNote').textContent = busy ? '開いている書類は閉じられます。保存してから更新してください。' : (tried === info.version ? '「更新」を押すと新しいバージョンを読み込みます。' : (info.note || ''));
   $('#updBtn').onclick = () => goLatest(info.version);
   $('#updClose').onclick = () => { updDismissed = info.version; $('#update').hidden = true; };
   $('#update').hidden = false;
 }
 checkUpdate();
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
-setInterval(checkUpdate, 30 * 60 * 1000);
+let lastCheck = 0;
+const checkSoon = () => { if (Date.now() - lastCheck < 20000) return; lastCheck = Date.now(); checkUpdate(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkSoon(); });
+window.addEventListener('pageshow', checkSoon); window.addEventListener('focus', checkSoon); window.addEventListener('online', checkSoon);
+setInterval(checkUpdate, 5 * 60 * 1000);
 
 /* ---------- start ---------- */
 if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
