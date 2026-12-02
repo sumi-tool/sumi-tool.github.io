@@ -213,7 +213,7 @@ body.zantei .empty .only-z{display:block}
 .chip.zst[aria-pressed="true"]{background:#fff;color:#111;border-color:#111}
 .chip.zst[aria-pressed="true"] .ck{background:#111;color:#fff}
 body.zantei .bx.on,body.zantei .bx.on.manual{fill:rgba(14,165,233,.12);stroke:#0ea5e9;stroke-dasharray:7 4}
-body.zantei .final .bx.on{fill:#fff;stroke:#fff;stroke-dasharray:none}
+body.zantei .final .bx.on{fill:#fff;stroke:none}
 .bx{pointer-events:all}
 body.zantei .bx.off{stroke:#8a90a6;stroke-width:2;stroke-dasharray:2 4;fill:rgba(138,144,166,.08)}
 .stamp{cursor:grab;touch-action:none}
@@ -1206,14 +1206,14 @@ async function ocrRuns(canvas, onProg){
 
 // Finds the straight lines printed on the page (underlines, table rules) so 暫定 white-outs can stop short of them.
 function findLines(canvas){
-  const k = Math.min(1, 1600 / Math.max(canvas.width, canvas.height));
+  const k = Math.min(1, 3200 / Math.max(canvas.width, canvas.height)); // keep thin rules visible: don't shrink normal pages
   const W = Math.max(1, Math.round(canvas.width * k)), H = Math.max(1, Math.round(canvas.height * k));
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const ctx = c.getContext('2d', { willReadFrequently:true });
   ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.drawImage(canvas, 0, 0, W, H);
   const d = ctx.getImageData(0, 0, W, H).data; c.width = c.height = 0;
   const dark = new Uint8Array(W * H);
-  for (let i = 0, j = 0; j < dark.length; i += 4, j++) dark[j] = (d[i] * 299 + d[i+1] * 587 + d[i+2] * 114) / 1000 < 185 ? 1 : 0;
+  for (let i = 0, j = 0; j < dark.length; i += 4, j++) dark[j] = (d[i] * 299 + d[i+1] * 587 + d[i+2] * 114) / 1000 < 215 ? 1 : 0;
   const h = [], v = [], hMin = Math.max(24, W * 0.035), vMin = Math.max(18, H * 0.018);
   for (let y = 0; y < H; y++){ let run = 0; for (let x = 0; x <= W; x++){ if (x < W && dark[y * W + x]){ run++; continue; } if (run >= hMin) h.push({ y: y / k, x0: (x - run) / k, x1: x / k }); run = 0; } }
   for (let x = 0; x < W; x++){ let run = 0; for (let y = 0; y <= H; y++){ if (y < H && dark[y * W + x]){ run++; continue; } if (run >= vMin) v.push({ x: x / k, y0: (y - run) / k, y1: y / k }); run = 0; } }
@@ -1703,12 +1703,31 @@ docsEl.addEventListener('click', e => {
 });
 
 /* ---------- export ---------- */
+// Paints a box white but leaves straight lines that run across it (underlines, table rules) untouched.
+function whiteOut(ctx, b, W, H){
+  const x0 = Math.max(0, Math.round(b.x0)), y0 = Math.max(0, Math.round(b.y0));
+  const x1 = Math.min(W, Math.round(b.x1)), y1 = Math.min(H, Math.round(b.y1));
+  const w = x1 - x0, h = y1 - y0; if (w < 1 || h < 1) return;
+  const img = ctx.getImageData(x0, y0, w, h), d = img.data;
+  const lum = i => (d[i] * 299 + d[i+1] * 587 + d[i+2] * 114) / 1000;
+  const keepRow = new Uint8Array(h), keepCol = new Uint8Array(w);
+  for (let y = 0; y < h; y++){ let run = 0, best = 0; for (let x = 0; x < w; x++){ if (lum((y * w + x) * 4) < 215){ run++; if (run > best) best = run; } else run = 0; } if (best >= w * 0.6) keepRow[y] = 1; }
+  for (let x = 0; x < w; x++){ let run = 0, best = 0; for (let y = 0; y < h; y++){ if (lum((y * w + x) * 4) < 215){ run++; if (run > best) best = run; } else run = 0; } if (best >= h * 0.85) keepCol[x] = 1; }
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++){
+    if (keepRow[y] || keepCol[x]) continue;
+    const i = (y * w + x) * 4; d[i] = d[i+1] = d[i+2] = 255;
+  }
+  ctx.putImageData(img, x0, y0);
+}
 async function flatten(page){
   const img = await loadImg(page.url);
   const c = document.createElement('canvas'); c.width = page.w; c.height = page.h;
   const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, page.w, page.h);
-  ctx.fillStyle = zan() ? '#fff' : '#000';
-  for (const b of page.boxes) if (b.on) ctx.fillRect(Math.floor(b.x0), Math.floor(b.y0), Math.ceil(b.x1 - b.x0) + 1, Math.ceil(b.y1 - b.y0) + 1);
+  if (zan()){ for (const b of page.boxes) if (b.on) whiteOut(ctx, b, page.w, page.h); }
+  else {
+    ctx.fillStyle = '#000';
+    for (const b of page.boxes) if (b.on) ctx.fillRect(Math.floor(b.x0), Math.floor(b.y0), Math.ceil(b.x1 - b.x0) + 1, Math.ceil(b.y1 - b.y0) + 1);
+  }
   if (zan() && Z.stamp && page.stamp) drawStamp(ctx, page.stamp);
   return c;
 }
@@ -2053,7 +2072,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '1.9.5';
+const APP_VERSION = '1.9.6';
 const APP_DATE = '2026年12月2日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
