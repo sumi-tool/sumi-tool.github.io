@@ -190,6 +190,32 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
 .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);background:var(--glass-strong);color:var(--ink);padding:10px 18px;border-radius:999px;font-size:.88rem;font-weight:500;z-index:20;max-width:calc(100% - 32px);text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:var(--shadow-lg);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .btn.cam-open{margin-top:10px}
+/* touch devices with a camera (iPad/iPhone): one big "書類を撮る" button replaces the drop zone */
+.shoot,.only-cam{display:none}
+body.cam-first .shoot{display:flex;flex-direction:column;gap:10px}
+body.cam-first .drop,body.cam-first .cam-open,body.cam-first .only-pc{display:none}
+body.cam-first .only-cam{display:inline}
+body.cam-first strong.only-cam{display:block}
+.shoot-big{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;border-radius:var(--r-md);padding:18px 16px;color:#fff;background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 10px 24px rgba(79,70,229,.35);transition:transform .12s}
+.shoot-big:active{transform:scale(.98)}
+.shoot-ic{width:54px;height:54px;border-radius:15px;flex:none;display:grid;place-items:center;background:rgba(255,255,255,.2)}
+.shoot-ic svg{width:30px;height:30px}
+.shoot-txt{display:flex;flex-direction:column;line-height:1.4;min-width:0}
+.shoot-txt strong{font-family:var(--display);font-size:1.25rem}
+.shoot-txt span{font-size:.82rem;opacity:.92}
+.shoot-sub{display:flex;gap:8px}
+.shoot-sub .btn{flex:1;border-radius:var(--r-sm);white-space:nowrap;padding:9px 8px;font-size:.86rem;color:var(--ink-2);cursor:pointer}
+@media (min-width:560px) and (max-width:900px){
+  body.cam-first .shoot{display:grid;grid-template-columns:1fr minmax(150px,34%)}
+  .shoot-sub{flex-direction:column}
+}
+@media (max-width:900px){
+  body.cam-first.has-docs .shoot-big{padding:10px 14px}
+  body.cam-first.has-docs .shoot-ic{width:38px;height:38px;border-radius:11px}
+  body.cam-first.has-docs .shoot-ic svg{width:22px;height:22px}
+  body.cam-first.has-docs .shoot-txt strong{font-size:1.05rem}
+  body.cam-first.has-docs .shoot-txt span{display:none}
+}
 .cam{position:fixed;inset:0;z-index:40;background:#000;color:#fff;display:flex;flex-direction:column}
 .cam video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
 .cam-top{position:absolute;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;text-align:center;font-size:.9rem;background:linear-gradient(rgba(0,0,0,.6),transparent)}
@@ -223,6 +249,7 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
   <symbol id="i-photo" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/></symbol>
   <symbol id="i-text" viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
   <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
   <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="3"/><path d="M5 15V6a3 3 0 0 1 3-3h7"/></symbol>
@@ -250,7 +277,15 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
           <strong>PDF・写真を選ぶ</strong>
           <span class="small">ドラッグ＆ドロップもOK<br>iPhone・iPadでは「写真を撮る」も選べます</span>
         </label>
+        <div class="shoot" id="shoot">
+          <button class="shoot-big" id="camBig"><span class="shoot-ic"><svg class="i"><use href="#i-cam"/></svg></span><span class="shoot-txt"><strong>書類を撮る</strong><span>何枚でも続けて撮れます</span></span></button>
+          <div class="shoot-sub">
+            <label class="btn" for="filePhoto"><svg class="i"><use href="#i-photo"/></svg>写真から</label>
+            <label class="btn" for="file"><svg class="i"><use href="#i-text"/></svg>PDF・ファイル</label>
+          </div>
+        </div>
         <input id="file" type="file" accept="application/pdf,image/*" multiple hidden>
+        <input id="filePhoto" type="file" accept="image/*" multiple hidden>
         <button class="btn block cam-open" id="camOpen" hidden><svg class="i"><use href="#i-photo"/></svg>カメラで続けて撮る</button>
       </section>
 
@@ -285,8 +320,10 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
       <p class="hint" id="hint">黄色い枠が黒塗りされる場所です。枠をタップすると対象から外せます。</p>
       <label class="empty glass" id="empty" for="file">
         <span class="empty-art" aria-hidden="true"><i></i><i></i><i class="hl"></i><i></i></span>
-        <strong>まだ書類がありません</strong>
-        <span class="small">左の「PDF・写真を選ぶ」か、ここをタップして書類を追加してください。<br>ケアプラン・アセスメント・スクリーンショットなどに対応しています。</span>
+        <strong class="only-pc">まだ書類がありません</strong>
+        <strong class="only-cam">撮った書類がここに並びます</strong>
+        <span class="small only-pc">左の「PDF・写真を選ぶ」か、ここをタップして書類を追加してください。<br>ケアプラン・アセスメント・スクリーンショットなどに対応しています。</span>
+        <span class="small only-cam">「書類を撮る」を押して、書類を1枚ずつ撮ってください。<br>撮り終わったら「完了」を押すと、自動で黒塗りされます。</span>
       </label>
       <div id="docs"></div>
     </main>
@@ -1306,7 +1343,7 @@ $('#clearAll').addEventListener('click', () => {
   const n = state.docs.length; [...state.docs].forEach(d => { d.pages.forEach(p => p.url && URL.revokeObjectURL(p.url)); const el = docEl(d); if (el) el.remove(); });
   state.docs = []; state.undo = []; updateCounts(); toast(`${n}件の書類を外しました（元のファイルは消えません）`);
 });
-$('#file').addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs); });
+['#file', '#filePhoto'].forEach(id => $(id).addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs); }));
 const drop = $('#drop');
 ['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
@@ -1493,7 +1530,12 @@ $('#doneUndo').addEventListener('click', () => {
 /* ---------- camera: shoot several pages in a row ---------- */
 const cam = { stream: null, shots: [], busy: false };
 const camEl = $('#cam'), camVideo = $('#camVideo');
-if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) $('#camOpen').hidden = false;
+const camOK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+if (camOK) $('#camOpen').hidden = false;
+// iPad Safari says it is a Mac, so judge by the touch screen, not the browser name.
+document.body.classList.toggle('cam-first', camOK && (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 1));
+$('#camBig').addEventListener('click', () => $('#camOpen').click());
+$('#empty').addEventListener('click', e => { if (document.body.classList.contains('cam-first')){ e.preventDefault(); $('#camOpen').click(); } });
 function camStamp(){ const d = new Date(), z = n => String(n).padStart(2, '0'); return `${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`; }
 function camUpdate(){
   const n = cam.shots.length; $('#camN').textContent = n; $('#camDone').disabled = !n;
@@ -1635,7 +1677,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '1.7.0';
+const APP_VERSION = '1.8.0';
 const APP_DATE = '2026年12月2日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
