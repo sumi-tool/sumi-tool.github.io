@@ -176,18 +176,28 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
 .dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:15;display:flex;align-items:center;gap:6px;padding:7px;border-radius:999px;max-width:calc(100% - 24px);box-shadow:var(--shadow-lg);background:var(--glass-strong)}
 .seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--hair);position:relative}
 .seg button{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;padding:8px 14px;min-height:40px;border-radius:999px;font-weight:500;font-size:.88rem;color:var(--ink-2);transition:background .18s,color .18s,box-shadow .18s}
-.seg button[aria-pressed="true"]{background:var(--glass-strong);color:var(--ink);box-shadow:0 1px 3px rgba(20,23,38,.14)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);box-shadow:0 2px 8px color-mix(in srgb,var(--accent) 35%,transparent)}
 .tog{display:inline-flex;align-items:center;gap:6px;border:0;border-radius:999px;padding:8px 14px;min-height:46px;font-weight:500;font-size:.88rem;background:transparent;color:var(--ink-2)}
-.tog[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.tog[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+.tog:disabled{opacity:.4}
 .icon-btn{width:46px;height:46px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:var(--ink-2)}
 .icon-btn:disabled{opacity:.3;cursor:not-allowed}
-.dock .count-pill{display:inline-flex;align-items:baseline;gap:3px;padding:0 10px;font-size:.78rem;color:var(--ink-3);white-space:nowrap}
-.dock .count{font-family:var(--display);font-size:1.15rem;font-weight:800;color:var(--ink);font-variant-numeric:tabular-nums}
-.dock .btn.primary{min-height:46px;padding:0 18px}
+.dock .btn.primary{min-height:46px;padding:0 16px}
+.dock .cnt{font-size:.74rem;font-weight:500;opacity:.9;margin-left:2px;font-variant-numeric:tabular-nums}
+.dock .cnt #total{font-weight:800;font-size:.9rem}
+body.zantei .dock .cnt{display:none}
+.dock-tip{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom,0px));z-index:15;max-width:calc(100% - 24px);padding:6px 14px;border-radius:999px;background:var(--glass-strong);border:1px solid var(--glass-line);box-shadow:var(--shadow);font-size:.8rem;font-weight:500;color:var(--ink-2);text-align:center;pointer-events:none;-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+body:not(.has-docs) .dock-tip{display:none}
 .dock .lbl{display:inline}
 .dock button{white-space:nowrap;flex:none}
-@media (max-width:600px){.dock .lbl{display:none}.seg button,.tog{padding:8px 11px}.dock .count-pill{padding:0 4px}.dock{gap:3px}}
-@media (max-width:370px){.dock .count-pill{display:none}}
+/* phones: every button keeps its name, written under the icon */
+@media (max-width:600px){
+  .dock{gap:2px;padding:5px;border-radius:22px}
+  .dock .seg{border-radius:18px}
+  .seg button,.tog,.dock .btn.primary{flex-direction:column;gap:2px;padding:5px 8px;min-height:52px;font-size:.68rem;border-radius:16px}
+  .dock .cnt{margin:0;font-size:.62rem}
+  .dock-tip{bottom:calc(98px + env(safe-area-inset-bottom,0px));font-size:.74rem;border-radius:14px;line-height:1.45}
+}
 .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);background:var(--glass-strong);color:var(--ink);padding:10px 18px;border-radius:999px;font-size:.88rem;font-weight:500;z-index:20;max-width:calc(100% - 32px);text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:var(--shadow-lg);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 .btn.cam-open{margin-top:10px}
@@ -222,6 +232,11 @@ body.zantei .bx.off{stroke:#8a90a6;stroke-width:2;stroke-dasharray:2 4;fill:rgba
 .final .stamp .st-ring{display:none}
 body.zantei .only-z[style*="display:none"]{display:inline!important}
 body.zantei .only-r[style*="display:inline"]{display:none!important}
+/* computers: a small label over the box under the mouse */
+.bx-tip{position:fixed;z-index:30;pointer-events:none;padding:5px 10px;border-radius:8px;background:#1c1c1c;color:#fff;font-size:.8rem;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.2);transform:translateY(-100%)}
+.bx-tip::after{content:"";position:absolute;left:12px;bottom:-5px;border:5px solid transparent;border-bottom:0;border-top-color:#1c1c1c}
+.bx-tip.add{background:var(--accent);color:var(--accent-ink)}.bx-tip.add::after{border-top-color:var(--accent)}
+@media (hover:hover){.page:not(.draw):not(.final) .bx.on:hover{stroke-width:4;filter:brightness(.92)}.page:not(.draw):not(.final) .bx.off:hover{stroke:var(--accent);stroke-width:2.5}}
 #printArea{display:none}
 @media print{
   @page{margin:6mm}
@@ -233,31 +248,25 @@ body.zantei .only-r[style*="display:inline"]{display:none!important}
   #printArea .pp:last-child{break-after:auto;page-break-after:auto}
   #printArea img{max-width:100%;max-height:100%;display:block}
 }
-/* touch devices with a camera (iPad/iPhone): one big "書類を撮る" button replaces the drop zone */
+/* touch devices with a camera (iPad/iPhone): 書類を撮る / 写真から / PDFから replace the drop zone */
 .shoot,.only-cam{display:none}
 body.cam-first .shoot{display:flex;flex-direction:column;gap:10px}
 body.cam-first .drop,body.cam-first .cam-open,body.cam-first .only-pc{display:none}
 body.cam-first .only-cam{display:inline}
 body.cam-first strong.only-cam{display:block}
-.shoot-big{display:flex;align-items:center;gap:14px;width:100%;text-align:left;border:0;border-radius:var(--r-md);padding:18px 16px;color:#fff;background:linear-gradient(135deg,#4f46e5,#7c3aed);box-shadow:0 10px 24px rgba(79,70,229,.35);transition:transform .12s}
-.shoot-big:active{transform:scale(.98)}
 .shoot-ic{width:54px;height:54px;border-radius:15px;flex:none;display:grid;place-items:center;background:rgba(255,255,255,.2)}
 .shoot-ic svg{width:30px;height:30px}
 .shoot-txt{display:flex;flex-direction:column;line-height:1.4;min-width:0}
 .shoot-txt strong{font-family:var(--display);font-size:1.25rem}
 .shoot-txt span{font-size:.82rem;opacity:.92}
-.shoot-sub{display:flex;gap:8px}
-.shoot-sub .btn{flex:1;border-radius:var(--r-sm);white-space:nowrap;padding:9px 8px;font-size:.86rem;color:var(--ink-2);cursor:pointer}
-@media (min-width:560px) and (max-width:900px){
-  body.cam-first .shoot{display:grid;grid-template-columns:1fr minmax(150px,34%)}
-  .shoot-sub{flex-direction:column}
-}
+body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.sbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:84px;padding:12px 6px;border-radius:var(--r-md);border:1px solid var(--hair);background:var(--glass-strong);color:var(--ink);font:inherit;font-weight:700;font-size:.92rem;cursor:pointer;text-align:center;transition:transform .12s}
+.sbtn svg{width:28px;height:28px}
+.sbtn:active{transform:scale(.97)}
+.sbtn.main{border:0;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent-2));box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 32%,transparent)}
 @media (max-width:900px){
-  body.cam-first.has-docs .shoot-big{padding:10px 14px}
-  body.cam-first.has-docs .shoot-ic{width:38px;height:38px;border-radius:11px}
-  body.cam-first.has-docs .shoot-ic svg{width:22px;height:22px}
-  body.cam-first.has-docs .shoot-txt strong{font-size:1.05rem}
-  body.cam-first.has-docs .shoot-txt span{display:none}
+  body.cam-first.has-docs .sbtn{min-height:0;flex-direction:row;padding:9px 6px;font-size:.85rem}
+  body.cam-first.has-docs .sbtn svg{width:20px;height:20px}
 }
 .cam{position:fixed;inset:0;z-index:40;background:#000;color:#fff;display:flex;flex-direction:column}
 .cam video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
@@ -284,6 +293,7 @@ body.cam-first strong.only-cam{display:block}
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+  <symbol id="i-addbox" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><path d="M12 8v8M8 12h8"/></symbol>
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M4 20 14.5 9.5"/><path d="m13 5 6 6"/><path d="M16 3l5 5-3 3-5-5z"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z"/></symbol>
@@ -329,11 +339,9 @@ body.cam-first strong.only-cam{display:block}
           <span class="small">ドラッグ＆ドロップもOK<br>iPhone・iPadでは「写真を撮る」も選べます</span>
         </label>
         <div class="shoot" id="shoot">
-          <button class="shoot-big" id="camBig"><span class="shoot-ic"><svg class="i"><use href="#i-cam"/></svg></span><span class="shoot-txt"><strong>書類を撮る</strong><span>何枚でも続けて撮れます</span></span></button>
-          <div class="shoot-sub">
-            <label class="btn" for="filePhoto"><svg class="i"><use href="#i-photo"/></svg>写真から</label>
-            <label class="btn" for="file"><svg class="i"><use href="#i-text"/></svg>PDF・ファイル</label>
-          </div>
+          <button class="sbtn main" id="camBig" title="何枚でも続けて撮れます"><svg class="i"><use href="#i-cam"/></svg>書類を撮る</button>
+          <label class="sbtn" for="filePhoto"><svg class="i"><use href="#i-photo"/></svg>写真から</label>
+          <label class="sbtn" for="filePdf"><svg class="i"><use href="#i-text"/></svg>PDFから</label>
         </div>
         <label class="zadd only-z" id="zadd" for="filePdf"><span class="shoot-ic"><svg class="i"><use href="#i-text"/></svg></span><span class="shoot-txt"><strong>PDFを選ぶ</strong><span>ケアプラン第1表のPDFを入れてください</span></span></label>
         <input id="file" type="file" accept="application/pdf,image/*" multiple hidden>
@@ -372,7 +380,7 @@ body.cam-first strong.only-cam{display:block}
         <hr class="sep only-r">
         <button class="btn block only-r" id="copyText"><svg class="i"><use href="#i-text"/></svg>文字だけ確認してコピー</button>
         <span class="small only-r" id="copyHint">AIに貼り付ける用。名前や住所は［氏名］［住所］に置き換わります。</span>
-        <div class="note"><svg class="i"><use href="#i-alert"/></svg><span>手書き・かすれ・縦書きは見落とすことがあります。保存の前に「仕上がり」で全ページを確認してください。</span></div>
+        <div class="note"><svg class="i"><use href="#i-alert"/></svg><span>手書き・かすれ・縦書きは見落とすことがあります。保存の前に「完成を見る」で全ページを確認してください。</span></div>
       </section>
     </aside>
 
@@ -404,15 +412,15 @@ body.cam-first strong.only-cam{display:block}
   <button class="icon-btn" id="updClose" aria-label="あとで">×</button>
 </div>
 
+<div class="dock-tip" id="dockTip" aria-live="polite"></div>
 <nav class="dock glass" aria-label="操作">
   <div class="seg" role="group" aria-label="操作モード">
-    <button id="mReview" aria-pressed="true" title="確認"><svg class="i"><use href="#i-cursor"/></svg><span class="lbl">確認</span></button>
-    <button id="mDraw" aria-pressed="false" title="手で囲む"><svg class="i"><use href="#i-hand"/></svg><span class="lbl">手で囲む</span></button>
+    <button id="mReview" aria-pressed="true"><svg class="i"><use href="#i-cursor"/></svg><span class="lbl">指で選ぶ</span></button>
+    <button id="mDraw" aria-pressed="false"><svg class="i"><use href="#i-addbox"/></svg><span class="lbl">囲んで追加</span></button>
   </div>
-  <button class="tog" id="mFinal" aria-pressed="false" title="仕上がり"><svg class="i"><use href="#i-eye"/></svg><span class="lbl">仕上がり</span></button>
-  <button class="icon-btn" id="undo" disabled title="元に戻す" aria-label="元に戻す"><svg class="i"><use href="#i-undo"/></svg></button>
-  <span class="count-pill"><span class="count" id="total">0</span>か所</span>
-  <button class="btn primary" id="saveDock" title="保存"><svg class="i"><use href="#i-save"/></svg><span class="lbl">保存</span></button>
+  <button class="tog" id="mFinal" aria-pressed="false"><svg class="i"><use href="#i-eye"/></svg><span class="lbl">完成を見る</span></button>
+  <button class="tog" id="undo" disabled><svg class="i"><use href="#i-undo"/></svg><span class="lbl">1つ戻す</span></button>
+  <button class="btn primary" id="saveDock"><svg class="i"><use href="#i-save"/></svg><span class="lbl">保存</span><span class="cnt"><span id="total">0</span>か所</span></button>
 </nav>
 <div class="sheet-bg" id="sheetBg" hidden>
   <section class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -424,18 +432,6 @@ body.cam-first strong.only-cam{display:block}
     <div class="sheet-text" id="sheetText" contenteditable="true" spellcheck="false" aria-label="コピーする文字（直接書き直せます）"></div>
     <span class="small">文字は直接書き直せます。読み間違いもここで直してください。</span>
     <button class="btn primary block" id="sheetCopy"><svg class="i"><use href="#i-copy"/></svg>コピーする</button>
-  </section>
-</div>
-<div class="sheet-bg" id="saveInfoBg" hidden>
-  <section class="sheet glass" role="dialog" aria-modal="true" aria-labelledby="saveInfoTitle" style="max-width:460px">
-    <h2 id="saveInfoTitle" style="font-family:var(--display);font-size:1.05rem;margin:0">保存先を選ぶ画面を開きます</h2>
-    <p style="margin:0;line-height:1.7">このあと、ブラウザから「<strong>警告：このサイトはあなたが行った編集内容を参照できます</strong>」と表示されることがあります。</p>
-    <p style="margin:0;line-height:1.7">これは、選んだ<strong>そのファイル1つに保存するための確認</strong>です。ほかのファイルを見たり、内容をどこかへ送ったりすることはありません。そのまま「保存」を押してください。</p>
-    <span class="small">この説明は、この端末では最初の1回だけ表示します。</span>
-    <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">
-      <button class="btn" id="saveInfoCancel">キャンセル</button>
-      <button class="btn primary" id="saveInfoOk">保存先を選ぶ</button>
-    </div>
   </section>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -588,12 +584,15 @@ const HEADER_WORDS = '続柄|同別居|同居|別居|家族構成図|家族構�
 const ANY_LABEL = new RegExp(LABELS.map(l => l.re).join('|') + '|生年月日|性別|年齢|要介護|認定|作成日|作成年月日|事業所|電話|住所|' + HEADER_WORDS, 'g');
 const LEAD_LABEL = new RegExp(`^(?:${ANY_LABEL.source})+[ :：]*`);
 const HEADER_ONLY = new RegExp(`^(?:${HEADER_WORDS}|${LABELS.map(l => l.re).join('|')}|生年月日|氏名|住所|電話)$`);
+const NOT_NAME_WORDS = /部分|心配|希望|場合|排泄|排せつ|食事|入浴|生活|介護|支援|援助|介助|見守り|関わり|状態|状況|目標|課題|内容|種別|頻度|期間|複数|全員|それぞれ|自分|本人|家族|利用者/;
+const VALUE_HEADER = /^(?:サービス種別|サービス内容|サービス|種別|頻度|期間|援助内容|長期目標|短期目標|目標|担当者|※[0-9０-９]?)/;
 // a whole table cell that looks like a person's name
 function nameCell(t){
   const c = t.replace(/[\s\u3000]/g, '').replace(/[様殿]$/, '');
   if (c.length < 2 || c.length > 12) return false;
   if (!new RegExp(`^[${KANJI}${KATA}${HIRA}・]+$`).test(c)) return false;
   if (HEADER_ONLY.test(c)) return false;
+  if (new RegExp(`[${KANJI}${KATA}][のがをはにでへ][${KANJI}]`).test(c) || NOT_NAME_WORDS.test(c)) return false; // 排泄の部分が
   ANY_LABEL.lastIndex = 0; if (ANY_LABEL.test(c)) return false;
   if (new RegExp(`^(?:${KIN}|本人|父|母|祖父|祖母|なし|無|有|あり|同居|別居)$`).test(c)) return false;
   return true;
@@ -643,10 +642,11 @@ function cutValue(kind, s){
     const core = t.replace(/\s/g, '');
     if (core.length < 2 || core.length > 20) return 0;
     if (!new RegExp(`^[${KANJI}${KATA}${HIRA}A-Za-z・\\s]+$`).test(t)) return 0;
-    if (HEADER_ONLY.test(core)) return 0;
+    if (HEADER_ONLY.test(core) || VALUE_HEADER.test(core) || NOT_NAME_WORDS.test(core)) return 0;
     return t.length;
   }
   t = t.replace(/[\s:：、,]+$/, '');
+  if (VALUE_HEADER.test(t.replace(/\s/g, ''))) return 0; // a heading in the next cell (サービス種別), not the value
   const digits = (t.match(/\d/g) || []).length;
   if (kind === 'digits1' && digits < 1) return 0;
   if (kind === 'digits4' && digits < 4) return 0;
@@ -700,22 +700,27 @@ const PATTERNS = [
   {cat:'name', re:new RegExp(`(${NM}{2,9}) ?(?:様|殿)`, 'dg'), grp:1,
     fix:(s, a, b) => { ANY_LABEL.lastIndex = 0; let lm, cut = a; const seg = s.slice(a, b); while ((lm = ANY_LABEL.exec(seg))) cut = a + lm.index + lm[0].length; a = cut; while (a < b && new RegExp(`[${HIRA}]`).test(s[a]) && b - a > 2) a++; const t = s.slice(a, b).replace(/\s/g,''); if (STOP_HONOR.test(t) || t.length < 2) return null; return [a, b]; }},
   {cat:'name', re:new RegExp(`(?<![${KANJI}])(?:${SURNAMES}) ?[${KANJI}${HIRA}${KATA}]{1,3}(?=$|[${SEP} 様さ殿(:、,])`, 'g'),
-    fix:(s, a, b) => /(病院|医院|医師|先生|市|区|町|村|県|駅|店|課|科|部|室)$/.test(s.slice(a, b)) ? null : [a, b]},
+    fix:(s, a, b) => /(病院|医院|医師|先生|市|区|町|村|県|駅|店|課|科|部|室)$/.test(s.slice(a, b)) || /^(?:関わ|関係|関連|関節|関与|関心|関東|関西|森林|林檎|林業)/.test(s.slice(a, b)) ? null : [a, b]},
   {cat:'medical', re:new RegExp(`[${KANJI}${KATA}${HIRA}A-Za-z0-9・]{1,15}(?:病院|医院|クリニック|診療所)`, 'g')},
   {cat:'facility', re:new RegExp(`[${KANJI}${KATA}${HIRA}A-Za-z0-9・ー]{1,14}(?:デイサービスセンター|デイサービス|デイケア|ショートステイ|特別養護老人ホーム|特養|介護老人保健施設|老人保健施設|老健|グループホーム|有料老人ホーム|老人ホーム|サービス付き高齢者向け住宅|サ高住|ケアハウス|小規模多機能型居宅介護|小規模多機能|看護小規模多機能|訪問介護事業所|訪問介護|訪問看護ステーション|訪問看護|訪問入浴|ヘルパーステーション|居宅介護支援事業所|地域包括支援センター|包括支援センター|介護センター|福祉センター|ケアセンター|ケアプランセンター|事業所|苑|の里|の郷|の家|荘)`, 'g'),
     fix:(s, a, b) => {
       const m = s.slice(a, b).match(new RegExp(`^(.*?)(?:デイサービスセンター|デイサービス|デイケア|ショートステイ|特別養護老人ホーム|特養|介護老人保健施設|老人保健施設|老健|グループホーム|有料老人ホーム|老人ホーム|サービス付き高齢者向け住宅|サ高住|ケアハウス|小規模多機能型居宅介護|小規模多機能|看護小規模多機能|訪問介護事業所|訪問介護|訪問看護ステーション|訪問看護|訪問入浴|ヘルパーステーション|居宅介護支援事業所|地域包括支援センター|包括支援センター|介護センター|福祉センター|ケアセンター|ケアプランセンター|事業所|苑|の里|の郷|の家|荘)$`)); if (!m) return null;
-      let pre = m[1];
+      let pre = m[1]; const a0 = a;
+      // ～の家 / ～の里 followed by more kanji is ordinary wording (複数の家族), not a place name
+      if (/(?:の家|の里|の郷|苑|荘)$/.test(s.slice(a, b)) && new RegExp(`^[${KANJI}]`).test(s.slice(b, b + 1))) return null;
       // drop words before the last particle (週2回のデイサービス → nothing left); a particle follows a non-hiragana char, so かえで keeps its で
       const pm = [...pre.matchAll(/(?<=[^\u3041-\u3096])[をがはにでとへも]|[、。・]/g)].pop();
       if (pm){ const tail = pre.slice(pm.index + pm[0].length); a += pre.length - tail.length; pre = tail; }
+      // table headings / care words glued in front (サービス種別訪問介護, 見守り訪問介護): skip them
+      const NOISE = /^(?:サービス種別|サービス内容|サービス区分|サービス事業者|サービス|種別|内容|区分|介護保険|保険給付|給付|身体介護|生活援助|身体|生活|援助|介助|見守り|関わり|かかわり|家族の|本人の|利用者の|家族|本人|利用者|※[0-9０-９]*|[0-9０-９]+|[○〇◯●・\s])+/;
+      const nz = NOISE.exec(pre); if (nz){ a += nz[0].length; pre = pre.slice(nz[0].length); }
       // a generic office label glued in front (居宅介護支援事業所みどり居宅介護支援事業所): skip it
       const GEN = `(?:通所介護|通所リハビリ|訪問|短期入所|生活介護|認知症対応型|地域密着型|指定|居宅|介護|福祉|在宅|老人|高齢者|有料|住宅型|介護付き?|小規模|看護|総合|地域|利用|当|他|各|近く|近所|新しい|別の|同じ|その|この|当該|担当|併設|系列|法人|市内|区内|町内|支援|事業)*(?:デイサービスセンター|デイサービス|デイケア|ショートステイ|特別養護老人ホーム|特養|介護老人保健施設|老人保健施設|老健|グループホーム|有料老人ホーム|老人ホーム|サービス付き高齢者向け住宅|サ高住|ケアハウス|小規模多機能型居宅介護|小規模多機能|看護小規模多機能|訪問介護事業所|訪問介護|訪問看護ステーション|訪問看護|訪問入浴|ヘルパーステーション|居宅介護支援事業所|地域包括支援センター|包括支援センター|介護センター|福祉センター|ケアセンター|ケアプランセンター|事業所|苑|の里|の郷|の家|荘)`;
       let lm; while ((lm = new RegExp(`^${GEN}`).exec(pre)) && lm[0].length < pre.length){ a += lm[0].length; pre = pre.slice(lm[0].length); }
       // a service-type label glued in front, even with one character misread (蔽所介護さくらデイサービス)
       const SVC = /^(?:[^\s]?所介護|[^\s]?所リハビリ(?:テーション)?|[^\s]?問介護|[^\s]?問看護|[^\s]?問入浴(?:介護)?|短期入所(?:生活|療養)?介護|福祉用具(?:貸与|購入)?|居宅療養管理指導)[ :：]*/;
       const sv = SVC.exec(pre); if (sv && pre.length - sv[0].length >= 2){ a += sv[0].length; pre = pre.slice(sv[0].length); }
-      if (/^の/.test(pre)) { a += 1; pre = pre.slice(1); }
+      if (/^の/.test(pre) && a > a0) { a += 1; pre = pre.slice(1); } // のぞみ訪問介護 keeps its の
       if (pre.replace(/[ー・]/g, '').length < 2) return null;
       if (new RegExp(`^(?:通所介護|通所リハビリ|訪問|短期入所|生活介護|認知症対応型|地域密着型|指定|居宅|介護|福祉|在宅|老人|高齢者|有料|住宅型|介護付き?|小規模|看護|総合|地域|利用|当|他|各|近く|近所|新しい|別の|同じ|その|この|当該|担当|併設|系列|法人|市内|区内|町内)+$`).test(pre) || /\d/.test(pre)) return null;
       return [a, b];
@@ -1026,11 +1031,9 @@ function setApp(app){
   state.app = app; state.undo = []; state.pending = null;
   document.body.classList.toggle('zantei', app === 'zantei');
   $('#appRedact').setAttribute('aria-pressed', app === 'redact'); $('#appZantei').setAttribute('aria-pressed', app === 'zantei');
-  $('#mDraw').querySelector('.lbl').textContent = app === 'zantei' ? '手で白く消す' : '手で囲む';
-  $('#mDraw').title = app === 'zantei' ? '手で白く消す' : '手で囲む';
+  $('#mDraw').querySelector('.lbl').textContent = app === 'zantei' ? '手で白く消す' : '囲んで追加';
   $('#saveDock').querySelector('.lbl').textContent = app === 'zantei' ? '印刷' : '保存';
   $('#saveDock').querySelector('use').setAttribute('href', app === 'zantei' ? '#i-print' : '#i-save');
-  $('#saveDock').title = app === 'zantei' ? '印刷' : '保存';
   $('#legend').textContent = app === 'zantei' ? '青い点線＝白く消す場所　黒枠＝暫定スタンプ' : '黄色＝自動で検出　ピンク＝手で追加';
   try { localStorage.setItem('sumi-app', app); } catch (e) {}
   docsEl.innerHTML = ''; state.docs.forEach(renderDoc);
@@ -1285,7 +1288,7 @@ async function processPdf(doc, file){
         if (deg){ const r = rotateCanvas(canvas, deg); canvas.width = canvas.height = 0; canvas = r; if (deg !== 180) [page.ptW, page.ptH] = [page.ptH, page.ptW]; }
         runs = await ocrRuns(canvas, pr => setStatus(doc, `${i} / ${pdf.numPages} ページ目の文字を読み取り中（スキャンPDF）`, (i - 1 + pr) / pdf.numPages));
       }
-      catch (e) { doc.warn = '文字の読み取りができませんでした。「手で囲む」で消す場所を指定してください。'; console.error(e); }
+      catch (e) { doc.warn = '文字の読み取りができませんでした。「囲んで追加」で消す場所を指定してください。'; console.error(e); }
     }
     await finishPage(page, canvas, runs);
     p.cleanup();
@@ -1309,7 +1312,7 @@ async function processImage(doc, file){
     if (deg){ cv = rotateCanvas(canvas, deg); canvas.width = canvas.height = 0; doc.rotated = deg; }
     runs = await ocrRuns(cv, pr => setStatus(doc, '文字を読み取り中', 0.5 + pr / 2));
   }
-  catch (e) { doc.warn = '文字の読み取りができませんでした。「手で囲む」で消す場所を指定してください。'; console.error(e); }
+  catch (e) { doc.warn = '文字の読み取りができませんでした。「囲んで追加」で消す場所を指定してください。'; console.error(e); }
   page.ptW = cv.width * 0.5; page.ptH = cv.height * 0.5;
   await finishPage(page, cv, runs);
 }
@@ -1603,18 +1606,30 @@ function pickRun(row, a, b, x){
 
 function applyModeClasses(){
   docsEl.querySelectorAll('.page').forEach(pe => { pe.classList.toggle('draw', state.mode === 'draw'); pe.classList.toggle('final', state.final); });
+  updateDockTip();
+}
+// one line above the bottom bar: what a tap / click does right now
+function updateDockTip(){
+  const t = isTouch() ? 'タップ' : 'クリック', z = zan();
+  $('#mFinal').querySelector('.lbl').textContent = state.final ? 'もどる' : '完成を見る';
+  $('#mFinal').querySelector('use').setAttribute('href', state.final ? '#i-undo' : '#i-eye');
+  $('#dockTip').textContent = state.final
+    ? (z ? '印刷したときの見た目です。「もどる」で直せます' : '保存したときの見た目です。「もどる」で直せます')
+    : state.mode === 'draw'
+      ? (z ? '白く消したい所を、指やマウスでなぞって囲みます' : '黒塗りしたい所を、指やマウスでなぞって囲みます')
+      : (z ? `青い枠を${t}で外す ・ 日付を${t}で白く消す ・ スタンプは動かせます` : `黄色い枠を${t}で外す ・ 文字を${t}で黒塗りに追加`);
 }
 function setMode(m){
   state.mode = m;
   $('#mReview').setAttribute('aria-pressed', m === 'review'); $('#mDraw').setAttribute('aria-pressed', m === 'draw');
   if (zan()){
     $('#hint').textContent = m === 'draw'
-      ? '白く消したいところを1本指・ペン・マウスでなぞって囲みます。2本指でつまむと拡大・縮小できます。スクロールは「確認」に戻してから。'
-      : '青い点線の枠が白く消される場所です。枠をタップすると外せます。「暫定」スタンプは指で動かせます。「仕上がり」で保存後の見た目を確認できます。';
+      ? '白く消したいところを1本指・ペン・マウスでなぞって囲みます。2本指でつまむと拡大・縮小できます。スクロールは「指で選ぶ」に戻してから。'
+      : '青い点線の枠が白く消される場所です。枠をタップすると外せます。「暫定」スタンプは指で動かせます。「完成を見る」で保存後の見た目を確認できます。';
     applyModeClasses(); return;
   }
   $('#hint').textContent = m === 'draw'
-    ? '消したいところを1本指・ペン・マウスでなぞって囲みます。2本指でつまむと拡大・縮小できます。スクロールは「確認」に戻してから。'
+    ? '消したいところを1本指・ペン・マウスでなぞって囲みます。2本指でつまむと拡大・縮小できます。スクロールは「指で選ぶ」に戻してから。'
     : (isTouch()
       ? '黄色い枠が黒塗りされる場所です。枠をタップすると外せます。点線の枠（読み取った文字）をタップすると黒塗りに追加、長押しするとその行の最後までまとめて黒塗りにできます。'
       : '黄色い枠が黒塗りされる場所です。枠をクリックすると外せます。点線の枠（読み取った文字）をクリックすると黒塗りに追加、文字の上をドラッグでなぞると、なぞった範囲をまとめて黒塗りにできます。');
@@ -1623,6 +1638,7 @@ function setMode(m){
 $('#mReview').addEventListener('click', () => setMode('review'));
 $('#mDraw').addEventListener('click', () => setMode('draw'));
 $('#mFinal').addEventListener('click', () => { state.final = !state.final; $('#mFinal').setAttribute('aria-pressed', state.final); applyModeClasses(); });
+$('#mReview').querySelector('.lbl').textContent = matchMedia('(pointer: coarse)').matches ? '指で選ぶ' : 'クリックで選ぶ';
 $('#undo').addEventListener('click', () => {
   const a = state.undo.pop(); if (!a) return;
   if (a.type === 'toggle') a.box.on = !a.box.on;
@@ -1645,7 +1661,7 @@ async function addFiles(files, opt = {}){
     catch (e){ console.error(e); doc.error = (e && e.message && /[ぁ-ん]/.test(e.message)) ? e.message : 'このファイルは読み込めませんでした。パスワード付きPDFや壊れたファイルでないか確認してください。'; }
     doc.done = true;
     if (!doc.error && doc.ocr && !doc.warn && doc.pages.reduce((s, p) => s + (p.nChars || 0), 0) < 5)
-      doc.warn = '文字をほとんど読み取れませんでした。手書き・暗い写真・ぼやけた写真は苦手です。「手で囲む」で消す場所を指定してください。';
+      doc.warn = '文字をほとんど読み取れませんでした。手書き・暗い写真・ぼやけた写真は苦手です。「囲んで追加」で消す場所を指定してください。';
     detectAll(); renderDoc(doc);
     if (!doc.error && doc.ocr) toast(`読み取った文字には点線の枠が付きます。タップすると${ink()}にできます`);
   }
@@ -1808,36 +1824,13 @@ async function offer(filename, blob){
   }
   return false;
 }
-const FILE_TYPES = { pdf: { description:'PDF', accept:{ 'application/pdf':['.pdf'] } }, png: { description:'PNG画像', accept:{ 'image/png':['.png'] } }, jpg: { description:'JPEG画像', accept:{ 'image/jpeg':['.jpg', '.jpeg'] } } };
-// Saves one file: phones/tablets use the share sheet (choose a folder via ファイルに保存),
-// desktop Chrome/Edge open a Save As dialog first (it needs the fresh click), others fall back to a download.
-// one-time note about the browser's own warning shown with the Save As dialog
-function saveInfoOnce(){
-  let seen = false; try { seen = localStorage.getItem('sumi-saveinfo') === '1'; } catch (e) {}
-  if (seen) return Promise.resolve(true);
-  return new Promise(res => {
-    const bg = $('#saveInfoBg'), ok = $('#saveInfoOk'), no = $('#saveInfoCancel');
-    const done = v => { bg.hidden = true; ok.onclick = no.onclick = bg.onclick = null; if (v) { try { localStorage.setItem('sumi-saveinfo', '1'); } catch (e) {} } res(v); };
-    ok.onclick = () => done(true); no.onclick = () => done(false); bg.onclick = e => { if (e.target === bg) done(false); };
-    bg.hidden = false; ok.focus();
-  });
-}
+// Saves one file: phones/tablets use the share sheet (choose a folder via ファイルに保存), computers download it
+// (into the ダウンロード folder). No Save As dialog: browsers show a scary warning with it.
 async function saveFlow(filename, build){
   if (state.pending && state.pending.ver === state.ver && state.pending.items.length === 1 && state.pending.items[0].filename === filename){
     const items = state.pending.items; state.pending = null; const sh = await shareFiles(items); if (sh) return sh === 'ok';
   }
-  let handle = null;
-  if (!downloads && !isTouch() && window.showSaveFilePicker){
-    if (!(await saveInfoOnce())){ toast('保存をキャンセルしました'); return false; }
-    const ext = (filename.match(/\.(\w+)$/) || [])[1] || 'pdf';
-    try { handle = await window.showSaveFilePicker({ suggestedName: filename, types: [FILE_TYPES[ext === 'jpeg' ? 'jpg' : ext] || FILE_TYPES.pdf] }); }
-    catch (e){ if (e && e.name === 'AbortError'){ toast('保存をキャンセルしました'); return false; } handle = null; }
-  }
   const blob = await build();
-  if (handle){
-    try { const w = await handle.createWritable(); await w.write(blob); await w.close(); toast(`「${handle.name}」を保存しました`); return true; }
-    catch (e){ console.error(e); }
-  }
   return offer(filename, blob);
 }
 async function saveDoc(doc, btn){
@@ -1845,7 +1838,7 @@ async function saveDoc(doc, btn){
   let ok = false;
   try {
     if (doc.kind === 'image') ok = await saveFlow(imageName(doc), async () => (await imageItem(doc)).blob);
-    else ok = await saveFlow(`${baseName(doc.name)}${outSuffix()}.pdf`, () => buildPdf([doc]));
+    else ok = await saveFlow(pdfName([doc]), () => buildPdf([doc]));
   } catch (e){ console.error(e); toast('保存用ファイルを作れませんでした'); }
   btn.disabled = false; btn.innerHTML = label;
   if (ok) clearSaved([doc]);
@@ -1854,13 +1847,28 @@ $('#saveAll').addEventListener('click', async e => {
   const docs = state.docs.filter(d => d.done && !d.error && d.pages.length); if (!docs.length) return;
   const btn = e.currentTarget; btn.disabled = true; const label = btn.innerHTML; btn.textContent = "作成中…";
   let ok = false;
-  try { ok = await saveFlow(docs.length === 1 ? `${baseName(docs[0].name)}${outSuffix()}.pdf` : `${zan() ? '暫定プラン' : '黒塗り書類'}_${docs.length}件.pdf`, () => buildPdf(docs)); }
+  try { ok = await saveFlow(pdfName(docs), () => buildPdf(docs)); }
   catch (err){ console.error(err); toast('保存用ファイルを作れませんでした'); }
   btn.disabled = false; btn.innerHTML = label;
   if (ok) clearSaved(docs);
 });
 
-function imageName(doc){ return `${baseName(doc.name)}${outSuffix()}.${doc.png ? 'png' : 'jpg'}`; }
+// Saved files never reuse the original name: exported names often carry a client number (394680_2026….pdf).
+// The time is fixed per screen state so a share prepared in advance (state.pending) keeps the same name.
+let outStampVer = null, outStampVal = '';
+function outStamp(){
+  if (outStampVer !== state.ver){ const d = new Date(), z = n => String(n).padStart(2, '0'); outStampVal = `${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`; outStampVer = state.ver; }
+  return outStampVal;
+}
+function pdfName(docs){
+  if (zan()) return docs.length === 1 ? `${baseName(docs[0].name)}${outSuffix()}.pdf` : `暫定プラン_${docs.length}件.pdf`;
+  return docs.length === 1 ? `黒塗り_${outStamp()}.pdf` : `黒塗り_${outStamp()}_${docs.length}件.pdf`;
+}
+function imageName(doc){
+  if (zan()) return `${baseName(doc.name)}${outSuffix()}.${doc.png ? 'png' : 'jpg'}`;
+  const n = state.docs.filter(d => d.kind === 'image').indexOf(doc) + 1;
+  return `黒塗り_${outStamp()}_${n || 1}.${doc.png ? 'png' : 'jpg'}`;
+}
 // Screenshots/photos keep their format (PNG stays PNG so text stays sharp).
 async function imageItem(doc){
   const c = await flatten(doc.pages[0]);
@@ -2072,8 +2080,8 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '1.9.6';
-const APP_DATE = '2026年12月2日';
+const APP_VERSION = '2.0.0';
+const APP_DATE = '2026年12月3日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
 // a fresh address every time, so neither the browser nor the CDN can hand back an old copy
@@ -2106,6 +2114,35 @@ setInterval(checkUpdate, 5 * 60 * 1000);
 
 /* ---------- start ---------- */
 if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+{
+  // computers only: hovering a box says what a click will do (touch devices keep the toast after a tap)
+  const tip = document.createElement('div'); tip.className = 'bx-tip'; tip.hidden = true; document.body.appendChild(tip);
+  let cur = null;
+  const hide = () => { tip.hidden = true; cur = null; };
+  const show = rect => {
+    const pe = rect.closest('.page'); if (!pe || pe.classList.contains('draw') || pe.classList.contains('final')) return hide();
+    const on = rect.classList.contains('on');
+    tip.textContent = on ? '✕ クリックで外す' : (zan() ? '＋ クリックで白く消す対象に戻す' : '＋ クリックで黒塗りに戻す');
+    tip.classList.toggle('add', !on);
+    const r = rect.getBoundingClientRect();
+    tip.style.left = Math.max(8, Math.min(r.left, innerWidth - 240)) + 'px';
+    tip.style.top = Math.max(40, r.top - 6) + 'px';
+    tip.hidden = false; cur = rect;
+  };
+  document.addEventListener('pointerover', e => {
+    if (e.pointerType !== 'mouse') return;
+    const rect = e.target.closest && e.target.closest('rect.bx');
+    if (rect) show(rect); else if (cur) hide();
+  });
+  document.addEventListener('click', e => {
+    if (!cur) return;
+    requestAnimationFrame(() => {
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const rect = el && el.closest && el.closest('rect.bx'); if (rect) show(rect); else hide();
+    });
+  });
+  addEventListener('scroll', hide, { passive:true, capture:true });
+}
 renderCats(); setMode('review'); updateCounts();
 try { if (localStorage.getItem('sumi-app') === 'zantei') setApp('zantei'); } catch (e) {}
 })();
