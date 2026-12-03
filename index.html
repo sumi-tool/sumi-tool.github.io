@@ -190,12 +190,32 @@ body.zantei .dock .cnt{display:none}
 body:not(.has-docs) .dock-tip{display:none}
 .dock .lbl{display:inline}
 .dock button{white-space:nowrap;flex:none}
+/* colour key next to 書類 */
+.legend{display:inline-flex;flex-wrap:wrap;gap:4px 14px;align-items:center;color:var(--ink-2)!important;font-weight:700}
+.legend .lg{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legend .sw{display:inline-block;width:22px;height:14px;border-radius:3px;flex:none}
+.legend .sw.auto{background:var(--mark-fill);border:2.5px solid var(--mark)}
+.legend .sw.manual{background:var(--manual-fill);border:2.5px solid var(--manual)}
+.legend .sw.off{border:1.5px dashed #8a90a6}
+/* computers: bigger, darker text (many users read on a PC) — phones and iPad portrait are unchanged */
+@media (min-width:901px){
+  html{font-size:20px}
+  body{font-size:18px}
+  :root{--ink-2:#363b50;--ink-3:#5f657a}
+  :root[data-theme="dark"]{--ink-2:#d2d6e2;--ink-3:#a6abbe}
+  .grid{grid-template-columns:400px minmax(0,1fr)}
+  svg.i{width:20px;height:20px}
+  .dock .seg button,.dock .tog,.dock .btn.primary{min-height:60px;min-width:76px}
+  .dock-tip{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+}
+@media (min-width:901px) and (prefers-color-scheme: dark){:root:not([data-theme="light"]){--ink-2:#d2d6e2;--ink-3:#a6abbe}}
 /* phones: every button keeps its name, written under the icon */
 @media (max-width:600px){
   .dock{gap:2px;padding:5px;border-radius:22px}
   .dock .seg{border-radius:18px}
   .seg button,.tog,.dock .btn.primary{flex-direction:column;gap:2px;padding:5px 8px;min-height:52px;font-size:.68rem;border-radius:16px}
   .dock .cnt{margin:0;font-size:.62rem}
+  .legend{gap:4px 10px;font-size:.74rem}.legend .lg{gap:4px}.legend .sw{width:18px;height:12px}
   .dock-tip{bottom:calc(98px + env(safe-area-inset-bottom,0px));font-size:.74rem;border-radius:14px;line-height:1.45}
 }
 .toast{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translate(-50%,-8px);background:var(--glass-strong);color:var(--ink);padding:10px 18px;border-radius:999px;font-size:.88rem;font-weight:500;z-index:20;max-width:calc(100% - 32px);text-align:center;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;box-shadow:var(--shadow-lg);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
@@ -387,7 +407,7 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
     <main>
       <div class="stage-head">
         <h2>書類</h2>
-        <span class="small" id="legend">黄色＝自動で検出　ピンク＝手で追加</span>
+        <span class="small legend" id="legend"><span class="lg"><i class="sw auto"></i>自動で見つけた</span><span class="lg"><i class="sw manual"></i>自分で追加</span><span class="lg"><i class="sw off"></i>外した</span></span>
         <button class="btn ghost" id="clearAll" hidden><svg class="i"><use href="#i-x"/></svg>書類をすべて外す</button>
       </div>
       <p class="hint" id="hint">黄色い枠が黒塗りされる場所です。枠をタップすると対象から外せます。</p>
@@ -487,6 +507,7 @@ try { Object.assign(Z, JSON.parse(localStorage.getItem('sumi-z') || '{}')); } ca
 const zan = () => state.app === 'zantei';
 const ink = () => zan() ? '白く消す対象' : '黒塗り';
 const outSuffix = () => zan() ? '_暫定' : '_黒塗り';
+const LEGEND_HTML = '<span class="lg"><i class="sw auto"></i>自動で見つけた</span><span class="lg"><i class="sw manual"></i>自分で追加</span><span class="lg"><i class="sw off"></i>外した</span>';
 let downloads = null;
 if (window.claude && typeof window.claude.use === 'function') {
   window.claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
@@ -1034,7 +1055,7 @@ function setApp(app){
   $('#mDraw').querySelector('.lbl').textContent = app === 'zantei' ? '手で白く消す' : '囲んで追加';
   $('#saveDock').querySelector('.lbl').textContent = app === 'zantei' ? '印刷' : '保存';
   $('#saveDock').querySelector('use').setAttribute('href', app === 'zantei' ? '#i-print' : '#i-save');
-  $('#legend').textContent = app === 'zantei' ? '青い点線＝白く消す場所　黒枠＝暫定スタンプ' : '黄色＝自動で検出　ピンク＝手で追加';
+  $('#legend').innerHTML = app === 'zantei' ? '青い点線＝白く消す場所　黒枠＝暫定スタンプ' : LEGEND_HTML;
   try { localStorage.setItem('sumi-app', app); } catch (e) {}
   docsEl.innerHTML = ''; state.docs.forEach(renderDoc);
   setMode(state.mode); detectAll();
