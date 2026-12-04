@@ -1541,11 +1541,16 @@ function attachPageEvents(pe, doc, page){
   svg.addEventListener('pointercancel', () => { ds = null; if (selRect){ selRect.remove(); selRect = null; } });
   const pointers = new Set();
   const cancelDraw = () => { start = null; if (tmp){ tmp.remove(); tmp = null; } };
+  // a finger lifted off the page (or swallowed by the iPad's own pinch zoom) never reaches the svg:
+  // forget it anywhere, and start fresh whenever a first finger touches down
+  const forget = e => pointers.delete(e.pointerId);
+  window.addEventListener('pointerup', forget, true); window.addEventListener('pointercancel', forget, true);
   svg.addEventListener('pointerdown', e => {
     if (state.mode !== 'draw') return;
+    if (e.isPrimary) pointers.clear();
     pointers.add(e.pointerId);
     if (pointers.size > 1){ cancelDraw(); return; } // two fingers = pinch zoom, not drawing
-    svg.setPointerCapture(e.pointerId);
+    try { svg.setPointerCapture(e.pointerId); } catch (err) {}
     start = svgPoint(svg, e);
     tmp = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); tmp.setAttribute('class', 'tmp'); svg.appendChild(tmp);
   });
@@ -2101,8 +2106,8 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.0.0';
-const APP_DATE = '2026年12月3日';
+const APP_VERSION = '2.0.1';
+const APP_DATE = '2026年12月4日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
 // a fresh address every time, so neither the browser nor the CDN can hand back an old copy
