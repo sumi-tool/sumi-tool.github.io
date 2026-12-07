@@ -126,6 +126,8 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
 .tag{font-size:.72rem;border-radius:999px;padding:3px 10px;background:var(--accent-soft);color:var(--accent);font-weight:700;white-space:nowrap}
 .status{font-size:.8rem;color:var(--ink-3)}
 .pages{display:flex;flex-direction:column;gap:18px;padding:6px 18px 22px}
+/* the documents re-render while photos are read: don't let the browser 'keep its place' by scrolling */
+html,body{overflow-anchor:none}
 @media (max-width:520px){.pages{padding:4px 10px 14px}.card{padding:16px}}
 .page{position:relative;margin:0 auto;width:100%;max-width:880px;background:#fff;line-height:0;border-radius:6px;overflow:hidden;box-shadow:var(--shadow-lg)}
 .page img{display:block;width:100%;height:auto}
@@ -1416,7 +1418,7 @@ function renderDoc(doc){
   doc.pages.forEach(page => {
     const pe = document.createElement('div'); pe.className = 'page'; pe.dataset.page = `${doc.id}:${page.n}`;
     pe.style.aspectRatio = `${page.w} / ${page.h}`;
-    pe.innerHTML = `<img alt="${esc(doc.name)} ${page.n}ページ目" src="${page.url}"><svg viewBox="0 0 ${page.w} ${page.h}" preserveAspectRatio="none" role="group" aria-label="黒塗り箇所"></svg>${doc.pages.length > 1 ? `<span class="pno">${page.n} / ${doc.pages.length}</span>` : ''}`;
+    pe.innerHTML = `<img alt="${esc(doc.name)} ${page.n}ページ目" src="${page.url}" width="${page.w}" height="${page.h}"><svg viewBox="0 0 ${page.w} ${page.h}" preserveAspectRatio="none" role="group" aria-label="黒塗り箇所"></svg>${doc.pages.length > 1 ? `<span class="pno">${page.n} / ${doc.pages.length}</span>` : ''}`;
     pagesEl.appendChild(pe);
     attachPageEvents(pe, doc, page);
     renderOverlay(pe, page);
@@ -1742,13 +1744,20 @@ let wordsT; $('#words').addEventListener('input', () => { clearTimeout(wordsT); 
 
 /* ---------- files ---------- */
 async function addFiles(files, opt = {}){
+  let first = true;
   for (const file of files){
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     const isImg = file.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp|gif|bmp)$/i.test(file.name);
     if (!isPdf && !isImg){ toast(`${file.name} はPDFか画像ではないため追加できません`); continue; }
     const doc = { id: state.seq++, name:file.name, kind: isPdf ? 'pdf' : 'image', png: !isPdf && (file.type === 'image/png' || /\.png$/i.test(file.name)), pages:[], done:false, cam: !!opt.cam };
     state.docs.push(doc); renderDoc(doc);
-    docEl(doc).scrollIntoView({ behavior:'smooth', block:'start' });
+    updateCounts(); // hide the empty-state box and slim the add buttons now, not when reading ends (that shoved the page up)
+    // bring only the first new document into view, once the layout has settled (several photos used to
+    // pull the screen down one after another), and leave the screen alone when it is already visible
+    if (first){
+      first = false;
+      requestAnimationFrame(() => { const el = docEl(doc); if (!el) return; const r = el.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) el.scrollIntoView({ behavior:'smooth', block:'start' }); });
+    }
     try { if (isPdf) await processPdf(doc, file); else await processImage(doc, file); }
     catch (e){ console.error(e); doc.error = (e && e.message && /[ぁ-ん]/.test(e.message)) ? e.message : 'このファイルは読み込めませんでした。パスワード付きPDFや壊れたファイルでないか確認してください。'; }
     doc.done = true;
@@ -2211,7 +2220,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.1.1';
 const APP_DATE = '2026年12月7日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
