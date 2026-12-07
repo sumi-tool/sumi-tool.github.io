@@ -138,7 +138,8 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
 .bx.off{fill:transparent;stroke:#8a90a6;stroke-dasharray:6 4;stroke-width:1.5}
 .final .bx.on{fill:#000;stroke:#000}
 .final .bx.off{display:none}
-.draw svg{touch-action:pinch-zoom;cursor:crosshair}
+.draw svg,.page.draw{touch-action:none;cursor:crosshair}
+.page img,.page svg{transform-origin:0 0}
 .draw .bx,.draw .wd{pointer-events:none}
 .wd{fill:transparent;stroke:var(--accent);stroke-opacity:.28;stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke;cursor:pointer}
 .wd:hover{fill:var(--accent-soft);stroke-opacity:.7}
@@ -289,8 +290,20 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
   body.cam-first.has-docs .sbtn svg{width:20px;height:20px}
 }
 .cam{position:fixed;inset:0;z-index:40;background:#000;color:#fff;display:flex;flex-direction:column}
-.cam video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000}
-.cam-top{position:absolute;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;text-align:center;font-size:.9rem;background:linear-gradient(rgba(0,0,0,.6),transparent)}
+.cam-view{position:relative;flex:1;min-height:0;overflow:hidden}
+.cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#000}
+.cam-guide{position:absolute;border:3px solid rgba(255,255,255,.95);border-radius:6px;box-shadow:0 0 0 9999px rgba(0,0,0,.5);pointer-events:none}
+.cam-guide i{position:absolute;width:28px;height:28px;border:0 solid #ffcc00}
+.cam-guide i:nth-child(1){left:-6px;top:-6px;border-left-width:6px;border-top-width:6px}
+.cam-guide i:nth-child(2){right:-6px;top:-6px;border-right-width:6px;border-top-width:6px}
+.cam-guide i:nth-child(3){left:-6px;bottom:-6px;border-left-width:6px;border-bottom-width:6px}
+.cam-guide i:nth-child(4){right:-6px;bottom:-6px;border-right-width:6px;border-bottom-width:6px}
+.cam-orient{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,.18);margin-bottom:8px}
+.cam-orient button{border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:700;font-size:.92rem;color:#fff;background:transparent;min-height:40px}
+.cam-orient button[aria-pressed="true"]{background:#fff;color:#111}
+#camMsg{line-height:1.5}
+#camMsg b{color:#ffcc00}
+.cam-top{position:absolute;z-index:2;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px;text-align:center;font-size:.9rem;background:linear-gradient(rgba(0,0,0,.6),transparent)}
 .cam-bar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:16px max(16px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));background:#000}
 .cam-bar button{color:#fff;font:inherit}
 .cam-cancel{justify-self:start;background:transparent;border:0;padding:12px 6px;font-size:1rem}
@@ -456,9 +469,18 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div class="cam" id="cam" hidden role="dialog" aria-modal="true" aria-label="カメラで続けて撮る">
-  <video id="camVideo" playsinline muted autoplay></video>
-  <div class="cam-top" id="camMsg">書類が画面いっぱいに入るように撮ってください。何枚でも続けて撮れます。</div>
-  <div class="cam-flash" id="camFlash"></div>
+  <div class="cam-view" id="camView">
+    <video id="camVideo" playsinline muted autoplay></video>
+    <div class="cam-guide" id="camGuide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <div class="cam-flash" id="camFlash"></div>
+  </div>
+  <div class="cam-top">
+    <div class="cam-orient" role="group" aria-label="書類の向き">
+      <button id="camPortrait" aria-pressed="true">縦の書類</button>
+      <button id="camLandscape" aria-pressed="false">横の書類</button>
+    </div>
+    <div id="camMsg">書類の四すみを白い枠に合わせて撮ってください。何枚でも続けて撮れます。</div>
+  </div>
   <div class="cam-bar">
     <button class="cam-cancel" id="camCancel">やめる</button>
     <button class="cam-shot" id="camShot" aria-label="撮影"></button>
@@ -1130,6 +1152,23 @@ function ocrWords(data){
   return out;
 }
 // Prepares a photo or screenshot for OCR: grayscale, stretch contrast, flip light-on-dark screens, enlarge small images.
+// Bradley–Roth thresholding: a pixel is ink when it is clearly darker than the average around it.
+function adaptiveBW(d, W, H){
+  const r = Math.max(8, Math.round(Math.min(W, H) / 24)), T = 0.12;
+  const ii = new Float64Array((W + 1) * (H + 1));
+  for (let y = 1; y <= H; y++){ let row = 0; for (let x = 1; x <= W; x++){ row += d[((y - 1) * W + x - 1) * 4]; ii[y * (W + 1) + x] = ii[(y - 1) * (W + 1) + x] + row; } }
+  const out = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++){
+    const y0 = Math.max(0, y - r), y1 = Math.min(H, y + r + 1);
+    for (let x = 0; x < W; x++){
+      const x0 = Math.max(0, x - r), x1 = Math.min(W, x + r + 1);
+      const sum = ii[y1 * (W + 1) + x1] - ii[y0 * (W + 1) + x1] - ii[y1 * (W + 1) + x0] + ii[y0 * (W + 1) + x0];
+      const mean = sum / ((x1 - x0) * (y1 - y0));
+      out[y * W + x] = d[(y * W + x) * 4] < mean * (1 - T) ? 0 : 255;
+    }
+  }
+  for (let j = 0, i = 0; j < out.length; j++, i += 4) d[i] = d[i+1] = d[i+2] = out[j];
+}
 function ocrCanvas(src){
   const k = Math.max(src.width, src.height) < 1800 ? 2 : 1;
   const c = document.createElement('canvas'); c.width = src.width * k; c.height = src.height * k;
@@ -1145,7 +1184,11 @@ function ocrCanvas(src){
   // mostly-white screenshots: both percentiles land on white, so keep a wide range instead of crushing everything to black
   if (hi - lo < 120){ if (invert) hi = Math.min(255, lo + 200); else lo = Math.max(0, hi - 200); }
   const span = Math.max(1, hi - lo);
+  // photos of paper are never truly white and often shaded: decide black/white against the local brightness
+  let bright = 0; for (let v = 245; v < 256; v++) bright += hist[v];
+  const photo = !invert && bright < n * 0.35;
   for (let i = 0; i < d.length; i += 4){ let v = (d[i] - lo) * 255 / span; v = v < 0 ? 0 : v > 255 ? 255 : v; if (invert) v = 255 - v; d[i] = d[i+1] = d[i+2] = v; }
+  if (photo) adaptiveBW(d, c.width, c.height);
   // erase table ruling lines: long straight runs of dark pixels confuse the OCR far more than anything else
   const W = c.width, Hh = c.height, dark = i => d[i] < 140;
   const hMin = Math.max(120, W * 0.06), vMin = Math.max(90, Hh * 0.035);
@@ -1539,29 +1582,48 @@ function attachPageEvents(pe, doc, page){
   };
   svg.addEventListener('pointerup', endDrag);
   svg.addEventListener('pointercancel', () => { ds = null; if (selRect){ selRect.remove(); selRect = null; } });
-  const pointers = new Set();
+  // 囲んで追加: one finger draws a box; two fingers zoom and move the page (done here, because the iPad's
+  // Safari can't hand only the pinch to the browser — it would scroll and cut every stroke short)
+  const pts = new Map(); let pinch = null;
+  const img = pe.querySelector('img');
   const cancelDraw = () => { start = null; if (tmp){ tmp.remove(); tmp = null; } };
-  // a finger lifted off the page (or swallowed by the iPad's own pinch zoom) never reaches the svg:
-  // forget it anywhere, and start fresh whenever a first finger touches down
-  const forget = e => pointers.delete(e.pointerId);
+  const z = () => page.zoom || (page.zoom = { s: 1, tx: 0, ty: 0 });
+  const applyZoom = () => { const q = z(), t = q.s === 1 && !q.tx && !q.ty ? '' : `translate(${q.tx}px,${q.ty}px) scale(${q.s})`; img.style.transform = svg.style.transform = t; };
+  const local = e => { const r = pe.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  const forget = e => pts.delete(e.pointerId);
   window.addEventListener('pointerup', forget, true); window.addEventListener('pointercancel', forget, true);
   svg.addEventListener('pointerdown', e => {
     if (state.mode !== 'draw') return;
-    if (e.isPrimary) pointers.clear();
-    pointers.add(e.pointerId);
-    if (pointers.size > 1){ cancelDraw(); return; } // two fingers = pinch zoom, not drawing
+    if (e.isPrimary){ pts.clear(); pinch = null; }
+    pts.set(e.pointerId, local(e));
     try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+    if (pts.size === 2){ // second finger: stop drawing, start zooming
+      cancelDraw();
+      const [a, b] = [...pts.values()], q = z();
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, s: q.s, tx: q.tx, ty: q.ty };
+      return;
+    }
+    if (pts.size > 2 || pinch) return;
     start = svgPoint(svg, e);
     tmp = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); tmp.setAttribute('class', 'tmp'); svg.appendChild(tmp);
   });
   svg.addEventListener('pointermove', e => {
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, local(e));
+    if (pinch && pts.size >= 2){
+      const [a, b] = [...pts.values()], q = z(), W = pe.clientWidth, H = pe.clientHeight;
+      const sc = Math.max(1, Math.min(6, pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d));
+      const cx = (pinch.mx - pinch.tx) / pinch.s, cy = (pinch.my - pinch.ty) / pinch.s, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      q.s = sc; q.tx = Math.min(0, Math.max(W - W * sc, mx - cx * sc)); q.ty = Math.min(0, Math.max(H - H * sc, my - cy * sc));
+      applyZoom(); return;
+    }
     if (!start || !tmp) return;
     const p = svgPoint(svg, e);
     tmp.setAttribute('x', Math.min(start.x, p.x)); tmp.setAttribute('y', Math.min(start.y, p.y));
     tmp.setAttribute('width', Math.abs(p.x - start.x)); tmp.setAttribute('height', Math.abs(p.y - start.y));
   });
   const end = e => {
-    pointers.delete(e.pointerId);
+    pts.delete(e.pointerId);
+    if (pinch){ if (pts.size < 2) pinch = null; return; } // lifting a zoom finger never draws
     if (!start) return;
     const p = svgPoint(svg, e);
     const b = { id: state.seq++, x0:Math.min(start.x, p.x), y0:Math.min(start.y, p.y), x1:Math.max(start.x, p.x), y1:Math.max(start.y, p.y), cat:'manual', text:'', auto:false, on:true };
@@ -1571,7 +1633,7 @@ function attachPageEvents(pe, doc, page){
     renderOverlay(pe, page); updateCounts();
   };
   svg.addEventListener('pointerup', end);
-  svg.addEventListener('pointercancel', e => { pointers.delete(e.pointerId); cancelDraw(); });
+  svg.addEventListener('pointercancel', e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; cancelDraw(); });
 }
 
 // words on the same line as w, left to right
@@ -1632,6 +1694,10 @@ function pickRun(row, a, b, x){
 
 function applyModeClasses(){
   docsEl.querySelectorAll('.page').forEach(pe => { pe.classList.toggle('draw', state.mode === 'draw'); pe.classList.toggle('final', state.final); });
+  if (state.mode !== 'draw'){ // zoom belongs to 囲んで追加 only
+    docsEl.querySelectorAll('.page img,.page svg').forEach(el => { el.style.transform = ''; });
+    for (const d of state.docs) for (const pg of d.pages) pg.zoom = null;
+  }
   updateDockTip();
 }
 // one line above the bottom bar: what a tap / click does right now
@@ -1966,6 +2032,37 @@ $('#empty').addEventListener('click', e => {
   if (document.body.classList.contains('cam-first')){ e.preventDefault(); $('#camOpen').click(); }
 });
 function camStamp(){ const d = new Date(), z = n => String(n).padStart(2, '0'); return `${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}`; }
+// Where the document guide sits, in screen pixels and in video pixels (A4: 210 × 297).
+function camGuideRect(){
+  const vw = camVideo.videoWidth, vh = camVideo.videoHeight; if (!vw || !vh) return null;
+  const box = $('#camView').getBoundingClientRect();
+  const k = Math.min(box.width / vw, box.height / vh), dw = vw * k, dh = vh * k, dx = (box.width - dw) / 2, dy = (box.height - dh) / 2;
+  const ar = cam.landscape ? 297 / 210 : 210 / 297;
+  // leave room for the controls drawn over the top of the picture
+  const top = Math.max(dy, Math.min(box.height * 0.3, $('.cam-top').offsetHeight + 8));
+  const availW = dw * 0.94, availH = Math.max(40, (dy + dh) - top - Math.max(8, dh * 0.03));
+  let gw = availW, gh = gw / ar; if (gh > availH){ gh = availH; gw = gh * ar; }
+  const gx = dx + (dw - gw) / 2, gy = top + (availH - gh) / 2;
+  return { screen: { x: gx, y: gy, w: gw, h: gh }, video: { x: (gx - dx) / k, y: (gy - dy) / k, w: gw / k, h: gh / k } };
+}
+function camLayout(){
+  const r = camGuideRect(), g = $('#camGuide'); if (!r){ g.hidden = true; return; }
+  Object.assign(g.style, { left: r.screen.x + 'px', top: r.screen.y + 'px', width: r.screen.w + 'px', height: r.screen.h + 'px' }); g.hidden = false;
+  const sideways = camVideo.videoWidth > camVideo.videoHeight && !cam.landscape;
+  $('#camMsg').innerHTML = sideways
+    ? '書類の四すみを白い枠に合わせてください。<b>iPadを縦に持つと、大きくはっきり撮れます。</b>'
+    : '書類の四すみを白い枠に合わせて撮ってください。何枚でも続けて撮れます。';
+}
+cam.landscape = false; try { cam.landscape = localStorage.getItem('sumi-cam-land') === '1'; } catch (e) {}
+function camSetOrient(land){
+  cam.landscape = land; $('#camPortrait').setAttribute('aria-pressed', !land); $('#camLandscape').setAttribute('aria-pressed', land);
+  try { localStorage.setItem('sumi-cam-land', land ? '1' : '0'); } catch (e) {}
+  camLayout();
+}
+$('#camPortrait').addEventListener('click', () => camSetOrient(false));
+$('#camLandscape').addEventListener('click', () => camSetOrient(true));
+camVideo.addEventListener('loadedmetadata', camLayout); camVideo.addEventListener('resize', camLayout);
+addEventListener('resize', () => { if (!camEl.hidden) camLayout(); });
 function camUpdate(){
   const n = cam.shots.length; $('#camN').textContent = n; $('#camDone').disabled = !n;
   const th = $('#camThumb'); if (th.src) URL.revokeObjectURL(th.src);
@@ -1985,15 +2082,23 @@ $('#camOpen').addEventListener('click', async () => {
     toast(e && e.name === 'NotAllowedError' ? 'カメラの使用が許可されていません。ブラウザの設定でカメラを許可してください' : 'カメラを起動できませんでした');
     return;
   }
+  // keep refocusing while the user moves the iPad, where the camera allows it
+  try { const tr = cam.stream.getVideoTracks()[0], cp = tr.getCapabilities ? tr.getCapabilities() : {}; if (cp.focusMode && cp.focusMode.includes('continuous')) await tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }); } catch (e) {}
   camVideo.srcObject = cam.stream; camEl.hidden = false; document.body.style.overflow = 'hidden';
+  camSetOrient(cam.landscape);
   try { await camVideo.play(); } catch (e) {}
+  camLayout();
   $('#camShot').focus();
 });
 $('#camShot').addEventListener('click', async () => {
   if (cam.busy || !camVideo.videoWidth) return;
   cam.busy = true;
-  const c = document.createElement('canvas'); c.width = camVideo.videoWidth; c.height = camVideo.videoHeight;
-  c.getContext('2d').drawImage(camVideo, 0, 0, c.width, c.height);
+  // keep only what is inside the guide: the document fills the picture, nothing around it
+  const g = (camGuideRect() || {}).video || { x: 0, y: 0, w: camVideo.videoWidth, h: camVideo.videoHeight };
+  const gx = Math.max(0, Math.round(g.x)), gy = Math.max(0, Math.round(g.y));
+  const gw = Math.min(camVideo.videoWidth - gx, Math.round(g.w)), gh = Math.min(camVideo.videoHeight - gy, Math.round(g.h));
+  const c = document.createElement('canvas'); c.width = gw; c.height = gh;
+  c.getContext('2d').drawImage(camVideo, gx, gy, gw, gh, 0, 0, gw, gh);
   const f = $('#camFlash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on')));
   try {
     const blob = await canvasToBlob(c, 'image/jpeg', 0.92);
@@ -2106,8 +2211,8 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.0.1';
-const APP_DATE = '2026年12月4日';
+const APP_VERSION = '2.1.0';
+const APP_DATE = '2026年12月7日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
 // a fresh address every time, so neither the browser nor the CDN can hand back an old copy
