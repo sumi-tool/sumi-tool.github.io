@@ -159,7 +159,7 @@ html,body{overflow-anchor:none}
 .tmp{fill:var(--manual-fill);stroke:var(--manual);stroke-width:2;vector-effect:non-scaling-stroke}
 .selg{pointer-events:none}
 .selbox{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
-.hd{fill:#fff;stroke:var(--accent);stroke-width:3;vector-effect:non-scaling-stroke}
+.hd{fill:#fff;stroke:var(--accent);stroke-width:2.5;vector-effect:non-scaling-stroke}
 .hd-del{fill:#e11d48;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
 .hd-x{stroke:#fff;stroke-width:2.5;stroke-linecap:round;vector-effect:non-scaling-stroke}
 .final .selg{display:none}
@@ -1468,11 +1468,12 @@ function delSpot(b, r, page){
 function selHandles(svg, page){
   if (state.mode !== 'draw' || !page.sel) return '';
   const b = page.boxes.find(x => x.id === page.sel); if (!b){ page.sel = null; return ''; }
-  const r = 13 * page.w / (svg.getBoundingClientRect().width || page.w), f = v => v.toFixed(1);
-  const dots = [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]].map(([x, y]) => `<circle class="hd" cx="${f(x)}" cy="${f(y)}" r="${f(r)}"></circle>`).join('');
-  const [dx, dy] = delSpot(b, r, page), k = r * 0.45;
+  // drawn smaller than the area a finger can grab (that stays 13px, see hr() in attachPageEvents)
+  const u = page.w / (svg.getBoundingClientRect().width || page.w), r = 13 * u, rc = 7 * u, rd = 9 * u, f = v => v.toFixed(1);
+  const dots = [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]].map(([x, y]) => `<circle class="hd" cx="${f(x)}" cy="${f(y)}" r="${f(rc)}"></circle>`).join('');
+  const [dx, dy] = delSpot(b, r, page), k = rd * 0.45;
   return `<g class="selg"><rect class="selbox" x="${f(b.x0)}" y="${f(b.y0)}" width="${f(b.x1 - b.x0)}" height="${f(b.y1 - b.y0)}"></rect>${dots}`
-    + `<circle class="hd-del" cx="${f(dx)}" cy="${f(dy)}" r="${f(r)}"></circle><path class="hd-x" d="M${f(dx - k)} ${f(dy - k)}L${f(dx + k)} ${f(dy + k)}M${f(dx + k)} ${f(dy - k)}L${f(dx - k)} ${f(dy + k)}"></path></g>`;
+    + `<circle class="hd-del" cx="${f(dx)}" cy="${f(dy)}" r="${f(rd)}"></circle><path class="hd-x" d="M${f(dx - k)} ${f(dy - k)}L${f(dx + k)} ${f(dy + k)}M${f(dx + k)} ${f(dy - k)}L${f(dx - k)} ${f(dy + k)}"></path></g>`;
 }
 function renderAllOverlays(){
   for (const doc of state.docs) for (const page of doc.pages){
@@ -1667,7 +1668,9 @@ function attachPageEvents(pe, doc, page){
     }
     const hit = [...page.boxes].reverse().find(b => !b.auto && b.on && inBox(p, b));
     if (hit){ page.sel = hit.id; act = { kind: 'move', box: hit, p0: p, orig: keep(hit) }; redraw(); return; }
-    act = { kind: 'pending', p0: p, cx: e.clientX, cy: e.clientY };
+    // while a box is being adjusted (on any page), a tap elsewhere only finishes that — it doesn't make a new box
+    const busySel = state.docs.some(d => d.pages.some(pg => pg.sel));
+    act = { kind: 'pending', p0: p, cx: e.clientX, cy: e.clientY, deselect: busySel };
   });
   svg.addEventListener('pointermove', e => {
     if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1714,6 +1717,10 @@ function attachPageEvents(pe, doc, page){
     if (pinch){ if (pts.size < 2) pinch = null; return; } // lifting a zoom finger never draws
     const a = act; act = null; if (!a) return;
     const p = svgPoint(svg, e);
+    if (a.kind === 'pending' && a.deselect){
+      for (const d of state.docs) for (const pg of d.pages) pg.sel = null;
+      renderAllOverlays(); return;
+    }
     if (a.kind === 'pending'){ // a tap: put a box of about one name's size there, ready to be adjusted
       const hs = (page.rows || []).map(r => r.h).filter(Boolean).sort((m, n) => m - n);
       const lh = hs.length ? hs[hs.length >> 1] : page.h / 45, bh = lh * 1.6, bw = Math.min(page.w * 0.6, lh * 6);
@@ -2327,7 +2334,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.3.1';
+const APP_VERSION = '2.3.2';
 const APP_DATE = '2026年12月8日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
