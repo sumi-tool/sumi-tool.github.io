@@ -128,6 +128,15 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
 .pages{display:flex;flex-direction:column;gap:18px;padding:6px 18px 22px}
 /* the documents re-render while photos are read: don't let the browser 'keep its place' by scrolling */
 html,body{overflow-anchor:none}
+/* 大きく表示: the page at twice the width, slid left/right with a finger */
+.doc.big .pages{overflow-x:auto;-webkit-overflow-scrolling:touch;align-items:flex-start}
+.doc.big .page{width:200%;max-width:none;flex:none;margin:0}
+.doc-meta .btn[data-act="big"][aria-pressed="true"]{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+@media (max-width:600px){
+  .wrap{padding-bottom:190px}
+  body.has-docs #hint{display:none}
+  .doc-meta .btn{padding:7px 12px;min-height:38px;font-size:.84rem}
+}
 @media (max-width:520px){.pages{padding:4px 10px 14px}.card{padding:16px}}
 .page{position:relative;margin:0 auto;width:100%;max-width:880px;background:#fff;line-height:0;border-radius:6px;overflow:hidden;box-shadow:var(--shadow-lg)}
 .page img{display:block;width:100%;height:auto}
@@ -330,6 +339,7 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
   <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
   <symbol id="i-addbox" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><path d="M12 8v8M8 12h8"/></symbol>
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M4 20 14.5 9.5"/><path d="m13 5 6 6"/><path d="M16 3l5 5-3 3-5-5z"/></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
@@ -1333,6 +1343,7 @@ async function processPdf(doc, file){
   const pdf = await pdfjsLib.getDocument({ data, CMapReaderFactory: JaCMapReader, isEvalSupported: false, useSystemFonts: true }).promise;
   doc.total = pdf.numPages;
   for (let i = 1; i <= pdf.numPages; i++){
+    if (doc.removed) return; // 書類を外す was pressed: stop reading the rest
     const page = { n:i, boxes:[] }; doc.pages.push(page);
     setStatus(doc, `${i} / ${pdf.numPages} ページ目を読み込み中`, (i - 1) / pdf.numPages);
     const p = await pdf.getPage(i);
@@ -1388,8 +1399,11 @@ const docsEl = $('#docs');
 function docEl(doc){ return docsEl.querySelector(`[data-doc="${doc.id}"]`); }
 
 function renderDoc(doc){
+  if (!state.docs.includes(doc)){ const old = docEl(doc); if (old) old.remove(); return; } // removed while it was still loading
   let el = docEl(doc);
   if (!el){ el = document.createElement('section'); el.className = 'doc'; el.dataset.doc = doc.id; docsEl.appendChild(el); }
+  if (doc.big === undefined) doc.big = matchMedia('(max-width:600px)').matches; // phones: start large enough to read and tap
+  el.classList.toggle('big', !!doc.big);
   const ready = doc.done && !doc.error;
   el.innerHTML = `
     <div class="doc-head">
@@ -1400,6 +1414,7 @@ function renderDoc(doc){
       <div class="doc-meta">
         ${doc.ocr ? '<span class="tag">写真・スキャンから読み取り</span>' : ''}
         <span class="status"></span>
+        ${ready ? `<button class="btn" data-act="big" aria-pressed="${!!doc.big}"><svg class="i"><use href="#i-zoom"/></svg>${doc.big ? '元の大きさ' : '大きく表示'}</button>` : ''}
         ${ready && doc.ocr ? `<button class="btn" data-act="rotl" title="左（反時計回り）に90°回して読み直す"><svg class="i"><use href="#i-rotate-l"/></svg>左に回す</button><button class="btn" data-act="rotr" title="右（時計回り）に90°回して読み直す"><svg class="i"><use href="#i-rotate"/></svg>右に回す</button>` : ''}
         ${ready ? (zan() ? `<button class="btn" data-act="print"><svg class="i"><use href="#i-print"/></svg>印刷</button>` : `<button class="btn" data-act="save"><svg class="i"><use href="#i-save"/></svg>${doc.kind === 'image' ? '画像で保存' : 'PDFで保存'}</button>`) : ''}
       </div>
@@ -1759,7 +1774,8 @@ async function addFiles(files, opt = {}){
       requestAnimationFrame(() => { const el = docEl(doc); if (!el) return; const r = el.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) el.scrollIntoView({ behavior:'smooth', block:'start' }); });
     }
     try { if (isPdf) await processPdf(doc, file); else await processImage(doc, file); }
-    catch (e){ console.error(e); doc.error = (e && e.message && /[ぁ-ん]/.test(e.message)) ? e.message : 'このファイルは読み込めませんでした。パスワード付きPDFや壊れたファイルでないか確認してください。'; }
+    catch (e){ if (!doc.removed){ console.error(e); doc.error = (e && e.message && /[ぁ-ん]/.test(e.message)) ? e.message : 'このファイルは読み込めませんでした。パスワード付きPDFや壊れたファイルでないか確認してください。';  } }
+    if (doc.removed){ doc.pages.forEach(p => p.url && URL.revokeObjectURL(p.url)); continue; } // removed while loading: don't bring it back
     doc.done = true;
     if (!doc.error && doc.ocr && !doc.warn && doc.pages.reduce((s, p) => s + (p.nChars || 0), 0) < 5)
       doc.warn = '文字をほとんど読み取れませんでした。手書き・暗い写真・ぼやけた写真は苦手です。「囲んで追加」で消す場所を指定してください。';
@@ -1791,13 +1807,14 @@ async function rotateDoc(doc, deg = 90){
 }
 function removeDoc(doc){
   doc.pages.forEach(p => p.url && URL.revokeObjectURL(p.url));
+  doc.removed = true;
   state.docs = state.docs.filter(d => d !== doc);
   const el = docEl(doc); if (el) el.remove();
   state.undo = state.undo.filter(u => !doc.pages.includes(u.page));
   updateCounts(); toast(doc.cam ? `「${doc.name}」を外しました` : `「${doc.name}」を外しました（元のファイルは消えません）`);
 }
 $('#clearAll').addEventListener('click', () => {
-  const n = state.docs.length; [...state.docs].forEach(d => { d.pages.forEach(p => p.url && URL.revokeObjectURL(p.url)); const el = docEl(d); if (el) el.remove(); });
+  const n = state.docs.length; [...state.docs].forEach(d => { d.removed = true; d.pages.forEach(p => p.url && URL.revokeObjectURL(p.url)); const el = docEl(d); if (el) el.remove(); });
   state.docs = []; state.undo = []; updateCounts(); toast(`${n}件の書類を外しました（元のファイルは消えません）`);
 });
 ['#file', '#filePhoto', '#filePdf'].forEach(id => $(id).addEventListener('change', e => { const fs = [...e.target.files]; e.target.value = ''; addFiles(fs); }));
@@ -1811,8 +1828,10 @@ const zadd = $('#zadd');
 zadd.addEventListener('drop', e => addFiles([...e.dataTransfer.files].filter(f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name))));
 docsEl.addEventListener('click', e => {
   const btn = e.target.closest('button[data-act]'); if (!btn) return;
-  const id = +btn.closest('.doc').dataset.doc; const doc = state.docs.find(d => d.id === id); if (!doc) return;
+  const id = +btn.closest('.doc').dataset.doc; const doc = state.docs.find(d => d.id === id);
+  if (!doc){ btn.closest('.doc').remove(); updateCounts(); return; } // a leftover from an earlier removal
   if (btn.dataset.act === 'remove') removeDoc(doc);
+  if (btn.dataset.act === 'big'){ doc.big = !doc.big; renderDoc(doc); applyModeClasses(); toast(doc.big ? '大きく表示しました。指で左右に動かして見られます' : '元の大きさに戻しました'); }
   if (btn.dataset.act === 'save') saveDoc(doc, btn);
   if (btn.dataset.act === 'print') printDocs([doc], btn);
   if (btn.dataset.act === 'rotr') rotateDoc(doc, 90);
@@ -2220,8 +2239,8 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.1.1';
-const APP_DATE = '2026年12月7日';
+const APP_VERSION = '2.2.0';
+const APP_DATE = '2026年12月8日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
 // a fresh address every time, so neither the browser nor the CDN can hand back an old copy
