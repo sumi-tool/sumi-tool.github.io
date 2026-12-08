@@ -128,6 +128,20 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
 .pages{display:flex;flex-direction:column;gap:18px;padding:6px 18px 22px}
 /* the documents re-render while photos are read: don't let the browser 'keep its place' by scrolling */
 html,body{overflow-anchor:none}
+/* 使い方 */
+.help-btn{min-height:36px;padding:6px 12px;font-size:.84rem;color:var(--accent)}
+.coach{background:var(--bg);max-width:520px;gap:14px}
+.coach h2{margin:0;font-family:var(--display);font-size:1.2rem}
+.coach-steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+.coach-steps li{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;font-size:.95rem;line-height:1.55}
+.coach-steps .ill{height:36px;border-radius:6px;display:grid;place-items:center;font-size:.72rem;font-weight:700;color:var(--ink-2)}
+.coach-steps .ill.auto{background:var(--mark-fill);border:2.5px solid var(--mark)}
+.coach-steps .ill.off{border:1.5px dashed #8a90a6}
+.coach-steps .ill.word{border:1.5px dashed #b9bfd6;background:#fff;color:#141726}
+.coach-steps .ill.manual{background:var(--manual-fill);border:2.5px solid var(--manual)}
+.coach-steps .ill.zan{background:rgba(14,165,233,.12);border:2px dashed #0ea5e9}
+.coach-steps .ill.icon{background:var(--accent-soft);color:var(--accent)}
+.coach-steps b{color:var(--ink)}
 /* 大きく表示: the page at twice the width, slid left/right with a finger */
 .doc.big .pages{overflow-x:auto;-webkit-overflow-scrolling:touch;align-items:flex-start}
 .doc.big .page{width:200%;max-width:none;flex:none;margin:0}
@@ -340,6 +354,7 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
   <symbol id="i-addbox" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><path d="M12 8v8M8 12h8"/></symbol>
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M4 20 14.5 9.5"/><path d="m13 5 6 6"/><path d="M16 3l5 5-3 3-5-5z"/></symbol>
   <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 17h.01"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
@@ -433,6 +448,7 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
       <div class="stage-head">
         <h2>書類</h2>
         <span class="small legend" id="legend"><span class="lg"><i class="sw auto"></i>自動で見つけた</span><span class="lg"><i class="sw manual"></i>自分で追加</span><span class="lg"><i class="sw off"></i>外した</span></span>
+        <button class="btn ghost help-btn" id="helpBtn"><svg class="i"><use href="#i-help"/></svg>使い方</button>
         <button class="btn ghost" id="clearAll" hidden><svg class="i"><use href="#i-x"/></svg>書類をすべて外す</button>
       </div>
       <p class="hint" id="hint">黄色い枠が黒塗りされる場所です。枠をタップすると対象から外せます。</p>
@@ -477,6 +493,13 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
     <div class="sheet-text" id="sheetText" contenteditable="true" spellcheck="false" aria-label="コピーする文字（直接書き直せます）"></div>
     <span class="small">文字は直接書き直せます。読み間違いもここで直してください。</span>
     <button class="btn primary block" id="sheetCopy"><svg class="i"><use href="#i-copy"/></svg>コピーする</button>
+  </section>
+</div>
+<div class="sheet-bg" id="coachBg" hidden>
+  <section class="sheet coach" role="dialog" aria-modal="true" aria-labelledby="coachTitle">
+    <h2 id="coachTitle">使い方</h2>
+    <ol class="coach-steps" id="coachSteps"></ol>
+    <button class="btn primary block" id="coachOk">わかった</button>
   </section>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1599,25 +1622,24 @@ function attachPageEvents(pe, doc, page){
   };
   svg.addEventListener('pointerup', endDrag);
   svg.addEventListener('pointercancel', () => { ds = null; if (selRect){ selRect.remove(); selRect = null; } });
-  // 囲んで追加: one finger draws a box; two fingers zoom and move the page (done here, because the iPad's
-  // Safari can't hand only the pinch to the browser — it would scroll and cut every stroke short)
+  // 囲んで追加: one finger draws a box; two fingers zoom, move the zoomed page, and scroll the screen once the
+  // page edge is reached (done here, because the iPad's Safari can't hand only the pinch to the browser)
   const pts = new Map(); let pinch = null;
   const img = pe.querySelector('img');
   const cancelDraw = () => { start = null; if (tmp){ tmp.remove(); tmp = null; } };
   const z = () => page.zoom || (page.zoom = { s: 1, tx: 0, ty: 0 });
   const applyZoom = () => { const q = z(), t = q.s === 1 && !q.tx && !q.ty ? '' : `translate(${q.tx}px,${q.ty}px) scale(${q.s})`; img.style.transform = svg.style.transform = t; };
-  const local = e => { const r = pe.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   const forget = e => pts.delete(e.pointerId);
   window.addEventListener('pointerup', forget, true); window.addEventListener('pointercancel', forget, true);
   svg.addEventListener('pointerdown', e => {
     if (state.mode !== 'draw') return;
     if (e.isPrimary){ pts.clear(); pinch = null; }
-    pts.set(e.pointerId, local(e));
+    pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { svg.setPointerCapture(e.pointerId); } catch (err) {}
-    if (pts.size === 2){ // second finger: stop drawing, start zooming
+    if (pts.size === 2){ // second finger: stop drawing, start zooming / scrolling
       cancelDraw();
-      const [a, b] = [...pts.values()], q = z();
-      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, s: q.s, tx: q.tx, ty: q.ty };
+      const [a, b] = [...pts.values()];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
       return;
     }
     if (pts.size > 2 || pinch) return;
@@ -1625,13 +1647,21 @@ function attachPageEvents(pe, doc, page){
     tmp = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); tmp.setAttribute('class', 'tmp'); svg.appendChild(tmp);
   });
   svg.addEventListener('pointermove', e => {
-    if (pts.has(e.pointerId)) pts.set(e.pointerId, local(e));
+    if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pinch && pts.size >= 2){
-      const [a, b] = [...pts.values()], q = z(), W = pe.clientWidth, H = pe.clientHeight;
-      const sc = Math.max(1, Math.min(6, pinch.s * Math.hypot(a.x - b.x, a.y - b.y) / pinch.d));
-      const cx = (pinch.mx - pinch.tx) / pinch.s, cy = (pinch.my - pinch.ty) / pinch.s, mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      q.s = sc; q.tx = Math.min(0, Math.max(W - W * sc, mx - cx * sc)); q.ty = Math.min(0, Math.max(H - H * sc, my - cy * sc));
-      applyZoom(); return;
+      const [a, b] = [...pts.values()], q = z(), r = pe.getBoundingClientRect(), W = pe.clientWidth, H = pe.clientHeight;
+      const d = Math.hypot(a.x - b.x, a.y - b.y) || 1, cx = (a.x + b.x) / 2, cy = (a.y + b.y) / 2;
+      const sc = Math.max(1, Math.min(6, q.s * d / pinch.d));
+      // keep the spot under the fingers where it is while zooming, then follow the fingers
+      const mx = cx - r.left, my = cy - r.top;
+      const wantX = mx - (mx - q.tx) / q.s * sc + (cx - pinch.cx), wantY = my - (my - q.ty) / q.s * sc + (cy - pinch.cy);
+      const tx = Math.min(0, Math.max(W - W * sc, wantX)), ty = Math.min(0, Math.max(H - H * sc, wantY));
+      q.s = sc; q.tx = tx; q.ty = ty; applyZoom();
+      // whatever the page can't move any further scrolls the screen (and the wide page in 大きく表示)
+      if (Math.abs(wantY - ty) > 0.5) window.scrollBy(0, -(wantY - ty));
+      const box = pe.closest('.pages'); if (box && Math.abs(wantX - tx) > 0.5) box.scrollLeft -= (wantX - tx);
+      pinch.d = d; pinch.cx = cx; pinch.cy = cy;
+      return;
     }
     if (!start || !tmp) return;
     const p = svgPoint(svg, e);
@@ -1725,7 +1755,7 @@ function updateDockTip(){
   $('#dockTip').textContent = state.final
     ? (z ? '印刷したときの見た目です。「もどる」で直せます' : '保存したときの見た目です。「もどる」で直せます')
     : state.mode === 'draw'
-      ? (z ? '白く消したい所を、指やマウスでなぞって囲みます' : '黒塗りしたい所を、指やマウスでなぞって囲みます')
+      ? (z ? '白く消したい所を1本指でなぞって囲みます ・ 2本指で動かすとスクロール' : '黒塗りしたい所を1本指でなぞって囲みます ・ 2本指で動かすとスクロール')
       : (z ? `青い枠を${t}で外す ・ 日付を${t}で白く消す ・ スタンプは動かせます` : `黄色い枠を${t}で外す ・ 文字を${t}で黒塗りに追加`);
 }
 function setMode(m){
@@ -1781,6 +1811,7 @@ async function addFiles(files, opt = {}){
       doc.warn = '文字をほとんど読み取れませんでした。手書き・暗い写真・ぼやけた写真は苦手です。「囲んで追加」で消す場所を指定してください。';
     detectAll(); renderDoc(doc);
     if (!doc.error && doc.ocr) toast(`読み取った文字には点線の枠が付きます。タップすると${ink()}にできます`);
+    if (!doc.error) coachOnce();
   }
   updateCounts();
 }
@@ -2239,7 +2270,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.2.0';
+const APP_VERSION = '2.2.1';
 const APP_DATE = '2026年12月8日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
@@ -2302,6 +2333,27 @@ if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.clo
   });
   addEventListener('scroll', hide, { passive:true, capture:true });
 }
+// 使い方: shown once after the first document is ready, and from the 使い方 button any time
+function showCoach(){
+  const t = isTouch() ? 'タップ' : 'クリック';
+  const steps = zan() ? [
+    ['zan', '日付', `<b>青い点線の枠</b>が白く消える場所です。違っていたら枠を${t}すると外れます。`],
+    ['word', '日付', `枠が付いていない日付は、<b>日付を${t}</b>すると白く消す対象になります。`],
+    ['manual', '', `それでも足りない所は、下の<b>「手で白く消す」</b>を押して1本指でなぞります。`],
+    ['icon', '暫定', `<b>「暫定」スタンプ</b>は指で動かせます。<b>「完成を見る」</b>で確かめてから<b>「印刷」</b>します。`]
+  ] : [
+    ['auto', '山辺', `<b>黄色い枠</b>が黒塗りされる場所です。<b>${t}すると外れます</b>（もう一度${t}で戻ります）。`],
+    ['word', '山辺', `<b>点線で囲まれた文字</b>を${t}すると、黒塗りに追加されます。${isTouch() ? '長押しすると行の最後までまとめて追加。' : 'なぞるとまとめて追加。'}`],
+    ['manual', '', `文字が読み取れていない所は、下の<b>「囲んで追加」</b>を押して1本指でなぞって囲みます。${isTouch() ? '2本指で動かすとスクロール、広げると拡大。' : ''}`],
+    ['icon', '確認', `<b>「完成を見る」</b>で黒塗りの仕上がりを確かめてから、<b>「保存」</b>します。`]
+  ];
+  $('#coachSteps').innerHTML = steps.map(([c, l, txt]) => `<li><span class="ill ${c}">${l}</span><span>${txt}</span></li>`).join('');
+  $('#coachBg').hidden = false; $('#coachOk').focus();
+}
+$('#coachOk').addEventListener('click', () => { $('#coachBg').hidden = true; try { localStorage.setItem('sumi-coach', '1'); } catch (e) {} });
+$('#coachBg').addEventListener('click', e => { if (e.target === e.currentTarget) $('#coachOk').click(); });
+$('#helpBtn').addEventListener('click', showCoach);
+function coachOnce(){ let seen = false; try { seen = localStorage.getItem('sumi-coach') === '1'; } catch (e) {} if (!seen) setTimeout(showCoach, 400); }
 renderCats(); setMode('review'); updateCounts();
 try { if (localStorage.getItem('sumi-app') === 'zantei') setApp('zantei'); } catch (e) {}
 })();
