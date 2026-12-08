@@ -1188,8 +1188,8 @@ function adaptiveBW(d, W, H){
   for (let j = 0, i = 0; j < out.length; j++, i += 4) d[i] = d[i+1] = d[i+2] = out[j];
 }
 function ocrCanvas(src){
-  const k = Math.max(src.width, src.height) < 1800 ? 2 : 1;
-  const c = document.createElement('canvas'); c.width = src.width * k; c.height = src.height * k;
+  const big = Math.max(src.width, src.height), k = big < 1800 ? Math.min(2, 2400 / big) : 1;
+  const c = document.createElement('canvas'); c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
   const ctx = c.getContext('2d', { willReadFrequently:true });
   ctx.imageSmoothingQuality = 'high'; ctx.drawImage(src, 0, 0, c.width, c.height);
   const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data;
@@ -1389,11 +1389,12 @@ async function processImage(doc, file){
   URL.revokeObjectURL(url);
   const page = { n:1, boxes:[] }; doc.pages.push(page); doc.total = 1; doc.ocr = true;
   let runs = [], cv = canvas;
-  setStatus(doc, '写真の向きを確認中（初回は準備に少し時間がかかります）', 0);
+  setStatus(doc, doc.cam ? '文字を読み取り中（初回は準備に少し時間がかかります）' : '写真の向きを確認中（初回は準備に少し時間がかかります）', 0);
   try {
-    const deg = await bestRotation(canvas, d => setStatus(doc, '写真の向きを確認中', [0, 90, 270, 180].indexOf(d) / 8));
+    // the orientation check reads the photo up to 4 times; photos from the in-app camera are upright already
+    const deg = doc.cam ? 0 : await bestRotation(canvas, d => setStatus(doc, '写真の向きを確認中', [0, 90, 270, 180].indexOf(d) / 8));
     if (deg){ cv = rotateCanvas(canvas, deg); canvas.width = canvas.height = 0; doc.rotated = deg; }
-    runs = await ocrRuns(cv, pr => setStatus(doc, '文字を読み取り中', 0.5 + pr / 2));
+    runs = await ocrRuns(cv, pr => setStatus(doc, '文字を読み取り中', (doc.cam ? 0 : 0.5) + pr * (doc.cam ? 1 : 0.5)));
   }
   catch (e) { doc.warn = '文字の読み取りができませんでした。「囲んで追加」を押して、消したい所をタップしてください。'; console.error(e); }
   page.ptW = cv.width * 0.5; page.ptH = cv.height * 0.5;
@@ -1408,7 +1409,6 @@ function renderDoc(doc){
   if (!state.docs.includes(doc)){ const old = docEl(doc); if (old) old.remove(); return; } // removed while it was still loading
   let el = docEl(doc);
   if (!el){ el = document.createElement('section'); el.className = 'doc'; el.dataset.doc = doc.id; docsEl.appendChild(el); }
-  if (doc.big === undefined) doc.big = matchMedia('(max-width:600px)').matches; // phones: start large enough to read and tap
   el.classList.toggle('big', !!doc.big);
   const ready = doc.done && !doc.error;
   el.innerHTML = `
@@ -1420,7 +1420,7 @@ function renderDoc(doc){
       <div class="doc-meta">
         ${doc.ocr ? '<span class="tag">写真・スキャンから読み取り</span>' : ''}
         <span class="status"></span>
-        ${ready ? `<button class="btn" data-act="big" aria-pressed="${!!doc.big}"><svg class="i"><use href="#i-zoom"/></svg>${doc.big ? '元の大きさ' : '大きく表示'}</button>` : ''}
+        ${ready ? `<button class="btn" data-act="big" aria-pressed="${!!doc.big}"><svg class="i"><use href="#i-zoom"/></svg>${doc.big ? '全体を表示' : '大きく表示'}</button>` : ''}
         ${ready && doc.ocr ? `<button class="btn" data-act="rotl" title="左（反時計回り）に90°回して読み直す"><svg class="i"><use href="#i-rotate-l"/></svg>左に回す</button><button class="btn" data-act="rotr" title="右（時計回り）に90°回して読み直す"><svg class="i"><use href="#i-rotate"/></svg>右に回す</button>` : ''}
         ${ready ? (zan() ? `<button class="btn" data-act="print"><svg class="i"><use href="#i-print"/></svg>印刷</button>` : `<button class="btn" data-act="save"><svg class="i"><use href="#i-save"/></svg>${doc.kind === 'image' ? '画像で保存' : 'PDFで保存'}</button>`) : ''}
       </div>
@@ -1919,7 +1919,7 @@ docsEl.addEventListener('click', e => {
   const id = +btn.closest('.doc').dataset.doc; const doc = state.docs.find(d => d.id === id);
   if (!doc){ btn.closest('.doc').remove(); updateCounts(); return; } // a leftover from an earlier removal
   if (btn.dataset.act === 'remove') removeDoc(doc);
-  if (btn.dataset.act === 'big'){ doc.big = !doc.big; renderDoc(doc); applyModeClasses(); toast(doc.big ? '大きく表示しました。指で左右に動かして見られます' : '元の大きさに戻しました'); }
+  if (btn.dataset.act === 'big'){ doc.big = !doc.big; renderDoc(doc); applyModeClasses(); toast(doc.big ? '大きく表示しました。指で左右に動かして見られます' : '全体を表示しました'); }
   if (btn.dataset.act === 'save') saveDoc(doc, btn);
   if (btn.dataset.act === 'print') printDocs([doc], btn);
   if (btn.dataset.act === 'rotr') rotateDoc(doc, 90);
@@ -2327,7 +2327,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.3.0';
+const APP_VERSION = '2.3.1';
 const APP_DATE = '2026年12月8日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
