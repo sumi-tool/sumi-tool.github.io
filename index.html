@@ -128,20 +128,6 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
 .pages{display:flex;flex-direction:column;gap:18px;padding:6px 18px 22px}
 /* the documents re-render while photos are read: don't let the browser 'keep its place' by scrolling */
 html,body{overflow-anchor:none}
-/* 使い方 */
-.help-btn{min-height:36px;padding:6px 12px;font-size:.84rem;color:var(--accent)}
-.coach{background:var(--bg);max-width:520px;gap:14px}
-.coach h2{margin:0;font-family:var(--display);font-size:1.2rem}
-.coach-steps{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
-.coach-steps li{display:grid;grid-template-columns:56px 1fr;gap:12px;align-items:center;font-size:.95rem;line-height:1.55}
-.coach-steps .ill{height:36px;border-radius:6px;display:grid;place-items:center;font-size:.72rem;font-weight:700;color:var(--ink-2)}
-.coach-steps .ill.auto{background:var(--mark-fill);border:2.5px solid var(--mark)}
-.coach-steps .ill.off{border:1.5px dashed #8a90a6}
-.coach-steps .ill.word{border:1.5px dashed #b9bfd6;background:#fff;color:#141726}
-.coach-steps .ill.manual{background:var(--manual-fill);border:2.5px solid var(--manual)}
-.coach-steps .ill.zan{background:rgba(14,165,233,.12);border:2px dashed #0ea5e9}
-.coach-steps .ill.icon{background:var(--accent-soft);color:var(--accent)}
-.coach-steps b{color:var(--ink)}
 /* 大きく表示: the page at twice the width, slid left/right with a finger */
 .doc.big .pages{overflow-x:auto;-webkit-overflow-scrolling:touch;align-items:flex-start}
 .doc.big .page{width:200%;max-width:none;flex:none;margin:0}
@@ -171,6 +157,12 @@ html,body{overflow-anchor:none}
 .final .wd,.draw .wd{display:none}
 .sel{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke;pointer-events:none}
 .tmp{fill:var(--manual-fill);stroke:var(--manual);stroke-width:2;vector-effect:non-scaling-stroke}
+.selg{pointer-events:none}
+.selbox{fill:none;stroke:var(--accent);stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke}
+.hd{fill:#fff;stroke:var(--accent);stroke-width:3;vector-effect:non-scaling-stroke}
+.hd-del{fill:#e11d48;stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
+.hd-x{stroke:#fff;stroke-width:2.5;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.final .selg{display:none}
 .busy{display:flex;align-items:center;gap:12px;padding:6px 18px 20px;font-size:.88rem;color:var(--ink-2)}
 .bar{flex:1;height:8px;border-radius:999px;background:var(--hair);overflow:hidden;max-width:300px}
 .bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--accent),var(--accent-2));width:0;transition:width .25s}
@@ -354,7 +346,6 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
   <symbol id="i-addbox" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" stroke-dasharray="3 3"/><path d="M12 8v8M8 12h8"/></symbol>
   <symbol id="i-hand" viewBox="0 0 24 24"><path d="M4 20 14.5 9.5"/><path d="m13 5 6 6"/><path d="M16 3l5 5-3 3-5-5z"/></symbol>
   <symbol id="i-zoom" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M11 8v6M8 11h6"/></symbol>
-  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6"/><path d="M12 17h.01"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
   <symbol id="i-cursor" viewBox="0 0 24 24"><path d="M5 3l14 7-6 2-2 6z"/></symbol>
   <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></symbol>
@@ -448,7 +439,6 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
       <div class="stage-head">
         <h2>書類</h2>
         <span class="small legend" id="legend"><span class="lg"><i class="sw auto"></i>自動で見つけた</span><span class="lg"><i class="sw manual"></i>自分で追加</span><span class="lg"><i class="sw off"></i>外した</span></span>
-        <button class="btn ghost help-btn" id="helpBtn"><svg class="i"><use href="#i-help"/></svg>使い方</button>
         <button class="btn ghost" id="clearAll" hidden><svg class="i"><use href="#i-x"/></svg>書類をすべて外す</button>
       </div>
       <p class="hint" id="hint">黄色い枠が黒塗りされる場所です。枠をタップすると対象から外せます。</p>
@@ -493,13 +483,6 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
     <div class="sheet-text" id="sheetText" contenteditable="true" spellcheck="false" aria-label="コピーする文字（直接書き直せます）"></div>
     <span class="small">文字は直接書き直せます。読み間違いもここで直してください。</span>
     <button class="btn primary block" id="sheetCopy"><svg class="i"><use href="#i-copy"/></svg>コピーする</button>
-  </section>
-</div>
-<div class="sheet-bg" id="coachBg" hidden>
-  <section class="sheet coach" role="dialog" aria-modal="true" aria-labelledby="coachTitle">
-    <h2 id="coachTitle">使い方</h2>
-    <ol class="coach-steps" id="coachSteps"></ol>
-    <button class="btn primary block" id="coachOk">わかった</button>
   </section>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1388,7 +1371,7 @@ async function processPdf(doc, file){
         if (deg){ const r = rotateCanvas(canvas, deg); canvas.width = canvas.height = 0; canvas = r; if (deg !== 180) [page.ptW, page.ptH] = [page.ptH, page.ptW]; }
         runs = await ocrRuns(canvas, pr => setStatus(doc, `${i} / ${pdf.numPages} ページ目の文字を読み取り中（スキャンPDF）`, (i - 1 + pr) / pdf.numPages));
       }
-      catch (e) { doc.warn = '文字の読み取りができませんでした。「囲んで追加」で消す場所を指定してください。'; console.error(e); }
+      catch (e) { doc.warn = '文字の読み取りができませんでした。「囲んで追加」を押して、消したい所をタップしてください。'; console.error(e); }
     }
     await finishPage(page, canvas, runs);
     p.cleanup();
@@ -1412,7 +1395,7 @@ async function processImage(doc, file){
     if (deg){ cv = rotateCanvas(canvas, deg); canvas.width = canvas.height = 0; doc.rotated = deg; }
     runs = await ocrRuns(cv, pr => setStatus(doc, '文字を読み取り中', 0.5 + pr / 2));
   }
-  catch (e) { doc.warn = '文字の読み取りができませんでした。「囲んで追加」で消す場所を指定してください。'; console.error(e); }
+  catch (e) { doc.warn = '文字の読み取りができませんでした。「囲んで追加」を押して、消したい所をタップしてください。'; console.error(e); }
   page.ptW = cv.width * 0.5; page.ptH = cv.height * 0.5;
   await finishPage(page, cv, runs);
 }
@@ -1473,7 +1456,23 @@ function setStatus(doc, msg, frac){
 function renderOverlay(pe, page){
   const svg = pe.querySelector('svg');
   const words = (page.words || []).map((w, i) => `<rect class="wd" data-w="${i}" x="${w.x0.toFixed(1)}" y="${w.y0.toFixed(1)}" width="${(w.x1 - w.x0).toFixed(1)}" height="${(w.y1 - w.y0).toFixed(1)}"></rect>`).join('');
-  svg.innerHTML = words + page.boxes.map(b => `<rect class="bx ${b.on ? 'on' : 'off'} ${b.auto ? '' : 'manual'}" data-id="${b.id}" x="${b.x0.toFixed(1)}" y="${b.y0.toFixed(1)}" width="${(b.x1 - b.x0).toFixed(1)}" height="${(b.y1 - b.y0).toFixed(1)}" rx="2"><title>${esc(TAGS[b.cat] || '')}${b.text ? '：' + esc(b.text) : ''}</title></rect>`).join('') + (zan() && Z.stamp && page.stamp ? stampSvg(page.stamp) : '');
+  svg.innerHTML = words + page.boxes.map(b => `<rect class="bx ${b.on ? 'on' : 'off'} ${b.auto ? '' : 'manual'}" data-id="${b.id}" x="${b.x0.toFixed(1)}" y="${b.y0.toFixed(1)}" width="${(b.x1 - b.x0).toFixed(1)}" height="${(b.y1 - b.y0).toFixed(1)}" rx="2"><title>${esc(TAGS[b.cat] || '')}${b.text ? '：' + esc(b.text) : ''}</title></rect>`).join('') + (zan() && Z.stamp && page.stamp ? stampSvg(page.stamp) : '') + selHandles(svg, page);
+}
+// the box being adjusted in 囲んで追加: dashed outline, four round corners, ✕ to delete
+// where the ✕ sits: above the top-right corner, moved inside when the box touches the page edge
+function delSpot(b, r, page){
+  const x = b.x1 + r * 1.4 + r > page.w ? b.x0 - r * 1.4 : b.x1 + r * 1.4;
+  const y = b.y0 - r * 1.4 - r < 0 ? b.y1 + r * 1.4 : b.y0 - r * 1.4;
+  return [Math.max(r, Math.min(page.w - r, x)), Math.max(r, Math.min(page.h - r, y))];
+}
+function selHandles(svg, page){
+  if (state.mode !== 'draw' || !page.sel) return '';
+  const b = page.boxes.find(x => x.id === page.sel); if (!b){ page.sel = null; return ''; }
+  const r = 13 * page.w / (svg.getBoundingClientRect().width || page.w), f = v => v.toFixed(1);
+  const dots = [[b.x0, b.y0], [b.x1, b.y0], [b.x0, b.y1], [b.x1, b.y1]].map(([x, y]) => `<circle class="hd" cx="${f(x)}" cy="${f(y)}" r="${f(r)}"></circle>`).join('');
+  const [dx, dy] = delSpot(b, r, page), k = r * 0.45;
+  return `<g class="selg"><rect class="selbox" x="${f(b.x0)}" y="${f(b.y0)}" width="${f(b.x1 - b.x0)}" height="${f(b.y1 - b.y0)}"></rect>${dots}`
+    + `<circle class="hd-del" cx="${f(dx)}" cy="${f(dy)}" r="${f(r)}"></circle><path class="hd-x" d="M${f(dx - k)} ${f(dy - k)}L${f(dx + k)} ${f(dy + k)}M${f(dx + k)} ${f(dy - k)}L${f(dx - k)} ${f(dy + k)}"></path></g>`;
 }
 function renderAllOverlays(){
   for (const doc of state.docs) for (const page of doc.pages){
@@ -1631,20 +1630,44 @@ function attachPageEvents(pe, doc, page){
   const applyZoom = () => { const q = z(), t = q.s === 1 && !q.tx && !q.ty ? '' : `translate(${q.tx}px,${q.ty}px) scale(${q.s})`; img.style.transform = svg.style.transform = t; };
   const forget = e => pts.delete(e.pointerId);
   window.addEventListener('pointerup', forget, true); window.addEventListener('pointercancel', forget, true);
+  // one finger: tap = a box appears there (then drag its round corners to fit), drag = draw a box,
+  // press inside a box = move it, ✕ = delete it
+  let act = null;
+  const hr = () => 13 * page.w / (svg.getBoundingClientRect().width || page.w); // handle radius in page units
+  const selBox = () => page.boxes.find(b => b.id === page.sel);
+  const inBox = (p, b) => p.x >= b.x0 && p.x <= b.x1 && p.y >= b.y0 && p.y <= b.y1;
+  const corners = b => ({ nw: [b.x0, b.y0], ne: [b.x1, b.y0], sw: [b.x0, b.y1], se: [b.x1, b.y1] });
+  const near = (p, q, r) => Math.hypot(p.x - q[0], p.y - q[1]) <= r;
+  const delPos = b => delSpot(b, hr(), page);
+  const keep = b => ({ x0: b.x0, y0: b.y0, x1: b.x1, y1: b.y1 });
+  const redraw = () => { renderOverlay(pe, page); updateCounts(); };
   svg.addEventListener('pointerdown', e => {
     if (state.mode !== 'draw') return;
-    if (e.isPrimary){ pts.clear(); pinch = null; }
+    if (e.isPrimary){ pts.clear(); pinch = null; act = null; }
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { svg.setPointerCapture(e.pointerId); } catch (err) {}
     if (pts.size === 2){ // second finger: stop drawing, start zooming / scrolling
-      cancelDraw();
+      cancelDraw(); act = null;
       const [a, b] = [...pts.values()];
       pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
       return;
     }
     if (pts.size > 2 || pinch) return;
-    start = svgPoint(svg, e);
-    tmp = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); tmp.setAttribute('class', 'tmp'); svg.appendChild(tmp);
+    const p = svgPoint(svg, e), r = hr(), sel = selBox();
+    if (sel){
+      if (near(p, delPos(sel), r * 1.7)){
+        page.boxes = page.boxes.filter(b => b !== sel); state.undo.push({ type:'remove', page, box: sel }); page.sel = null;
+        redraw(); toast('枠を消しました'); return;
+      }
+      // a corner wins when the finger is right on it, or just outside the box; inside, the box moves
+      const c = Object.entries(corners(sel)).filter(([, q]) => near(p, q, r * 1.2) || (near(p, q, r * 2) && !inBox(p, sel)))
+        .sort((m, n) => Math.hypot(p.x - m[1][0], p.y - m[1][1]) - Math.hypot(p.x - n[1][0], p.y - n[1][1]))[0]; // the nearest one
+      if (c){ act = { kind: 'resize', corner: c[0], box: sel, orig: keep(sel) }; return; }
+      if (inBox(p, sel)){ act = { kind: 'move', box: sel, p0: p, orig: keep(sel) }; return; }
+    }
+    const hit = [...page.boxes].reverse().find(b => !b.auto && b.on && inBox(p, b));
+    if (hit){ page.sel = hit.id; act = { kind: 'move', box: hit, p0: p, orig: keep(hit) }; redraw(); return; }
+    act = { kind: 'pending', p0: p, cx: e.clientX, cy: e.clientY };
   });
   svg.addEventListener('pointermove', e => {
     if (pts.has(e.pointerId)) pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -1663,24 +1686,56 @@ function attachPageEvents(pe, doc, page){
       pinch.d = d; pinch.cx = cx; pinch.cy = cy;
       return;
     }
-    if (!start || !tmp) return;
-    const p = svgPoint(svg, e);
-    tmp.setAttribute('x', Math.min(start.x, p.x)); tmp.setAttribute('y', Math.min(start.y, p.y));
-    tmp.setAttribute('width', Math.abs(p.x - start.x)); tmp.setAttribute('height', Math.abs(p.y - start.y));
+    if (!act) return;
+    const p = svgPoint(svg, e), b = act.box;
+    if (act.kind === 'pending'){
+      if (Math.hypot(e.clientX - act.cx, e.clientY - act.cy) < 8) return;
+      act.kind = 'drag'; start = act.p0; page.sel = null; renderOverlay(pe, page);
+      tmp = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); tmp.setAttribute('class', 'tmp'); svg.appendChild(tmp);
+    }
+    if (act.kind === 'drag'){
+      tmp.setAttribute('x', Math.min(start.x, p.x)); tmp.setAttribute('y', Math.min(start.y, p.y));
+      tmp.setAttribute('width', Math.abs(p.x - start.x)); tmp.setAttribute('height', Math.abs(p.y - start.y));
+      return;
+    }
+    if (act.kind === 'move'){
+      const dx = Math.max(-act.orig.x0, Math.min(page.w - act.orig.x1, p.x - act.p0.x)), dy = Math.max(-act.orig.y0, Math.min(page.h - act.orig.y1, p.y - act.p0.y));
+      b.x0 = act.orig.x0 + dx; b.x1 = act.orig.x1 + dx; b.y0 = act.orig.y0 + dy; b.y1 = act.orig.y1 + dy;
+    }
+    if (act.kind === 'resize'){
+      const o = act.orig, x = Math.max(0, Math.min(page.w, p.x)), y = Math.max(0, Math.min(page.h, p.y));
+      const ax = act.corner[1] === 'w' ? o.x1 : o.x0, ay = act.corner[0] === 'n' ? o.y1 : o.y0; // the opposite corner stays put
+      b.x0 = Math.min(ax, x); b.x1 = Math.max(ax, x); b.y0 = Math.min(ay, y); b.y1 = Math.max(ay, y);
+    }
+    renderOverlay(pe, page);
   });
   const end = e => {
     pts.delete(e.pointerId);
     if (pinch){ if (pts.size < 2) pinch = null; return; } // lifting a zoom finger never draws
-    if (!start) return;
+    const a = act; act = null; if (!a) return;
     const p = svgPoint(svg, e);
-    const b = { id: state.seq++, x0:Math.min(start.x, p.x), y0:Math.min(start.y, p.y), x1:Math.max(start.x, p.x), y1:Math.max(start.y, p.y), cat:'manual', text:'', auto:false, on:true };
-    start = null; if (tmp){ tmp.remove(); tmp = null; }
-    if (b.x1 - b.x0 < 6 || b.y1 - b.y0 < 6) return;
-    page.boxes.push(b); state.undo.push({ type:'add', page, box:b });
-    renderOverlay(pe, page); updateCounts();
+    if (a.kind === 'pending'){ // a tap: put a box of about one name's size there, ready to be adjusted
+      const hs = (page.rows || []).map(r => r.h).filter(Boolean).sort((m, n) => m - n);
+      const lh = hs.length ? hs[hs.length >> 1] : page.h / 45, bh = lh * 1.6, bw = Math.min(page.w * 0.6, lh * 6);
+      const x0 = Math.max(0, Math.min(page.w - bw, p.x - bw / 2)), y0 = Math.max(0, Math.min(page.h - bh, p.y - bh / 2));
+      const b = { id: state.seq++, x0, y0, x1: x0 + bw, y1: y0 + bh, cat:'manual', text:'', auto:false, on:true };
+      page.boxes.push(b); state.undo.push({ type:'add', page, box:b }); page.sel = b.id;
+      redraw(); return;
+    }
+    if (a.kind === 'drag'){
+      const b = { id: state.seq++, x0:Math.min(start.x, p.x), y0:Math.min(start.y, p.y), x1:Math.max(start.x, p.x), y1:Math.max(start.y, p.y), cat:'manual', text:'', auto:false, on:true };
+      start = null; if (tmp){ tmp.remove(); tmp = null; }
+      if (b.x1 - b.x0 < 6 || b.y1 - b.y0 < 6) return;
+      page.boxes.push(b); state.undo.push({ type:'add', page, box:b }); page.sel = b.id;
+      redraw(); return;
+    }
+    const b = a.box, o = a.orig; // move / resize
+    if (b.x1 - b.x0 < 6 || b.y1 - b.y0 < 6) Object.assign(b, o);
+    if (b.x0 !== o.x0 || b.y0 !== o.y0 || b.x1 !== o.x1 || b.y1 !== o.y1) state.undo.push({ type:'edit', page, box: b, prev: o });
+    redraw();
   };
   svg.addEventListener('pointerup', end);
-  svg.addEventListener('pointercancel', e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; cancelDraw(); });
+  svg.addEventListener('pointercancel', e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = null; if (act && act.orig) Object.assign(act.box, act.orig); act = null; cancelDraw(); renderOverlay(pe, page); });
 }
 
 // words on the same line as w, left to right
@@ -1743,8 +1798,9 @@ function applyModeClasses(){
   docsEl.querySelectorAll('.page').forEach(pe => { pe.classList.toggle('draw', state.mode === 'draw'); pe.classList.toggle('final', state.final); });
   if (state.mode !== 'draw'){ // zoom belongs to 囲んで追加 only
     docsEl.querySelectorAll('.page img,.page svg').forEach(el => { el.style.transform = ''; });
-    for (const d of state.docs) for (const pg of d.pages) pg.zoom = null;
+    for (const d of state.docs) for (const pg of d.pages){ pg.zoom = null; pg.sel = null; }
   }
+  renderAllOverlays();
   updateDockTip();
 }
 // one line above the bottom bar: what a tap / click does right now
@@ -1755,7 +1811,7 @@ function updateDockTip(){
   $('#dockTip').textContent = state.final
     ? (z ? '印刷したときの見た目です。「もどる」で直せます' : '保存したときの見た目です。「もどる」で直せます')
     : state.mode === 'draw'
-      ? (z ? '白く消したい所を1本指でなぞって囲みます ・ 2本指で動かすとスクロール' : '黒塗りしたい所を1本指でなぞって囲みます ・ 2本指で動かすとスクロール')
+      ? (z ? `白く消したい所を${t}すると枠が出ます ・ 角の丸を動かして大きさを合わせる` : `黒塗りしたい所を${t}すると枠が出ます ・ 角の丸を動かして大きさを合わせる`)
       : (z ? `青い枠を${t}で外す ・ 日付を${t}で白く消す ・ スタンプは動かせます` : `黄色い枠を${t}で外す ・ 文字を${t}で黒塗りに追加`);
 }
 function setMode(m){
@@ -1763,12 +1819,12 @@ function setMode(m){
   $('#mReview').setAttribute('aria-pressed', m === 'review'); $('#mDraw').setAttribute('aria-pressed', m === 'draw');
   if (zan()){
     $('#hint').textContent = m === 'draw'
-      ? '白く消したいところを1本指・ペン・マウスでなぞって囲みます。2本指でつまむと拡大・縮小できます。スクロールは「指で選ぶ」に戻してから。'
+      ? '白く消したいところをタップ（クリック）すると枠が出ます。角の丸を動かすと大きさ、枠の中を動かすと位置が変わります。右上の✕で消せます。2本指で動かすとスクロールできます。'
       : '青い点線の枠が白く消される場所です。枠をタップすると外せます。「暫定」スタンプは指で動かせます。「完成を見る」で保存後の見た目を確認できます。';
     applyModeClasses(); return;
   }
   $('#hint').textContent = m === 'draw'
-    ? '消したいところを1本指・ペン・マウスでなぞって囲みます。2本指でつまむと拡大・縮小できます。スクロールは「指で選ぶ」に戻してから。'
+    ? '消したいところをタップ（クリック）すると枠が出ます。角の丸を動かすと大きさ、枠の中を動かすと位置が変わります。右上の✕で消せます。なぞって囲むこともできます。2本指で動かすとスクロール、広げると拡大できます。'
     : (isTouch()
       ? '黄色い枠が黒塗りされる場所です。枠をタップすると外せます。点線の枠（読み取った文字）をタップすると黒塗りに追加、長押しするとその行の最後までまとめて黒塗りにできます。'
       : '黄色い枠が黒塗りされる場所です。枠をクリックすると外せます。点線の枠（読み取った文字）をクリックすると黒塗りに追加、文字の上をドラッグでなぞると、なぞった範囲をまとめて黒塗りにできます。');
@@ -1783,6 +1839,8 @@ $('#undo').addEventListener('click', () => {
   if (a.type === 'toggle') a.box.on = !a.box.on;
   if (a.type === 'add') a.page.boxes = a.page.boxes.filter(b => b !== a.box);
   if (a.type === 'addMany') a.page.boxes = a.page.boxes.filter(b => !a.boxes.includes(b));
+  if (a.type === 'edit') Object.assign(a.box, a.prev);
+  if (a.type === 'remove') a.page.boxes.push(a.box);
   renderAllOverlays(); updateCounts();
 });
 let wordsT; $('#words').addEventListener('input', () => { clearTimeout(wordsT); wordsT = setTimeout(detectAll, 400); });
@@ -1808,10 +1866,9 @@ async function addFiles(files, opt = {}){
     if (doc.removed){ doc.pages.forEach(p => p.url && URL.revokeObjectURL(p.url)); continue; } // removed while loading: don't bring it back
     doc.done = true;
     if (!doc.error && doc.ocr && !doc.warn && doc.pages.reduce((s, p) => s + (p.nChars || 0), 0) < 5)
-      doc.warn = '文字をほとんど読み取れませんでした。手書き・暗い写真・ぼやけた写真は苦手です。「囲んで追加」で消す場所を指定してください。';
+      doc.warn = '文字をほとんど読み取れませんでした。手書き・暗い写真・ぼやけた写真は苦手です。「囲んで追加」を押して、消したい所をタップしてください。';
     detectAll(); renderDoc(doc);
     if (!doc.error && doc.ocr) toast(`読み取った文字には点線の枠が付きます。タップすると${ink()}にできます`);
-    if (!doc.error) coachOnce();
   }
   updateCounts();
 }
@@ -2270,7 +2327,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.2.1';
+const APP_VERSION = '2.3.0';
 const APP_DATE = '2026年12月8日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
@@ -2333,27 +2390,6 @@ if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.clo
   });
   addEventListener('scroll', hide, { passive:true, capture:true });
 }
-// 使い方: shown once after the first document is ready, and from the 使い方 button any time
-function showCoach(){
-  const t = isTouch() ? 'タップ' : 'クリック';
-  const steps = zan() ? [
-    ['zan', '日付', `<b>青い点線の枠</b>が白く消える場所です。違っていたら枠を${t}すると外れます。`],
-    ['word', '日付', `枠が付いていない日付は、<b>日付を${t}</b>すると白く消す対象になります。`],
-    ['manual', '', `それでも足りない所は、下の<b>「手で白く消す」</b>を押して1本指でなぞります。`],
-    ['icon', '暫定', `<b>「暫定」スタンプ</b>は指で動かせます。<b>「完成を見る」</b>で確かめてから<b>「印刷」</b>します。`]
-  ] : [
-    ['auto', '山辺', `<b>黄色い枠</b>が黒塗りされる場所です。<b>${t}すると外れます</b>（もう一度${t}で戻ります）。`],
-    ['word', '山辺', `<b>点線で囲まれた文字</b>を${t}すると、黒塗りに追加されます。${isTouch() ? '長押しすると行の最後までまとめて追加。' : 'なぞるとまとめて追加。'}`],
-    ['manual', '', `文字が読み取れていない所は、下の<b>「囲んで追加」</b>を押して1本指でなぞって囲みます。${isTouch() ? '2本指で動かすとスクロール、広げると拡大。' : ''}`],
-    ['icon', '確認', `<b>「完成を見る」</b>で黒塗りの仕上がりを確かめてから、<b>「保存」</b>します。`]
-  ];
-  $('#coachSteps').innerHTML = steps.map(([c, l, txt]) => `<li><span class="ill ${c}">${l}</span><span>${txt}</span></li>`).join('');
-  $('#coachBg').hidden = false; $('#coachOk').focus();
-}
-$('#coachOk').addEventListener('click', () => { $('#coachBg').hidden = true; try { localStorage.setItem('sumi-coach', '1'); } catch (e) {} });
-$('#coachBg').addEventListener('click', e => { if (e.target === e.currentTarget) $('#coachOk').click(); });
-$('#helpBtn').addEventListener('click', showCoach);
-function coachOnce(){ let seen = false; try { seen = localStorage.getItem('sumi-coach') === '1'; } catch (e) {} if (!seen) setTimeout(showCoach, 400); }
 renderCats(); setMode('review'); updateCounts();
 try { if (localStorage.getItem('sumi-app') === 'zantei') setApp('zantei'); } catch (e) {}
 })();
