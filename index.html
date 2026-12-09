@@ -1148,25 +1148,64 @@ class JaCMapReader {
     return { cMapData: b64ToBytes(all[name]), compressionType: 1 };
   }
 }
-let ocrPromise = null, ocrProgress = null;
-function getOCR(){
-  if (!ocrPromise){
-    ocrPromise = (async () => {
-      if (!window.Tesseract) throw new Error('文字読み取りの部品を読み込めませんでした');
-      const base = new URL('./', document.baseURI).href;
-      const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('文字読み取りの準備がタイムアウトしました')), 120000));
-      const w = await Promise.race([timeout, Tesseract.createWorker('jpn', 1, {
-        workerPath: base + 'boot.js', corePath: base, langPath: base.replace(/\/$/, ''),
-        workerBlobURL: false, gzip: true, cacheMethod: 'none',
-        logger: m => { if (ocrProgress) ocrProgress(m); },
-        errorHandler: e => console.error(e)
-      })]);
-      await w.setParameters({ tessedit_pageseg_mode: '11' });
-      return w;
-    })();
-    ocrPromise.catch(() => { ocrPromise = null; });
+// Timing records: how long each stage of reading took, per document. Only stage names and milliseconds —
+// never names or text. See them by tapping the version line at the bottom 3 times (or in the console: sumiTimes()).
+const timeLog = [];
+function tAdd(doc, stage, t0){ const ms = performance.now() - t0; if (!doc.times) doc.times = {}; doc.times[stage] = (doc.times[stage] || 0) + ms; return ms; }
+function tDone(doc){
+  if (!doc.times) return;
+  const row = { 種類: doc.kind === 'pdf' ? (doc.ocr ? 'スキャンPDF' : '文字のPDF') : (doc.cam ? 'カメラ' : '写真'), ページ: doc.pages.length };
+  for (const [k, v] of Object.entries(doc.times)) row[k] = +(v / 1000).toFixed(2);
+  timeLog.push(row); if (timeLog.length > 30) timeLog.shift();
+  console.log('[スミヌリ 時間]', row);
+}
+window.sumiTimes = () => { console.table(timeLog); return timeLog; };
+function showTimes(){
+  const lines = timeLog.slice(-8).map(r => Object.entries(r).map(([k, v]) => typeof v === 'number' && k !== 'ページ' ? `${k} ${v}秒` : `${k} ${v}`).join(' / '));
+  alert(lines.length ? '読み取りにかかった時間（新しい順の最後8件）\n\n' + lines.join('\n') : 'まだ記録がありません');
+}
+let verTaps = 0, verT = null;
+document.addEventListener('click', e => { if (!e.target.closest || !e.target.closest('#ver')) return; verTaps++; clearTimeout(verT); verT = setTimeout(() => { verTaps = 0; }, 900); if (verTaps >= 3){ verTaps = 0; showTimes(); } });
+// Readers (Tesseract workers). Phones/iPads run up to 2 at once (memory), computers up to 4.
+// The Japanese model is kept in the device's own storage after the first time (cachePath: bump when the model changes).
+const OCR_CACHE = 'sumi-ocr-v1';
+const ocrPool = { all: [], free: [], waiting: [], making: 0 };
+function ocrLimit(){
+  const touch = matchMedia('(pointer: coarse)').matches, cores = navigator.hardwareConcurrency || 2;
+  return touch ? 2 : Math.max(1, Math.min(4, Math.floor(cores / 2)));
+}
+async function makeReader(){
+  if (!window.Tesseract) throw new Error('文字読み取りの部品を読み込めませんでした');
+  const base = new URL('./', document.baseURI).href, slot = { prog: null }, t0 = performance.now();
+  const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('文字読み取りの準備がタイムアウトしました')), 120000));
+  const w = await Promise.race([timeout, Tesseract.createWorker('jpn', 1, {
+    workerPath: base + 'boot.js', corePath: base, langPath: base.replace(/\/$/, ''),
+    workerBlobURL: false, gzip: true, cacheMethod: 'write', cachePath: OCR_CACHE,
+    logger: m => { if (slot.prog) slot.prog(m); },
+    errorHandler: e => console.error(e)
+  })]);
+  await w.setParameters({ tessedit_pageseg_mode: '11' });
+  w._slot = slot;
+  const row = { 種類: '部品の準備', 何台目: ocrPool.all.length + 1, 秒: +((performance.now() - t0) / 1000).toFixed(2) };
+  timeLog.push(row); console.log('[スミヌリ 時間]', row);
+  return w;
+}
+// borrow a reader (making another one if the limit allows), and give it back with releaseReader
+async function getReader(){
+  if (ocrPool.free.length) return ocrPool.free.pop();
+  if (ocrPool.all.length + ocrPool.making < ocrLimit()){
+    ocrPool.making++;
+    try { const w = await makeReader(); ocrPool.all.push(w); return w; }
+    finally { ocrPool.making--; }
   }
-  return ocrPromise;
+  return new Promise(res => ocrPool.waiting.push(res));
+}
+function releaseReader(w){ w._slot.prog = null; const next = ocrPool.waiting.shift(); if (next) next(w); else ocrPool.free.push(w); }
+// get one reader ready in the background (first use no longer waits for the set-up)
+let warmP = null;
+function warmReader(){
+  if (warmP || ocrPool.all.length) return;
+  warmP = getReader().then(releaseReader).catch(e => { console.error(e); }).finally(() => { warmP = null; });
 }
 function ocrWords(data){
   if (data.words && data.words.length) return data.words;
@@ -1192,8 +1231,8 @@ function adaptiveBW(d, W, H){
   }
   for (let j = 0, i = 0; j < out.length; j++, i += 4) d[i] = d[i+1] = d[i+2] = out[j];
 }
-function ocrCanvas(src){
-  const big = Math.max(src.width, src.height), k = big < 1800 ? Math.min(2, 2400 / big) : 1;
+function ocrCanvas(src, opt = {}){
+  const big = Math.max(src.width, src.height), k = opt.keepSize ? 1 : big < 1800 ? Math.min(2, 2000 / big) : big > 2000 ? 2000 / big : 1; // reading time grows with pixels; 2000px reads as well as 2400
   const c = document.createElement('canvas'); c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
   const ctx = c.getContext('2d', { willReadFrequently:true });
   ctx.imageSmoothingQuality = 'high'; ctx.drawImage(src, 0, 0, c.width, c.height);
@@ -1250,39 +1289,49 @@ function rotateCanvas(src, deg){
   return c;
 }
 // Try-reads a small copy in each orientation and returns the angle (clockwise) that makes the text upright.
-async function bestRotation(canvas, onStep){
-  const worker = await getOCR();
-  const k = Math.min(1, 1300 / Math.max(canvas.width, canvas.height));
+async function bestRotation(canvas, onStep, hint = 0){
+  const worker = await getReader();
+  try {
+  const k = Math.min(1, 1100 / Math.max(canvas.width, canvas.height));
   const small = document.createElement('canvas'); small.width = Math.round(canvas.width * k); small.height = Math.round(canvas.height * k);
   small.getContext('2d').drawImage(canvas, 0, 0, small.width, small.height);
   const score = async deg => {
-    const prep = ocrCanvas(rotateCanvas(small, deg));
+    const prep = ocrCanvas(rotateCanvas(small, deg), { keepSize: true }); // checking needs no enlargement
     const { data } = await worker.recognize(prep.c, {}, { blocks:true, text:true });
     prep.c.width = prep.c.height = 0;
-    let n = 0;
-    for (const w of ocrWords(data)){ const t = (w.text || '').trim(); if (w.confidence >= 60 && /[\u3040-\u30FF\u4E00-\u9FFF0-9]/.test(t)) n += [...t].length; }
-    return n;
+    let n = 0, conf = 0, cnt = 0;
+    for (const w of ocrWords(data)){ const t = (w.text || '').trim(); conf += w.confidence; cnt++; if (w.confidence >= 60 && /[\u3040-\u30FF\u4E00-\u9FFF0-9]/.test(t)) n += [...t].length; }
+    return { n, avg: conf / Math.max(1, cnt) };
   };
   const results = {};
-  for (const deg of [0, 90, 270, 180]){
+  // try the likely direction first (the previous page's, else upright), and stop as soon as one clearly reads
+  for (const deg of [hint, ...[0, 90, 270, 180].filter(d => d !== hint)]){
     if (onStep) onStep(deg);
-    results[deg] = await score(deg);
-    if (deg === 0 && results[0] >= 40) return 0; // clearly upright already
+    const r = await score(deg);
+    results[deg] = r.n * r.avg; // many characters, read with confidence
+    if (r.n >= 40 && r.avg >= 60) return deg; // clearly the right way up
   }
   small.width = small.height = 0;
   let best = 0; for (const d of [90, 270, 180]) if (results[d] > results[best] * 1.3 + 5) best = d;
   return best;
+  } finally { releaseReader(worker); }
 }
-async function ocrRuns(canvas, onProg){
-  const worker = await getOCR();
-  ocrProgress = m => { if (m.status === 'recognizing text' && onProg) onProg(m.progress); };
-  const prep = ocrCanvas(canvas);
-  const { data } = await worker.recognize(prep.c, {}, { blocks:true, text:true });
-  const k = prep.k; prep.c.width = prep.c.height = 0;
-  ocrProgress = null;
+async function ocrRuns(canvas, onProg, doc){
+  let t0 = performance.now();
+  const worker = await getReader();
+  if (doc) tAdd(doc, '準備待ち', t0);
+  t0 = performance.now();
+  let data, k;
+  try {
+    worker._slot.prog = m => { if (m.status === 'recognizing text' && onProg) onProg(m.progress); };
+    const prep = ocrCanvas(canvas);
+    ({ data } = await worker.recognize(prep.c, {}, { blocks:true, text:true }));
+    k = prep.k; prep.c.width = prep.c.height = 0;
+  } finally { releaseReader(worker); }
   const sc = bb => ({ x0:bb.x0 / k, y0:bb.y0 / k, x1:bb.x1 / k, y1:bb.y1 / k });
-  const runs = [];
+  const runs = []; let good = 0, conf = 0, cnt = 0;
   for (const w of ocrWords(data)){
+    { const t = (w.text || '').trim(); conf += w.confidence; cnt++; if (w.confidence >= 60 && /[\u3040-\u30FF\u4E00-\u9FFF0-9]/.test(t)) good += [...t].length; }
     const txt = (w.text || '').trim(); if (!txt || /^[|｜_—=\-~〜]+$/.test(txt)) continue;
     if (w.confidence < 20 && !/[\d一-鿿ぁ-ゖァ-ヺ]/.test(txt)) continue; // keep kana too: small furigana is often read with low confidence
     let chars; const wb = sc(w.bbox);
@@ -1291,7 +1340,24 @@ async function ocrRuns(canvas, onProg){
     else { const cs = [...txt]; const cw = (wb.x1 - wb.x0) / cs.length; chars = cs.map((c, i) => ({ c, x0:wb.x0 + i*cw, x1:wb.x0 + (i+1)*cw, y0:wb.y0, y1:wb.y1 })); }
     runs.push({ chars, ...wb });
   }
+  if (doc) tAdd(doc, '読み取り', t0);
+  runs.score = good; runs.avg = conf / Math.max(1, cnt);
   return runs;
+}
+// Reads a page assuming it faces the usual way (or the way the previous page did). Only when that reads badly
+// (a sideways or upside-down photo) does it check the other directions and read again — most pages need one reading.
+async function readUpright(canvas, doc, hint, onProg){
+  let cv = hint ? rotateCanvas(canvas, hint) : canvas;
+  let runs = await ocrRuns(cv, onProg, doc);
+  if ((runs.score >= 40 && runs.avg >= 60) || doc.removed) return { cv, runs, deg: hint };
+  const t0 = performance.now();
+  const deg = await bestRotation(canvas, null, hint);
+  tAdd(doc, '向き確認', t0);
+  if (deg === hint) return { cv, runs, deg };
+  if (cv !== canvas){ cv.width = cv.height = 0; }
+  cv = deg ? rotateCanvas(canvas, deg) : canvas;
+  runs = await ocrRuns(cv, onProg, doc);
+  return { cv, runs, deg };
 }
 
 // Finds the straight lines printed on the page (underlines, table rules) so 暫定 white-outs can stop short of them.
@@ -1352,11 +1418,14 @@ async function finishPage(page, canvas, runs){
 async function processPdf(doc, file){
   const data = new Uint8Array(await file.arrayBuffer());
   const pdf = await pdfjsLib.getDocument({ data, CMapReaderFactory: JaCMapReader, isEvalSupported: false, useSystemFonts: true }).promise;
-  doc.total = pdf.numPages;
-  for (let i = 1; i <= pdf.numPages; i++){
+  const n = doc.total = pdf.numPages;
+  for (let i = 1; i <= n; i++) doc.pages.push({ n:i, boxes:[] });
+  let hint = 0, doneN = 0;
+  setStatus(doc, `1 / ${n} ページ目を読み込み中`, 0);
+  const one = async page => {
     if (doc.removed) return; // 書類を外す was pressed: stop reading the rest
-    const page = { n:i, boxes:[] }; doc.pages.push(page);
-    setStatus(doc, `${i} / ${pdf.numPages} ページ目を読み込み中`, (i - 1) / pdf.numPages);
+    const i = page.n;
+    let t0 = performance.now();
     const p = await pdf.getPage(i);
     const vp1 = p.getViewport({ scale:1 });
     const scale = Math.min(2.6, 1500 / vp1.width);
@@ -1367,24 +1436,33 @@ async function processPdf(doc, file){
     page.ptW = vp1.width; page.ptH = vp1.height;
     const tc = await p.getTextContent();
     let runs = pdfRuns(tc, vp);
+    tAdd(doc, '描画', t0);
     const nChars = runs.reduce((s, r) => s + r.chars.length, 0);
-    if (nChars < 15){
+    if (nChars < 15 && !doc.removed){
       doc.ocr = true;
-      setStatus(doc, `${i} / ${pdf.numPages} ページ目の文字を読み取り中（スキャンPDF）`, (i - 1) / pdf.numPages);
       try {
-        const deg = await bestRotation(canvas);
-        if (deg){ const r = rotateCanvas(canvas, deg); canvas.width = canvas.height = 0; canvas = r; if (deg !== 180) [page.ptW, page.ptH] = [page.ptH, page.ptW]; }
-        runs = await ocrRuns(canvas, pr => setStatus(doc, `${i} / ${pdf.numPages} ページ目の文字を読み取り中（スキャンPDF）`, (i - 1 + pr) / pdf.numPages));
+        const r = await readUpright(canvas, doc, hint, null); // pages of one scan usually face the same way
+        hint = r.deg; runs = r.runs;
+        if (r.cv !== canvas){ canvas.width = canvas.height = 0; canvas = r.cv; if (r.deg !== 180) [page.ptW, page.ptH] = [page.ptH, page.ptW]; }
       }
       catch (e) { doc.warn = '文字の読み取りができませんでした。「囲んで追加」を押して、消したい所をタップしてください。'; console.error(e); }
     }
+    t0 = performance.now();
     await finishPage(page, canvas, runs);
+    tAdd(doc, 'ページ仕上げ', t0);
     p.cleanup();
-  }
+    doneN++;
+    setStatus(doc, `${doneN} / ${n} ページを読み取りました`, doneN / n);
+    if (n > 1 && doneN < n && !doc.removed){ detectAll(); renderDoc(doc); } // show finished pages while the rest are read
+  };
+  // the first page alone (learns which way the scan faces), then the rest several at a time
+  await one(doc.pages[0]);
+  await runLimited(doc.pages.slice(1), doc.ocr ? ocrLimit() : 2, one);
   pdf.destroy();
 }
 
 async function processImage(doc, file){
+  let t0 = performance.now();
   const url = URL.createObjectURL(file);
   let img;
   try { img = await loadImg(url); } catch (e) { URL.revokeObjectURL(url); throw new Error('この画像形式は読み込めません。JPEGかPNGで保存し直してください'); }
@@ -1393,17 +1471,24 @@ async function processImage(doc, file){
   const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   URL.revokeObjectURL(url);
   const page = { n:1, boxes:[] }; doc.pages.push(page); doc.total = 1; doc.ocr = true;
+  tAdd(doc, '画像の読み込み', t0);
   let runs = [], cv = canvas;
-  setStatus(doc, doc.cam ? '文字を読み取り中（初回は準備に少し時間がかかります）' : '写真の向きを確認中（初回は準備に少し時間がかかります）', 0);
+  setStatus(doc, '文字を読み取り中', 0);
   try {
     // the orientation check reads the photo up to 4 times; photos from the in-app camera are upright already
-    const deg = doc.cam ? 0 : await bestRotation(canvas, d => setStatus(doc, '写真の向きを確認中', [0, 90, 270, 180].indexOf(d) / 8));
-    if (deg){ cv = rotateCanvas(canvas, deg); canvas.width = canvas.height = 0; doc.rotated = deg; }
-    runs = await ocrRuns(cv, pr => setStatus(doc, '文字を読み取り中', (doc.cam ? 0 : 0.5) + pr * (doc.cam ? 1 : 0.5)));
+    const onProg = pr => setStatus(doc, '文字を読み取り中', pr);
+    if (doc.cam) runs = await ocrRuns(cv, onProg, doc); // the in-app camera always shoots upright
+    else {
+      const r = await readUpright(canvas, doc, 0, onProg);
+      runs = r.runs;
+      if (r.cv !== canvas){ canvas.width = canvas.height = 0; cv = r.cv; doc.rotated = r.deg; }
+    }
   }
   catch (e) { doc.warn = '文字の読み取りができませんでした。「囲んで追加」を押して、消したい所をタップしてください。'; console.error(e); }
   page.ptW = cv.width * 0.5; page.ptH = cv.height * 0.5;
+  t0 = performance.now();
   await finishPage(page, cv, runs);
+  tAdd(doc, 'ページ仕上げ', t0);
 }
 
 /* ---------- rendering ---------- */
@@ -1432,7 +1517,7 @@ function renderDoc(doc){
     </div>
     ${doc.error ? '<div class="err"></div>' : ''}
     ${doc.warn ? '<div class="note" style="margin:10px 14px 0"></div>' : ''}
-    ${doc.done ? '' : '<div class="busy"><span class="bmsg">準備中</span><span class="bar"><i></i></span></div>'}
+    ${doc.done ? '' : `<div class="busy"><span class="bmsg">${esc((doc.st && doc.st[0]) || '準備中')}</span><span class="bar"><i style="width:${Math.round(((doc.st && doc.st[1]) || 0) * 100)}%"></i></span></div>`}
     <div class="pages"></div>`;
   el.querySelector('.doc-name').textContent = doc.name;
   const nChars = doc.pages.reduce((s, p) => s + (p.nChars || 0), 0);
@@ -1440,8 +1525,9 @@ function renderDoc(doc){
   if (doc.error) el.querySelector('.err').textContent = doc.error;
   if (doc.warn) el.querySelector('.note').textContent = doc.warn;
   const pagesEl = el.querySelector('.pages');
-  if (!doc.done || doc.error){ pagesEl.hidden = true; return; }
+  if (doc.error || !doc.pages.some(pg => pg.url)){ pagesEl.hidden = true; return; }
   doc.pages.forEach(page => {
+    if (!page.url) return; // still being read
     const pe = document.createElement('div'); pe.className = 'page'; pe.dataset.page = `${doc.id}:${page.n}`;
     pe.style.aspectRatio = `${page.w} / ${page.h}`;
     pe.innerHTML = `<img alt="${esc(doc.name)} ${page.n}ページ目" src="${page.url}" width="${page.w}" height="${page.h}"><svg viewBox="0 0 ${page.w} ${page.h}" preserveAspectRatio="none" role="group" aria-label="黒塗り箇所"></svg>${doc.pages.length > 1 ? `<span class="pno">${page.n} / ${doc.pages.length}</span>` : ''}`;
@@ -1453,6 +1539,7 @@ function renderDoc(doc){
 }
 
 function setStatus(doc, msg, frac){
+  doc.st = [msg, frac];
   const el = docEl(doc); if (!el) return;
   const m = el.querySelector('.bmsg'), b = el.querySelector('.bar i');
   if (m) m.textContent = msg; if (b) b.style.width = Math.round(Math.max(0, Math.min(1, frac)) * 100) + '%';
@@ -1891,30 +1978,39 @@ $('#undo').addEventListener('click', () => {
 let wordsT; $('#words').addEventListener('input', () => { clearTimeout(wordsT); wordsT = setTimeout(detectAll, 400); });
 
 /* ---------- files ---------- */
+// runs fn over list with at most n at a time, keeping list order for the start of each one
+async function runLimited(list, n, fn){
+  let next = 0;
+  await Promise.all(Array.from({ length: Math.min(n, list.length) }, async () => { while (next < list.length){ const it = list[next++]; await fn(it); } }));
+}
 async function addFiles(files, opt = {}){
-  let first = true;
+  const jobs = [];
   for (const file of files){
     const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
     const isImg = file.type.startsWith('image/') || /\.(jpe?g|png|heic|heif|webp|gif|bmp)$/i.test(file.name);
     if (!isPdf && !isImg){ toast(`${file.name} はPDFか画像ではないため追加できません`); continue; }
     const doc = { id: state.seq++, name:file.name, kind: isPdf ? 'pdf' : 'image', png: !isPdf && (file.type === 'image/png' || /\.png$/i.test(file.name)), pages:[], done:false, cam: !!opt.cam };
     state.docs.push(doc); renderDoc(doc);
-    updateCounts(); // hide the empty-state box and slim the add buttons now, not when reading ends (that shoved the page up)
-    // bring only the first new document into view, once the layout has settled (several photos used to
-    // pull the screen down one after another), and leave the screen alone when it is already visible
-    if (first){
-      first = false;
-      requestAnimationFrame(() => { const el = docEl(doc); if (!el) return; const r = el.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) el.scrollIntoView({ behavior:'smooth', block:'start' }); });
-    }
+    jobs.push({ doc, file, isPdf });
+  }
+  if (!jobs.length) return;
+  updateCounts(); // hide the empty-state box and slim the add buttons now, not when reading ends (that shoved the page up)
+  // bring only the first new document into view, once the layout has settled, and leave the screen alone when it is visible
+  requestAnimationFrame(() => { const el = docEl(jobs[0].doc); if (!el) return; const r = el.getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * 0.6) el.scrollIntoView({ behavior:'smooth', block:'start' }); });
+  // several photos taken in a row are read two at a time (each one waits for a free reader)
+  await runLimited(jobs, Math.min(2, ocrLimit()), async ({ doc, file, isPdf }) => {
+    const tAll = performance.now();
     try { if (isPdf) await processPdf(doc, file); else await processImage(doc, file); }
-    catch (e){ if (!doc.removed){ console.error(e); doc.error = (e && e.message && /[ぁ-ん]/.test(e.message)) ? e.message : 'このファイルは読み込めませんでした。パスワード付きPDFや壊れたファイルでないか確認してください。';  } }
-    if (doc.removed){ doc.pages.forEach(p => p.url && URL.revokeObjectURL(p.url)); continue; } // removed while loading: don't bring it back
+    catch (e){ if (!doc.removed){ console.error(e); doc.error = (e && e.message && /[ぁ-ん]/.test(e.message)) ? e.message : 'このファイルは読み込めませんでした。パスワード付きPDFや壊れたファイルでないか確認してください。'; } }
+    if (doc.removed){ doc.pages.forEach(p => p.url && URL.revokeObjectURL(p.url)); return; } // removed while loading: don't bring it back
     doc.done = true;
     if (!doc.error && doc.ocr && !doc.warn && doc.pages.reduce((s, p) => s + (p.nChars || 0), 0) < 5)
       doc.warn = '文字をほとんど読み取れませんでした。手書き・暗い写真・ぼやけた写真は苦手です。「囲んで追加」を押して、消したい所をタップしてください。';
-    detectAll(); renderDoc(doc);
+    const tD = performance.now(); detectAll(); tAdd(doc, '場所探し', tD);
+    renderDoc(doc);
+    tAdd(doc, '合計', tAll); tDone(doc);
     if (!doc.error && doc.ocr) toast(`読み取った文字には点線の枠が付きます。タップすると${ink()}にできます`);
-  }
+  });
   updateCounts();
 }
 // Turns every page of a photo/scan 90° (clockwise = 90, counter-clockwise = 270) and reads it again.
@@ -2372,8 +2468,8 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.3.5';
-const APP_DATE = '2026年12月8日';
+const APP_VERSION = '2.4.0';
+const APP_DATE = '2026年12月9日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
 // a fresh address every time, so neither the browser nor the CDN can hand back an old copy
@@ -2436,6 +2532,9 @@ if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.clo
   addEventListener('scroll', hide, { passive:true, capture:true });
 }
 renderCats(); setMode('review'); updateCounts();
+// get one reader ready while the app sits open (and the moment an add button is touched), so the first photo doesn't wait
+if (!(navigator.connection && navigator.connection.saveData)) setTimeout(() => (window.requestIdleCallback || (f => f()))(warmReader), 2500);
+document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('#camBig,#drop,#zadd,#empty,label[for="file"],label[for="filePhoto"],label[for="filePdf"]')) warmReader(); }, true);
 try { if (localStorage.getItem('sumi-app') === 'zantei') setApp('zantei'); } catch (e) {}
 })();
 </script>
