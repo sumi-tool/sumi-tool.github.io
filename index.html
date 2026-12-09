@@ -128,6 +128,7 @@ textarea:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(
 .pages{display:flex;flex-direction:column;gap:18px;padding:6px 18px 22px}
 /* the documents re-render while photos are read: don't let the browser 'keep its place' by scrolling */
 html,body{overflow-anchor:none}
+.copy-block{display:flex;flex-direction:column;gap:6px}
 /* 大きく表示: the page at twice the width, slid left/right with a finger */
 .doc.big .pages{overflow-x:auto;-webkit-overflow-scrolling:touch;align-items:flex-start}
 .doc.big .page{width:200%;max-width:none;flex:none;margin:0}
@@ -273,6 +274,7 @@ body.zantei .bx.off{stroke:#8a90a6;stroke-width:2;stroke-dasharray:2 4;fill:rgba
 .stamp .st-ring{fill:none;stroke:#0ea5e9;stroke-width:1.5;stroke-dasharray:5 4;vector-effect:non-scaling-stroke}
 .final .stamp .st-ring{display:none}
 body.zantei .only-z[style*="display:none"]{display:inline!important}
+body.zantei .step.only-z[style*="display:none"]{display:inline-grid!important}
 body.zantei .only-r[style*="display:inline"]{display:none!important}
 /* computers: a small label over the box under the mouse */
 .bx-tip{position:fixed;z-index:30;pointer-events:none;padding:5px 10px;border-radius:8px;background:#1c1c1c;color:#fff;font-size:.8rem;font-weight:700;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.2);transform:translateY(-100%)}
@@ -415,8 +417,22 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
         <span class="small">第1表（居宅サービス計画書（1））の日付を白く消し、「総合的な援助の方針」の枠の右下にスタンプを押します。スタンプは指で動かせます。氏名などは消しません。</span>
       </section>
 
+
+      <section class="card glass stack">
+        <h2 style="margin:0"><span class="step only-r" style="display:inline-grid">2</span><span class="step only-z" style="display:none">3</span><span class="only-r" style="display:inline">保存</span><span class="only-z" style="display:none">印刷</span></h2>
+        <button class="btn primary block only-z" id="printAll"><svg class="i"><use href="#i-print"/></svg>印刷する</button>
+        <span class="small only-z">白く消した状態・スタンプを押した状態で印刷します。</span>
+        <button class="btn primary block only-r" id="saveImg" hidden><svg class="i"><use href="#i-photo"/></svg>画像を保存（写真アプリへ）</button>
+        <div class="copy-block only-r" id="copyBlock">
+          <button class="btn block" id="copyText"><svg class="i"><use href="#i-text"/></svg>文字だけ確認してコピー</button>
+          <span class="small" id="copyHint">AIに貼り付ける用。名前や住所は［氏名］［住所］に置き換わります。</span>
+        </div>
+        <button class="btn primary block only-r" id="saveAll"><svg class="i"><use href="#i-save"/></svg><span id="saveAllLbl">黒塗りPDFを保存（全書類）</span></button>
+        <div class="note"><svg class="i"><use href="#i-alert"/></svg><span>手書き・かすれ・縦書きは見落とすことがあります。保存の前に「完成を見る」で全ページを確認してください。</span></div>
+      </section>
+
       <section class="card glass only-r">
-        <h2><span class="step">2</span>消す項目</h2>
+        <h2>消す項目<span class="small" style="font-weight:500;margin-left:6px">（ふだんはこのままで大丈夫）</span></h2>
         <div class="chips" id="cats"></div>
       </section>
 
@@ -424,18 +440,6 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
         <h2 style="margin:0">必ず消す言葉</h2>
         <textarea id="words" placeholder="例）山辺 花子、山辺 健一、さくら町" aria-label="必ず消す言葉"></textarea>
         <span class="small">利用者さん・ご家族の名前を入れると確実に消えます。改行か「、」で区切ります。この欄は保存されません。</span>
-      </section>
-
-      <section class="card glass stack">
-        <h2 style="margin:0"><span class="step">3</span><span class="only-r" style="display:inline">保存</span><span class="only-z" style="display:none">印刷</span></h2>
-        <button class="btn primary block only-z" id="printAll"><svg class="i"><use href="#i-print"/></svg>印刷する</button>
-        <span class="small only-z">白く消した状態・スタンプを押した状態で印刷します。</span>
-        <button class="btn primary block only-r" id="saveImg" hidden><svg class="i"><use href="#i-photo"/></svg>画像を保存（写真アプリへ）</button>
-        <button class="btn primary block only-r" id="saveAll"><svg class="i"><use href="#i-save"/></svg><span id="saveAllLbl">黒塗りPDFを保存（全書類）</span></button>
-        <hr class="sep only-r">
-        <button class="btn block only-r" id="copyText"><svg class="i"><use href="#i-text"/></svg>文字だけ確認してコピー</button>
-        <span class="small only-r" id="copyHint">AIに貼り付ける用。名前や住所は［氏名］［住所］に置き換わります。</span>
-        <div class="note"><svg class="i"><use href="#i-alert"/></svg><span>手書き・かすれ・縦書きは見落とすことがあります。保存の前に「完成を見る」で全ページを確認してください。</span></div>
       </section>
     </aside>
 
@@ -1215,6 +1219,88 @@ function ocrWords(data){
   return out;
 }
 // Prepares a photo or screenshot for OCR: grayscale, stretch contrast, flip light-on-dark screens, enlarge small images.
+// ---- getting photos ready to read (shared with アセスメントプラス: see shared/prep.js) ----
+// Settings for measuring with the benchmark (bench/): window.SUMI_PREP can override them; normal use never sets it.
+// (still being measured: the published default keeps the reading exactly as it was — black/white, no straightening)
+const PREP = Object.assign({ mode: 'bw', deskew: false, sharp: 0 }, window.SUMI_PREP || {});
+// Removes shadows and uneven light: divides every pixel by the paper brightness around it (estimated by taking the
+// brightest value in coarse blocks, which skips over the dark text, then smoothing). d holds grey values in its red channel.
+function flattenShade(d, W, H){
+  const B = Math.max(12, Math.round(Math.min(W, H) / 60)), bw = Math.ceil(W / B), bh = Math.ceil(H / B);
+  let bg = new Float32Array(bw * bh);
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++){
+    let m = 0; const y1 = Math.min(H, (by + 1) * B), x1 = Math.min(W, (bx + 1) * B);
+    for (let y = by * B; y < y1; y += 2) for (let x = bx * B; x < x1; x += 2){ const v = d[(y * W + x) * 4]; if (v > m) m = v; }
+    bg[by * bw + bx] = m;
+  }
+  // a block that is all ink (a big dark area) gets its neighbours' brightness; then smooth twice
+  for (let pass = 0; pass < 3; pass++){
+    const o = new Float32Array(bw * bh);
+    for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++){
+      let s = 0, c = 0, mx = 0;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++){ const yy = y + dy, xx = x + dx; if (yy < 0 || xx < 0 || yy >= bh || xx >= bw) continue; const v = bg[yy * bw + xx]; s += v; c++; if (v > mx) mx = v; }
+      o[y * bw + x] = pass === 0 ? Math.max(bg[y * bw + x], mx * 0.85) : s / c;
+    }
+    bg = o;
+  }
+  for (let y = 0; y < H; y++){
+    const fy = Math.min(bh - 1.001, Math.max(0, y / B - 0.5)), y0 = fy | 0, ty = fy - y0;
+    for (let x = 0; x < W; x++){
+      const fx = Math.min(bw - 1.001, Math.max(0, x / B - 0.5)), x0 = fx | 0, tx = fx - x0;
+      const b = (bg[y0 * bw + x0] * (1 - tx) + bg[y0 * bw + x0 + 1] * tx) * (1 - ty) + (bg[(y0 + 1) * bw + x0] * (1 - tx) + bg[(y0 + 1) * bw + x0 + 1] * tx) * ty;
+      const i = (y * W + x) * 4, v = Math.min(255, d[i] * 255 / Math.max(40, b));
+      d[i] = d[i + 1] = d[i + 2] = v;
+    }
+  }
+  // stretch: the darkest 1% becomes black, the paper white
+  const hist = new Uint32Array(256); for (let i = 0; i < d.length; i += 4) hist[d[i] | 0]++;
+  let lo = 0, acc = 0; const n = d.length / 4; for (; lo < 200; lo++){ acc += hist[lo]; if (acc > n * 0.01) break; }
+  const hi = 245, span = Math.max(30, hi - lo);
+  for (let i = 0; i < d.length; i += 4){ let v = (d[i] - lo) * 255 / span; v = v < 0 ? 0 : v > 255 ? 255 : v; d[i] = d[i + 1] = d[i + 2] = v; }
+}
+// Makes soft (slightly out-of-focus) letters crisper: adds back the difference from a small blur.
+function sharpen(d, W, H, amount){
+  const g = new Float32Array(W * H); for (let j = 0, i = 0; j < g.length; j++, i += 4) g[j] = d[i];
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++){
+    const j = y * W + x, blur = (g[j] * 4 + g[j - 1] + g[j + 1] + g[j - W] + g[j + W]) / 8;
+    let v = g[j] + amount * (g[j] - blur); v = v < 0 ? 0 : v > 255 ? 255 : v; const i = j * 4; d[i] = d[i + 1] = d[i + 2] = v;
+  }
+}
+// How many degrees the text lines lean (−6…6): the angle at which dark pixels line up into the sharpest rows.
+function skewAngle(canvas){
+  const k = Math.min(1, 900 / Math.max(canvas.width, canvas.height)), W = Math.round(canvas.width * k), H = Math.round(canvas.height * k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d', { willReadFrequently:true });
+  ctx.drawImage(canvas, 0, 0, W, H); const d = ctx.getImageData(0, 0, W, H).data; c.width = c.height = 0;
+  const gray = new Uint8Array(W * H); let sum = 0; for (let j = 0, i = 0; j < gray.length; j++, i += 4){ gray[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000; sum += gray[j]; }
+  // ink = clearly darker than its surroundings (a coarse local mean), so shadows don't count
+  const R = 12, ii = new Float64Array((W + 1) * (H + 1));
+  for (let y = 1; y <= H; y++){ let row = 0; for (let x = 1; x <= W; x++){ row += gray[(y - 1) * W + x - 1]; ii[y * (W + 1) + x] = ii[(y - 1) * (W + 1) + x] + row; } }
+  const pts = [];
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1){
+    const x0 = Math.max(0, x - R), x1 = Math.min(W, x + R + 1), y0 = Math.max(0, y - R), y1 = Math.min(H, y + R + 1);
+    const mean = (ii[y1 * (W + 1) + x1] - ii[y0 * (W + 1) + x1] - ii[y1 * (W + 1) + x0] + ii[y0 * (W + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+    if (gray[y * W + x] < mean * 0.8) pts.push(x, y);
+  }
+  if (pts.length < 400) return 0;
+  const score = deg => {
+    const a = deg * Math.PI / 180, sn = Math.sin(a), cs = Math.cos(a), off = W, bins = new Float64Array(H + 2 * W);
+    for (let i = 0; i < pts.length; i += 2){ const yy = Math.round(-pts[i] * sn + pts[i + 1] * cs) + off; if (yy >= 0 && yy < bins.length) bins[yy]++; }
+    let s2 = 0; for (const v of bins) s2 += v * v; return s2;
+  };
+  let best = 0, bestS = score(0);
+  for (let deg = -6; deg <= 6.001; deg += 0.5){ const sc = score(deg); if (sc > bestS){ bestS = sc; best = deg; } }
+  for (let deg = best - 0.4; deg <= best + 0.401; deg += 0.1){ const sc = score(deg); if (sc > bestS){ bestS = sc; best = deg; } }
+  return Math.abs(best) < 0.3 ? 0 : best;
+}
+// Turns the picture so its text lines are level (the saved picture is straightened too, so boxes stay in place).
+function straighten(canvas){
+  if (!PREP.deskew) return canvas;
+  const deg = skewAngle(canvas); if (!deg) return canvas;
+  const a = -deg * Math.PI / 180, c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.translate(c.width / 2, c.height / 2); ctx.rotate(a); ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+  return c;
+}
 // Bradley–Roth thresholding: a pixel is ink when it is clearly darker than the average around it.
 function adaptiveBW(d, W, H){
   const r = Math.max(8, Math.round(Math.min(W, H) / 24)), T = 0.12;
@@ -1251,7 +1337,10 @@ function ocrCanvas(src, opt = {}){
   let bright = 0; for (let v = 245; v < 256; v++) bright += hist[v];
   const photo = !invert && bright < n * 0.35;
   for (let i = 0; i < d.length; i += 4){ let v = (d[i] - lo) * 255 / span; v = v < 0 ? 0 : v > 255 ? 255 : v; if (invert) v = 255 - v; d[i] = d[i+1] = d[i+2] = v; }
-  if (photo) adaptiveBW(d, c.width, c.height);
+  if (photo){
+    if (PREP.mode === 'bw') adaptiveBW(d, c.width, c.height);
+    else { flattenShade(d, c.width, c.height); if (PREP.sharp) sharpen(d, c.width, c.height, PREP.sharp); if (PREP.mode === 'flatbw') adaptiveBW(d, c.width, c.height); }
+  }
   // erase table ruling lines: long straight runs of dark pixels confuse the OCR far more than anything else
   const W = c.width, Hh = c.height, dark = i => d[i] < 140;
   const hMin = Math.max(120, W * 0.06), vMin = Math.max(90, Hh * 0.035);
@@ -1441,6 +1530,7 @@ async function processPdf(doc, file){
     const nChars = runs.reduce((s, r) => s + r.chars.length, 0);
     if (nChars < 15 && !doc.removed){
       doc.ocr = true;
+      { const st = straighten(canvas); if (st !== canvas){ canvas.width = canvas.height = 0; canvas = st; } }
       try {
         const r = await readUpright(canvas, doc, hint, null); // pages of one scan usually face the same way
         hint = r.deg; runs = r.runs;
@@ -1468,11 +1558,12 @@ async function processImage(doc, file){
   let img;
   try { img = await loadImg(url); } catch (e) { URL.revokeObjectURL(url); throw new Error('この画像形式は読み込めません。JPEGかPNGで保存し直してください'); }
   const maxSide = 2400; const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
-  const canvas = document.createElement('canvas'); canvas.width = Math.round(img.naturalWidth * k); canvas.height = Math.round(img.naturalHeight * k);
+  let canvas = document.createElement('canvas'); canvas.width = Math.round(img.naturalWidth * k); canvas.height = Math.round(img.naturalHeight * k);
   const ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
   URL.revokeObjectURL(url);
   const page = { n:1, boxes:[] }; doc.pages.push(page); doc.total = 1; doc.ocr = true;
   tAdd(doc, '画像の読み込み', t0);
+  t0 = performance.now(); { const st = straighten(canvas); if (st !== canvas){ canvas.width = canvas.height = 0; canvas = st; } } tAdd(doc, '傾き補正', t0);
   let runs = [], cv = canvas;
   setStatus(doc, '文字を読み取り中', 0);
   try {
@@ -1588,6 +1679,8 @@ function updateCounts(){
   const onlyImages = ready.length > 0 && ready.every(d => d.kind === 'image');
   $('#saveImg').hidden = !onlyImages;
   $('#saveAll').classList.toggle('primary', !onlyImages);
+  // the copy button comes second: right after the first save button (画像を保存 for photos, the PDF button otherwise)
+  { const blk = $('#copyBlock'), ref = onlyImages ? $('#saveImg') : $('#saveAll'); if (ref.nextElementSibling !== blk) ref.after(blk); }
   $('#saveAllLbl').textContent = onlyImages ? 'PDFにまとめて保存' : (zan() ? 'PDFを保存（全書類）' : '黒塗りPDFを保存（全書類）');
   document.querySelectorAll('#zopts [data-z]').forEach(b => { const n = b.querySelector('.n'); if (n) n.textContent = Z[b.dataset.z] ? (counts[b.dataset.z] || 0) : '–'; });
   $('#copyHint').textContent = onlyImages ? 'AIに貼り付ける用。名前や住所は［氏名］［住所］に置き換わります。スクショや写真は、黒塗りした画像をそのままAIに渡す方が正確です。' : 'AIに貼り付ける用。名前や住所は［氏名］［住所］に置き換わります。';
@@ -2492,7 +2585,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.5.0';
+const APP_VERSION = '2.5.1';
 const APP_DATE = '2026年12月9日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }

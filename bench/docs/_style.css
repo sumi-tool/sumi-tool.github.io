@@ -1,0 +1,8 @@
+@page{size:A4;margin:0}
+body{margin:0;background:#fff;color:#111;font-family:'Noto Sans JP','Noto Serif JP',sans-serif;width:1240px;padding:70px 80px;box-sizing:border-box;font-size:22px;line-height:1.55}
+h1{font-size:34px;text-align:center;margin:0 0 18px;letter-spacing:.1em}
+.meta{display:flex;justify-content:space-between;margin-bottom:12px}
+table{border-collapse:collapse;width:100%}
+td{border:1.5px solid #222;padding:8px 12px;vertical-align:top}
+td.l{width:26%;background:#f2f2f2}
+.line{margin:4px 0}
