@@ -525,6 +525,7 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="shared/fix-text.js"></script>
 <script>
 (() => {
 'use strict';
@@ -612,7 +613,7 @@ function buildRows(runs){
       for (const ch of run.chars){
         if (/\s/.test(ch.c)){ spaces += 1; continue; }
         if (spaces){ push({ n: spaces >= 2 ? SEP : ' ' }); spaces = 0; }
-        push({ c:ch.c, n:norm(ch.c), x0:ch.x0, y0:ch.y0, x1:ch.x1, y1:ch.y1 });
+        push({ c:ch.c, n:norm(ch.c), x0:ch.x0, y0:ch.y0, x1:ch.x1, y1:ch.y1, conf: ch.conf });
       }
       prevX1 = Math.max(prevX1 ?? -Infinity, run.x1);
     }
@@ -620,6 +621,11 @@ function buildRows(runs){
     // OCR often reads the katakana long mark ー as 一 or －; fix it next to katakana so names like コーポ match
     const kata = c => c && /[\u30A1-\u30FA]/.test(c.n);
     chars.forEach((ch, i) => { if (/^[一－\-—―]$/.test(ch.n) && (kata(chars[i-1]) && (kata(chars[i+1]) || !chars[i+1] || chars[i+1].n === ' ' || chars[i+1].n === SEP))) ch.n = 'ー'; });
+    // photos and scans: put back common misreadings (デイサ一ビス, 協カ, 認知証); one letter for one letter, so boxes stay put
+    if (window.SumiFix && chars.some(c => c.conf !== undefined)){
+      const fixed = SumiFix.fixChars(chars.map(c => c.n));
+      chars.forEach((c, i) => { if (c.n !== SEP && c.n !== ' ' && fixed[i] && fixed[i] !== c.n){ c.n = fixed[i]; c.c = fixed[i]; } });
+    }
     return { chars, h, str: chars.map(c => c.n).join('') };
   }).filter(r => r.chars.length);
 }
@@ -1258,6 +1264,16 @@ function flattenShade(d, W, H){
   const hi = 245, span = Math.max(30, hi - lo);
   for (let i = 0; i < d.length; i += 4){ let v = (d[i] - lo) * 255 / span; v = v < 0 ? 0 : v > 255 ? 255 : v; d[i] = d[i + 1] = d[i + 2] = v; }
 }
+// Smooths the fine speckle of a phone photo (it turns into fake letters once the shadow is removed).
+function smooth(d, W, H){
+  const g = new Float32Array(W * H); for (let j = 0, i = 0; j < g.length; j++, i += 4) g[j] = d[i];
+  for (let y = 1; y < H - 1; y++) for (let x = 1; x < W - 1; x++){
+    const j = y * W + x, v = (g[j] * 4 + (g[j - 1] + g[j + 1] + g[j - W] + g[j + W]) * 2 + g[j - W - 1] + g[j - W + 1] + g[j + W - 1] + g[j + W + 1]) / 16;
+    const i = j * 4; d[i] = d[i + 1] = d[i + 2] = v;
+  }
+}
+// Paper that is nearly white becomes fully white, so faint specks in empty areas disappear.
+function whiten(d, from){ for (let i = 0; i < d.length; i += 4){ const v = d[i] >= from ? 255 : d[i] * 255 / from; d[i] = d[i + 1] = d[i + 2] = v; } }
 // Makes soft (slightly out-of-focus) letters crisper: adds back the difference from a small blur.
 function sharpen(d, W, H, amount){
   const g = new Float32Array(W * H); for (let j = 0, i = 0; j < g.length; j++, i += 4) g[j] = d[i];
@@ -1318,8 +1334,18 @@ function adaptiveBW(d, W, H){
   }
   for (let j = 0, i = 0; j < out.length; j++, i += 4) d[i] = d[i+1] = d[i+2] = out[j];
 }
+// A photo of paper: never truly white anywhere (checked on a small copy, the same rule as below)
+function looksLikePhoto(src){
+  const k = Math.min(1, 240 / Math.max(src.width, src.height)), W = Math.max(1, Math.round(src.width * k)), H = Math.max(1, Math.round(src.height * k));
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d', { willReadFrequently:true });
+  ctx.drawImage(src, 0, 0, W, H); const d = ctx.getImageData(0, 0, W, H).data; c.width = c.height = 0;
+  let bright = 0, sum = 0; const n = d.length / 4;
+  for (let i = 0; i < d.length; i += 4){ const y = (d[i] * 299 + d[i+1] * 587 + d[i+2] * 114) / 1000; sum += y; if (y >= 245) bright++; }
+  return sum / n >= 110 && bright < n * 0.35;
+}
 function ocrCanvas(src, opt = {}){
-  const big = Math.max(src.width, src.height), k = opt.keepSize ? 1 : big < 1800 ? Math.min(2, 2000 / big) : big > 2000 ? 2000 / big : 1; // reading time grows with pixels; 2000px reads as well as 2400
+  // scans and screenshots read far better a little larger (bench: errors 3.6% → 0.7% at 3000px); photos don't, so they stay at 2000px
+  const T = PREP.target || (looksLikePhoto(src) ? 2000 : 3000), big = Math.max(src.width, src.height), k = opt.keepSize ? 1 : big < T * 0.9 ? Math.min(3, T / big) : big > T ? T / big : 1; // reading time grows with pixels; 2000px reads as well as 2400
   const c = document.createElement('canvas'); c.width = Math.round(src.width * k); c.height = Math.round(src.height * k);
   const ctx = c.getContext('2d', { willReadFrequently:true });
   ctx.imageSmoothingQuality = 'high'; ctx.drawImage(src, 0, 0, c.width, c.height);
@@ -1339,7 +1365,13 @@ function ocrCanvas(src, opt = {}){
   for (let i = 0; i < d.length; i += 4){ let v = (d[i] - lo) * 255 / span; v = v < 0 ? 0 : v > 255 ? 255 : v; if (invert) v = 255 - v; d[i] = d[i+1] = d[i+2] = v; }
   if (photo){
     if (PREP.mode === 'bw') adaptiveBW(d, c.width, c.height);
-    else { flattenShade(d, c.width, c.height); if (PREP.sharp) sharpen(d, c.width, c.height, PREP.sharp); if (PREP.mode === 'flatbw') adaptiveBW(d, c.width, c.height); }
+    else {
+      if (PREP.denoise) smooth(d, c.width, c.height);
+      flattenShade(d, c.width, c.height);
+      if (PREP.whiten) whiten(d, PREP.whiten);
+      if (PREP.sharp) sharpen(d, c.width, c.height, PREP.sharp);
+      if (PREP.mode === 'flatbw') adaptiveBW(d, c.width, c.height);
+    }
   }
   // erase table ruling lines: long straight runs of dark pixels confuse the OCR far more than anything else
   const W = c.width, Hh = c.height, dark = i => d[i] < 140;
@@ -1426,8 +1458,8 @@ async function ocrRuns(canvas, onProg, doc){
     if (w.confidence < 20 && !/[\d一-鿿ぁ-ゖァ-ヺ]/.test(txt)) continue; // keep kana too: small furigana is often read with low confidence
     let chars; const wb = sc(w.bbox);
     const syms = (w.symbols || []).filter(s => s.text && s.text.trim() && !/^[|｜]$/.test(s.text.trim()));
-    if (syms.length){ chars = syms.map(s => { const b = sc(s.bbox); return { c:s.text, x0:b.x0, y0:wb.y0, x1:b.x1, y1:wb.y1 }; }); }
-    else { const cs = [...txt]; const cw = (wb.x1 - wb.x0) / cs.length; chars = cs.map((c, i) => ({ c, x0:wb.x0 + i*cw, x1:wb.x0 + (i+1)*cw, y0:wb.y0, y1:wb.y1 })); }
+    if (syms.length){ chars = syms.map(s => { const b = sc(s.bbox); return { c:s.text, x0:b.x0, y0:wb.y0, x1:b.x1, y1:wb.y1, conf: w.confidence }; }); }
+    else { const cs = [...txt]; const cw = (wb.x1 - wb.x0) / cs.length; chars = cs.map((c, i) => ({ c, x0:wb.x0 + i*cw, x1:wb.x0 + (i+1)*cw, y0:wb.y0, y1:wb.y1, conf: w.confidence })); }
     runs.push({ chars, ...wb });
   }
   if (doc) tAdd(doc, '読み取り', t0);
@@ -2478,6 +2510,8 @@ window.addEventListener('beforeunload', e => { if (state.docs.some(d => d.cam)){
 // The text of one page with every blacked-out part replaced by a label (［氏名］). A character counts as blacked out
 // when a black box covers its middle or a real part of it (a quarter of its width and height) — never let a
 // half-hidden character slip into the text.
+// characters read with less confidence than this are left out of the copy text and the PDF text (not out of blacking out)
+const TEXT_MIN_CONF = PREP.textConf ?? 0;
 function maskedLines(page){
   const on = page.boxes.filter(b => b.on), lines = [];
   const covers = (b, ch) => {
@@ -2492,6 +2526,7 @@ function maskedLines(page){
       if (ch.n === SEP){ line += '　'; lastBox = null; continue; }
       if (ch.n === ' '){ if (!lastBox) line += ' '; continue; }
       const hit = ch.x0 === undefined ? null : on.find(b => covers(b, ch));
+      if (!hit && ch.conf !== undefined && ch.conf < TEXT_MIN_CONF){ lastBox = null; continue; } // a guess, most likely a speck
       if (hit){ if (hit !== lastBox) line += `［${TAGS[hit.cat] || '黒塗り'}］`; lastBox = hit; }
       else { line += ch.c; lastBox = null; }
     }
@@ -2585,7 +2620,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.5.1';
+const APP_VERSION = '2.5.2';
 const APP_DATE = '2026年12月9日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
