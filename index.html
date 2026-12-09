@@ -919,7 +919,8 @@ function detectAll(){
   const custom = $('#words').value.split(/[\n、,，]+/).map(w => w.replace(/\s/g, '')).filter(w => w.length >= 1);
   state.customSet = new Set(custom);
   const terms = [...new Set([...custom, ...learned])].sort((a, b) => b.length - a.length);
-  const dictRx = terms.length ? new RegExp(terms.map(t => [...t].map(c => reEsc(norm(c))).join(' ?')).join('|'), 'g') : null;
+  // a word may be read as separate pieces (田中 / かな in a photo): allow spaces and piece breaks between its letters
+  const dictRx = terms.length ? new RegExp(terms.map(t => [...t].map(c => reEsc(norm(c))).join('[ \\u0001]{0,3}')).join('|'), 'g') : null;
   for (const page of allPages()){
     const offKeys = new Set(page.boxes.filter(b => b.auto && !b.on).map(b => b.key));
     const keep = page.boxes.filter(b => !b.auto);
@@ -2133,6 +2134,7 @@ async function buildPdf(docs){
     c.width = c.height = 0; await tick();
   }
   pdf.setProperties({ title:'', subject:'', author:'', keywords:'', creator:'' });
+  if (!zan()) pdf.addMetadata(pdfTextPayload(docs), SUMI_TEXT_NS);
   return pdf.output('blob');
 }
 const isTouch = () => matchMedia('(pointer: coarse)').matches;
@@ -2380,29 +2382,51 @@ document.addEventListener('keydown', e => {
 // Photos taken in the app exist only on this screen until saved.
 window.addEventListener('beforeunload', e => { if (state.docs.some(d => d.cam)){ e.preventDefault(); e.returnValue = ''; } });
 
+// The text of one page with every blacked-out part replaced by a label (［氏名］). A character counts as blacked out
+// when a black box covers its middle or a real part of it (a quarter of its width and height) — never let a
+// half-hidden character slip into the text.
+function maskedLines(page){
+  const on = page.boxes.filter(b => b.on), lines = [];
+  const covers = (b, ch) => {
+    const cx = (ch.x0 + ch.x1) / 2, cy = (ch.y0 + ch.y1) / 2;
+    if (cx >= b.x0 && cx <= b.x1 && cy >= b.y0 && cy <= b.y1) return true;
+    const ox = Math.min(b.x1, ch.x1) - Math.max(b.x0, ch.x0), oy = Math.min(b.y1, ch.y1) - Math.max(b.y0, ch.y0);
+    return ox > (ch.x1 - ch.x0) * 0.25 && oy > (ch.y1 - ch.y0) * 0.25;
+  };
+  for (const row of page.rows || []){
+    let line = '', lastBox = null;
+    for (const ch of row.chars){
+      if (ch.n === SEP){ line += '　'; lastBox = null; continue; }
+      if (ch.n === ' '){ if (!lastBox) line += ' '; continue; }
+      const hit = ch.x0 === undefined ? null : on.find(b => covers(b, ch));
+      if (hit){ if (hit !== lastBox) line += `［${TAGS[hit.cat] || '黒塗り'}］`; lastBox = hit; }
+      else { line += ch.c; lastBox = null; }
+    }
+    lines.push(line.replace(/\s+$/, ''));
+  }
+  return lines;
+}
 function redactedText(){
   const out = [];
   for (const doc of state.docs.filter(d => d.done && !d.error)){
     out.push(`■ ${doc.sample ? 'サンプル書類' : '書類' + (state.docs.indexOf(doc) + 1)}`);
     for (const page of doc.pages){
       if (doc.pages.length > 1) out.push(`--- ${page.n}ページ ---`);
-      const on = page.boxes.filter(b => b.on);
-      for (const row of page.rows){
-        let line = '', lastBox = null;
-        for (const ch of row.chars){
-          if (ch.n === SEP){ line += '　'; lastBox = null; continue; }
-          if (ch.n === ' '){ if (!lastBox) line += ' '; continue; }
-          const cx = (ch.x0 + ch.x1) / 2, cy = (ch.y0 + ch.y1) / 2;
-          const hit = on.find(b => cx >= b.x0 && cx <= b.x1 && cy >= b.y0 && cy <= b.y1);
-          if (hit){ if (hit !== lastBox) line += `［${TAGS[hit.cat]}］`; lastBox = hit; }
-          else { line += ch.c; lastBox = null; }
-        }
-        out.push(line.replace(/\s+$/, ''));
-      }
+      out.push(...maskedLines(page));
     }
     out.push('');
   }
   return out.join('\n');
+}
+// For アセスメントプラス: the saved PDF also carries the page text with the blacked-out parts as labels, so it can be used
+// without reading the pictures again. Stored as XMP metadata (not shown on the page); the pages stay pictures, so
+// nothing exists under the black boxes. Format: {"app":"sumi","format":1,"pages":[{"page":1,"text":"…"}]}
+const SUMI_TEXT_NS = 'https://sumi-tool.github.io/ns/redacted-text/1/';
+function pdfTextPayload(docs){
+  const pages = [];
+  for (const doc of docs) for (const page of doc.pages) pages.push({ page: pages.length + 1, text: maskedLines(page).join('\n') });
+  const xml = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return xml(JSON.stringify({ app: 'sumi', format: 1, pages }));
 }
 // ---- copy check sheet ----
 const TAG_RE = /［[^］]{1,6}］/g;
@@ -2468,7 +2492,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.4.0';
+const APP_VERSION = '2.5.0';
 const APP_DATE = '2026年12月9日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
