@@ -339,6 +339,9 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
 .cam-done img:not([src]){visibility:hidden}
 .cam-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .25s}
 .cam-flash.on{opacity:.8;transition:none}
+.cam-focus{position:absolute;width:72px;height:72px;margin:-36px 0 0 -36px;border:2px solid #ffcc00;border-radius:6px;pointer-events:none;opacity:0}
+.cam-focus.on{animation:camfocus 1.2s ease-out}
+@keyframes camfocus{0%{opacity:1;transform:scale(1.4)}20%{opacity:1;transform:scale(1)}75%{opacity:1}100%{opacity:0}}
 .done{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top,0px));z-index:22;display:flex;align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:22px;max-width:calc(100% - 24px);box-shadow:var(--shadow-lg);background:var(--glass-strong);border:1px solid var(--glass-line);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 .done-ck{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;background:#16a34a;color:#fff}
 .done-txt{display:flex;flex-direction:column;line-height:1.45;font-size:.9rem}
@@ -500,6 +503,7 @@ body.cam-first .shoot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))
     <video id="camVideo" playsinline muted autoplay></video>
     <div class="cam-guide" id="camGuide" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
     <div class="cam-flash" id="camFlash"></div>
+    <div class="cam-focus" id="camFocus" aria-hidden="true"></div>
   </div>
   <div class="cam-top">
     <div class="cam-orient" role="group" aria-label="書類の向き">
@@ -2453,14 +2457,67 @@ function camUpdate(){
   if (n) th.src = URL.createObjectURL(cam.shots[n - 1]); else th.removeAttribute('src');
 }
 function camStop(){
+  clearTimeout(cam.refocus);
   if (cam.stream) cam.stream.getTracks().forEach(t => t.stop());
   cam.stream = null; camVideo.srcObject = null; camEl.hidden = true; document.body.style.overflow = '';
   const th = $('#camThumb'); if (th.src) URL.revokeObjectURL(th.src); th.removeAttribute('src');
 }
+// Use a back lens that can focus. Asked only for "the back camera", some browsers hand over an ultra-wide or depth
+// lens with fixed focus (Galaxy, iPhone Pro, iPad Pro): the picture never gets sharp and tapping does nothing.
+// The lens found is remembered on this device, so the search happens only once.
+const CAM_AVOID = /ultra|超広角|tele|望遠|depth|深度|macro|マクロ|lidar|dual|triple|デュアル|トリプル|infrared|赤外/i;
+const CAM_BACK = /back|rear|背面|environment/i;
+function camFocusModes(tr){ try { return (tr.getCapabilities ? tr.getCapabilities() : {}).focusMode || null; } catch (e){ return null; } }
+// Chrome says whether the lens can focus; Safari does not, so there only the lens name is used
+function camGood(tr){
+  if (CAM_AVOID.test(tr.label || '')) return false;
+  const fm = camFocusModes(tr);
+  return !fm || fm.includes('continuous') || fm.includes('single-shot');
+}
+function camOpenStream(id){
+  return navigator.mediaDevices.getUserMedia({ audio: false, video: Object.assign(id ? { deviceId: { exact: id } } : { facingMode: { ideal: 'environment' } }, { width: { ideal: 4096 }, height: { ideal: 3072 } }) });
+}
+async function camStart(){
+  let saved = null, s = null; try { saved = localStorage.getItem('sumi-cam-dev'); } catch (e) {}
+  if (saved){ try { s = await camOpenStream(saved); } catch (e){ s = null; } }
+  if (!s) s = await camOpenStream(null); // permission problems are reported by the caller
+  const tr = s.getVideoTracks()[0];
+  if (camGood(tr)) return s;
+  let list = []; try { list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (e) {}
+  const cur = (tr.getSettings ? tr.getSettings().deviceId : '') || '';
+  const num = d => { const m = (d.label || '').match(/\d+/); return m ? +m[0] : 99; }; // Android: "camera2 0" is usually the main lens
+  const others = list.filter(d => d.deviceId && d.deviceId !== cur && CAM_BACK.test(d.label || '') && !CAM_AVOID.test(d.label || '')).sort((a, b) => num(a) - num(b));
+  if (!others.length) return s;
+  s.getTracks().forEach(t => t.stop()); // most phones open only one camera at a time
+  for (const d of others){
+    let s2; try { s2 = await camOpenStream(d.deviceId); } catch (e){ continue; }
+    if (camGood(s2.getVideoTracks()[0])){ try { localStorage.setItem('sumi-cam-dev', d.deviceId); } catch (e) {} return s2; }
+    s2.getTracks().forEach(t => t.stop());
+  }
+  try { return await camOpenStream(cur || null); } catch (e){ return camOpenStream(null); } // nothing better: what the browser chose
+}
+// tap the picture to focus there (where the browser allows it; elsewhere the tap does nothing, as before)
+$('#camView').addEventListener('click', e => {
+  const tr = cam.stream && cam.stream.getVideoTracks()[0], vw = camVideo.videoWidth, vh = camVideo.videoHeight;
+  const fm = tr && camFocusModes(tr); if (!fm || !vw || !vh) return;
+  const mode = fm.includes('single-shot') ? 'single-shot' : fm.includes('continuous') ? 'continuous' : null; if (!mode) return;
+  const box = $('#camView').getBoundingClientRect(), k = Math.min(box.width / vw, box.height / vh);
+  const px = e.clientX - box.left, py = e.clientY - box.top;
+  const x = (px - (box.width - vw * k) / 2) / (vw * k), y = (py - (box.height - vh * k) / 2) / (vh * k);
+  if (x < 0 || x > 1 || y < 0 || y > 1) return;
+  const ring = $('#camFocus'); ring.style.left = px + 'px'; ring.style.top = py + 'px';
+  ring.classList.remove('on'); void ring.offsetWidth; ring.classList.add('on');
+  tr.applyConstraints({ advanced: [{ pointsOfInterest: [{ x, y }], focusMode: mode }] }).catch(() => {});
+  clearTimeout(cam.refocus);
+  // after a one-time focus, go back to following the document as it moves
+  if (mode === 'single-shot' && fm.includes('continuous')) cam.refocus = setTimeout(() => { if (cam.stream) tr.applyConstraints({ advanced: [{ focusMode: 'continuous' }] }).catch(() => {}); }, 4000);
+});
 $('#camOpen').addEventListener('click', async () => {
   cam.shots = []; cam.stamp = camStamp(); camUpdate();
   try {
-    cam.stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 4096 }, height: { ideal: 3072 } } });
+    cam.stream = await camStart();
+    const tr = cam.stream.getVideoTracks()[0], st = tr.getSettings ? tr.getSettings() : {};
+    timeLog.push({ 種類: 'カメラ', 名前: tr.label || '', 大きさ: `${st.width || '?'}×${st.height || '?'}`, ピント: (camFocusModes(tr) || ['不明']).join('/') });
   } catch (e){
     console.error(e);
     toast(e && e.name === 'NotAllowedError' ? 'カメラの使用が許可されていません。ブラウザの設定でカメラを許可してください' : 'カメラを起動できませんでした');
@@ -2620,8 +2677,8 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.5.2';
-const APP_DATE = '2026年12月9日';
+const APP_VERSION = '2.5.3';
+const APP_DATE = '2026年12月14日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
 // a fresh address every time, so neither the browser nor the CDN can hand back an old copy
