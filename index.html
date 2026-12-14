@@ -2465,6 +2465,8 @@ function camStop(){
 // Use a back lens that can focus. Asked only for "the back camera", some browsers hand over an ultra-wide or depth
 // lens with fixed focus (Galaxy, iPhone Pro, iPad Pro): the picture never gets sharp and tapping does nothing.
 // The lens found is remembered on this device, so the search happens only once.
+// Only where the browser says which lens can focus (Chrome): Safari does not, and choosing there by the lens name
+// changed how much the iPad showed (v2.5.3), so Safari keeps the lens it chooses itself.
 const CAM_AVOID = /ultra|超広角|tele|望遠|depth|深度|macro|マクロ|lidar|dual|triple|デュアル|トリプル|infrared|赤外/i;
 const CAM_BACK = /back|rear|背面|environment/i;
 function camFocusModes(tr){ try { return (tr.getCapabilities ? tr.getCapabilities() : {}).focusMode || null; } catch (e){ return null; } }
@@ -2478,20 +2480,21 @@ function camOpenStream(id){
   return navigator.mediaDevices.getUserMedia({ audio: false, video: Object.assign(id ? { deviceId: { exact: id } } : { facingMode: { ideal: 'environment' } }, { width: { ideal: 4096 }, height: { ideal: 3072 } }) });
 }
 async function camStart(){
-  let saved = null, s = null; try { saved = localStorage.getItem('sumi-cam-dev'); } catch (e) {}
+  let saved = null, s = null; try { localStorage.removeItem('sumi-cam-dev'); saved = localStorage.getItem('sumi-cam-lens'); } catch (e) {}
   if (saved){ try { s = await camOpenStream(saved); } catch (e){ s = null; } }
   if (!s) s = await camOpenStream(null); // permission problems are reported by the caller
   const tr = s.getVideoTracks()[0];
-  if (camGood(tr)) return s;
+  if (!camFocusModes(tr) || camGood(tr)) return s;
   let list = []; try { list = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); } catch (e) {}
   const cur = (tr.getSettings ? tr.getSettings().deviceId : '') || '';
   const num = d => { const m = (d.label || '').match(/\d+/); return m ? +m[0] : 99; }; // Android: "camera2 0" is usually the main lens
   const others = list.filter(d => d.deviceId && d.deviceId !== cur && CAM_BACK.test(d.label || '') && !CAM_AVOID.test(d.label || '')).sort((a, b) => num(a) - num(b));
+  // (a lens is taken only when the browser says it can focus)
   if (!others.length) return s;
   s.getTracks().forEach(t => t.stop()); // most phones open only one camera at a time
   for (const d of others){
     let s2; try { s2 = await camOpenStream(d.deviceId); } catch (e){ continue; }
-    if (camGood(s2.getVideoTracks()[0])){ try { localStorage.setItem('sumi-cam-dev', d.deviceId); } catch (e) {} return s2; }
+    if (camFocusModes(s2.getVideoTracks()[0]) && camGood(s2.getVideoTracks()[0])){ try { localStorage.setItem('sumi-cam-lens', d.deviceId); } catch (e) {} return s2; }
     s2.getTracks().forEach(t => t.stop());
   }
   try { return await camOpenStream(cur || null); } catch (e){ return camOpenStream(null); } // nothing better: what the browser chose
@@ -2677,7 +2680,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.5.3';
+const APP_VERSION = '2.5.4';
 const APP_DATE = '2026年12月14日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
