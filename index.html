@@ -2430,6 +2430,9 @@ function camGuideRect(){
   const top = Math.max(dy, Math.min(box.height * 0.3, $('.cam-top').offsetHeight + 8));
   const availW = dw * 0.94, availH = Math.max(40, (dy + dh) - top - Math.max(8, dh * 0.03));
   let gw = availW, gh = gw / ar; if (gh > availH){ gh = availH; gw = gh * ar; }
+  // with real photos there are pixels to spare: a smaller guide makes people hold the camera a little farther away,
+  // where it can focus (holding it too close is the most common reason for a blurred page)
+  if (cam.ic){ gw *= 0.84; gh *= 0.84; }
   const gx = dx + (dw - gw) / 2, gy = top + (availH - gh) / 2;
   return { screen: { x: gx, y: gy, w: gw, h: gh }, video: { x: (gx - dx) / k, y: (gy - dy) / k, w: gw / k, h: gh / k } };
 }
@@ -2457,7 +2460,7 @@ function camUpdate(){
   if (n) th.src = URL.createObjectURL(cam.shots[n - 1]); else th.removeAttribute('src');
 }
 function camStop(){
-  clearTimeout(cam.refocus);
+  clearTimeout(cam.refocus); cam.ic = null;
   if (cam.stream) cam.stream.getTracks().forEach(t => t.stop());
   cam.stream = null; camVideo.srcObject = null; camEl.hidden = true; document.body.style.overflow = '';
   const th = $('#camThumb'); if (th.src) URL.revokeObjectURL(th.src); th.removeAttribute('src');
@@ -2520,7 +2523,8 @@ $('#camOpen').addEventListener('click', async () => {
   try {
     cam.stream = await camStart();
     const tr = cam.stream.getVideoTracks()[0], st = tr.getSettings ? tr.getSettings() : {};
-    timeLog.push({ 種類: 'カメラ', 名前: tr.label || '', 大きさ: `${st.width || '?'}×${st.height || '?'}`, ピント: (camFocusModes(tr) || ['不明']).join('/') });
+    cam.ic = null; try { if ('ImageCapture' in window) cam.ic = new ImageCapture(tr); } catch (e){ cam.ic = null; }
+    timeLog.push({ 種類: 'カメラ', 名前: tr.label || '', 写真: cam.ic ? 'できる' : 'できない', 大きさ: `${st.width || '?'}×${st.height || '?'}`, ピント: (camFocusModes(tr) || ['不明']).join('/') });
   } catch (e){
     console.error(e);
     toast(e && e.name === 'NotAllowedError' ? 'カメラの使用が許可されていません。ブラウザの設定でカメラを許可してください' : 'カメラを起動できませんでした');
@@ -2534,22 +2538,91 @@ $('#camOpen').addEventListener('click', async () => {
   camLayout();
   $('#camShot').focus();
 });
+// ---- taking the picture ----
+// 1. A real photo (ImageCapture.takePhoto: Safari on iPadOS 26, Chrome on Android): the camera's own photo pipeline,
+//    sharper and more detailed than a frame of the live video.
+// 2. Where that is missing or fails: the crispest of a few video frames, so a shake at the moment of the tap is skipped.
+// how crisp a picture is: spread of the difference between each pixel and its neighbours, on a small gray copy
+function camSharp(src, sx, sy, sw, sh){
+  const W = 360, H = Math.max(8, Math.round(W * sh / sw)), c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, sx, sy, sw, sh, 0, 0, W, H);
+  const d = g.getImageData(0, 0, W, H).data, L = new Float32Array(W * H);
+  for (let i = 0, j = 0; j < L.length; i += 4, j++) L[j] = d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11;
+  let a = 0, b = 0, n = 0;
+  for (let y = 1; y < H - 1; y++) for (let x = 1, j = y * W + 1; x < W - 1; x++, j++){ const v = 4 * L[j] - L[j - 1] - L[j + 1] - L[j - W] - L[j + W]; a += v; b += v * v; n++; }
+  c.width = c.height = 0;
+  return n ? b / n - (a / n) ** 2 : 0;
+}
+async function camBestFrame(g){
+  let best = null, bestS = -1;
+  for (let i = 0; i < 6; i++){
+    if (i) await new Promise(r => setTimeout(r, 80));
+    const c = document.createElement('canvas'); c.width = g.w; c.height = g.h;
+    c.getContext('2d').drawImage(camVideo, g.x, g.y, g.w, g.h, 0, 0, g.w, g.h);
+    const sh = camSharp(c, 0, 0, g.w, g.h);
+    if (sh > bestS){ if (best) best.width = best.height = 0; best = c; bestS = sh; } else c.width = c.height = 0;
+  }
+  return best;
+}
+// draw a picture turned clockwise by rot degrees into a w × h box (w × h already has the turned shape)
+function camDrawTurned(ctx, img, rot, w, h){
+  ctx.save(); ctx.translate(w / 2, h / 2); ctx.rotate(rot * Math.PI / 180);
+  const sw = rot % 180 ? h : w, sh = rot % 180 ? w : h; ctx.drawImage(img, -sw / 2, -sh / 2, sw, sh); ctx.restore();
+}
+// a small gray copy, evened out, for comparing two pictures of the same scene
+function camPrint(draw, w, h){
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d', { willReadFrequently: true }); draw(g);
+  const d = g.getImageData(0, 0, w, h).data, v = new Float32Array(w * h); let m = 0;
+  for (let i = 0, j = 0; j < v.length; i += 4, j++){ v[j] = d[i] + d[i + 1] + d[i + 2]; m += v[j]; }
+  m /= v.length; let q = 0; for (let j = 0; j < v.length; j++){ v[j] -= m; q += v[j] * v[j]; }
+  q = Math.sqrt(q) || 1; for (let j = 0; j < v.length; j++) v[j] /= q;
+  c.width = c.height = 0; return v;
+}
+async function camPhoto(g){
+  const vw = camVideo.videoWidth, vh = camVideo.videoHeight, TW = 40, TH = Math.max(8, Math.round(TW * vh / vw));
+  const ref = camPrint(x => x.drawImage(camVideo, 0, 0, TW, TH), TW, TH); // what the screen shows right now
+  const blob = await Promise.race([cam.ic.takePhoto(), new Promise((_, rej) => setTimeout(() => rej(new Error('写真の時間切れ')), 6000))]);
+  const img = await createImageBitmap(blob);
+  try {
+    // The photo may come sideways, or show a little more around the page than the live picture. Find the turn and
+    // the size that match the screen (the live picture sits in the middle of the photo), and give up if none matches.
+    let best = null;
+    for (const rot of [0, 90, 180, 270]) for (const part of [1, 0.92, 0.84, 0.76]){
+      const W = rot % 180 ? img.height : img.width, H = rot % 180 ? img.width : img.height;
+      const k = Math.min(W / vw, H / vh) * part, cw = vw * k, ch = vh * k, ox = (W - cw) / 2, oy = (H - ch) / 2;
+      const v = camPrint(x => { x.scale(TW / cw, TH / ch); x.translate(-ox, -oy); camDrawTurned(x, img, rot, W, H); }, TW, TH);
+      let r = 0; for (let j = 0; j < v.length; j++) r += v[j] * ref[j];
+      if (!best || r > best.r) best = { rot, W, H, k, ox, oy, r };
+    }
+    if (!best || best.r < 0.6) throw new Error('写真の向きが合いません ' + (best ? best.r.toFixed(2) : ''));
+    const { rot, W, H, k, ox, oy } = best;
+    const x0 = ox + g.x * k, y0 = oy + g.y * k, w = Math.round(g.w * k), h = Math.round(g.h * k);
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const ctx = c.getContext('2d'); ctx.translate(-x0, -y0); camDrawTurned(ctx, img, rot, W, H);
+    return c;
+  } finally { img.close && img.close(); }
+}
 $('#camShot').addEventListener('click', async () => {
   if (cam.busy || !camVideo.videoWidth) return;
-  cam.busy = true;
+  cam.busy = true; $('#camShot').disabled = true;
   // keep only what is inside the guide: the document fills the picture, nothing around it
-  const g = (camGuideRect() || {}).video || { x: 0, y: 0, w: camVideo.videoWidth, h: camVideo.videoHeight };
-  const gx = Math.max(0, Math.round(g.x)), gy = Math.max(0, Math.round(g.y));
-  const gw = Math.min(camVideo.videoWidth - gx, Math.round(g.w)), gh = Math.min(camVideo.videoHeight - gy, Math.round(g.h));
-  const c = document.createElement('canvas'); c.width = gw; c.height = gh;
-  c.getContext('2d').drawImage(camVideo, gx, gy, gw, gh, 0, 0, gw, gh);
+  const r = camGuideRect(), g0 = (r || {}).video || { x: 0, y: 0, w: camVideo.videoWidth, h: camVideo.videoHeight };
+  const gx = Math.max(0, Math.round(g0.x)), gy = Math.max(0, Math.round(g0.y));
+  const g = { x: gx, y: gy, w: Math.min(camVideo.videoWidth - gx, Math.round(g0.w)), h: Math.min(camVideo.videoHeight - gy, Math.round(g0.h)) };
+  const t0 = performance.now(); let c = null, how = '写真';
+  try {
+  if (cam.ic){ try { c = await camPhoto(g); } catch (e){ console.warn('[スミヌリ] 写真で撮れなかったので、動画から撮ります', e); c = null; } }
+  if (!c){ how = '動画の1コマ'; c = await camBestFrame(g); }
   const f = $('#camFlash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on')));
+  timeLog.push({ 種類: '撮影', 撮り方: how, 大きさ: `${c.width}×${c.height}`, 秒: +((performance.now() - t0) / 1000).toFixed(2) });
   try {
     const blob = await canvasToBlob(c, 'image/jpeg', 0.92);
-    cam.shots.push(new File([blob], `撮影${cam.stamp}_${cam.shots.length + 1}.jpg`, { type: 'image/jpeg' }));
-    camUpdate();
+    if (cam.stream){
+      cam.shots.push(new File([blob], `撮影${cam.stamp}_${cam.shots.length + 1}.jpg`, { type: 'image/jpeg' }));
+      camUpdate();
+    }
   } catch (e){ console.error(e); toast('撮影できませんでした'); }
-  c.width = c.height = 0; cam.busy = false;
+  } finally { if (c) c.width = c.height = 0; cam.busy = false; $('#camShot').disabled = false; }
 });
 $('#camDone').addEventListener('click', () => {
   const files = cam.shots; cam.shots = []; camStop();
@@ -2680,7 +2753,7 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.5.4';
+const APP_VERSION = '2.6.0';
 const APP_DATE = '2026年12月14日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
