@@ -226,9 +226,9 @@ details li{margin-bottom:6px}
     <div class="dest"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>このiPad内<span class="sep">›</span>利用者フォルダ<span class="sep">›</span><b id="outFolder">—</b></div>
   </div>
   <button class="go" id="btnSave" type="button" disabled><svg class="i" viewBox="0 0 24 24"><path d="M12 4v11M7.5 10.5L12 15l4.5-4.5"/><path d="M5 18.5h14"/></svg>保存する</button>
-  <div class="setup" id="setup"><div><b>名前のフォルダに自動で入れるには</b><br>iPadの「ショートカット」アプリで、「ケアプラン保存」を1回だけ作ります（5分ほど）。作るまでは、保存の画面で自分でフォルダを選んで保存します。</div>
+  <div class="setup" id="setup"><div><b>名前のフォルダに自動で入れるには</b><br>iPadの「ショートカット」アプリで、「ケアプラン保存」を1回だけ作ります。作るまでは、保存の画面で自分でフォルダを選んで保存します。</div>
     <div class="setup-btns"><button class="ghost dark" type="button" data-guide>作り方を見る</button><button class="ghost" type="button" id="btnMade">もう作った</button></div></div>
-  <p class="hint" id="hintMade" hidden>「保存する」を押したあとの画面で、下のほうにある <b>ケアプラン保存</b> を選ぶと、名前のフォルダに入ります。</p>
+  <p class="hint" id="hintMade" hidden>「保存する」を押したあとの画面で、下のほうにある <b>ケアプラン保存</b> を押して、在宅や施設のフォルダを選ぶと、その中の名前のフォルダに入ります。</p>
   <div class="sub-btns"><button class="ghost" id="btnReread" type="button">もう一度読む</button><button class="ghost" id="btnReset" type="button">やめて最初から</button></div>
 </section>
 
@@ -246,6 +246,7 @@ details li{margin-bottom:6px}
   <li>iPadの「ファイル」アプリ（…→「書類をスキャン」）でスキャンしたPDFを選ぶのがいちばんかんたんです。PDFは中身を変えず、名前だけ変えて保存します（元のスキャンファイルは残るので、いらなければ消してください）。</li>
   <li>スマホで撮った写真や、その場でカメラで撮ったものは、PDFにまとめて保存します。</li>
   <li>第1表（居宅サービス計画書（1））が入っていると、「利用者名」と「作成年月日」を読み取ります。まちがっていたら、その場で直してから保存してください。</li>
+  <li>「ケアプラン保存」ショートカットを使うと、在宅や施設のフォルダを選ぶだけで、その中の名前のフォルダに入ります（ないときは自動で作られます）。</li>
   <li>保存した名前はこの端末に覚えて、次から候補に出したり、読みまちがいを近い名前に合わせたりします（端末の外には出ません）。</li>
   <li>ホーム画面に追加すると、アプリのように使えます（共有ボタン→「ホーム画面に追加」）。</li>
   </ul>
@@ -256,19 +257,19 @@ details li{margin-bottom:6px}
 <div class="upd" id="upd" hidden><span id="updTxt">新しいバージョンがあります</span><button class="y" id="updGo" type="button">更新</button><button class="n" id="updNo" type="button">あとで</button></div>
 <div class="guide" id="guide" hidden><div class="sheet">
   <h2>「ケアプラン保存」ショートカットの作り方</h2>
-  <p class="sub">最初に1回だけ。iPadの「ショートカット」アプリで作ります（5分くらい）。</p>
-  <div class="flow"><span>📄 ナマエスキャン</span><i>→</i><span>山田花子_20241128.pdf</span><i>→</i><span>⚡ ケアプラン保存</span><i>→</i><span>📁 山田花子</span></div>
-  <div class="gstep"><div class="no">1</div><div><p>「ショートカット」アプリを開いて、右上の <b>＋</b> を押す。上の名前を <b>ケアプラン保存</b> にする。</p></div></div>
-  <div class="gstep"><div class="no">2</div><div><p>下の <b>ⓘ（詳細）</b> を押して、<b>「共有シートに表示」をオン</b>。</p>
-    <div class="act r"><b>共有シートからの入力を受け取る</b>入力の種類：<span class="chip">ファイル</span><span class="chip">PDF</span> だけ残す</div></div></div>
-  <div class="gstep"><div class="no">3</div><div><p>アクションを検索して、次の順に入れる。</p>
-    <div class="act"><b>① ファイルの詳細を取得</b><span class="chip">ショートカットの入力</span> の <span class="chip">名前</span> を取得</div>
-    <div class="act g"><b>② テキストを分割</b><span class="chip">ファイルの詳細</span> を <span class="chip">カスタム</span>「 _ 」（アンダーバー）で分割</div>
-    <div class="act g"><b>③ リストから項目を取得</b><span class="chip">最初の項目</span> を <span class="chip">分割されたテキスト</span> から取得 → これが利用者名</div>
-    <div class="act p"><b>④ ファイルを保存</b><span class="chip">ショートカットの入力</span> を保存<br>「保存先を尋ねる」：<b>オフ</b><br>保存先：<b>このiPad内</b>の、<b>利用者さんのフォルダが並んでいるフォルダ</b><br>サブパス：<span class="chip">リストからの項目</span> のあとに「/」<br>「上書き」：オフ</div>
-    <div class="act r"><b>⑤ 通知を表示</b>「<span class="chip">リストからの項目</span> のフォルダに保存しました」</div></div></div>
-  <div class="gstep"><div class="no">4</div><div><p>右上の <b>完了</b>。ナマエスキャンで「保存する」を押すと、出てくる画面の下のほうに <b>ケアプラン保存</b> が出ます（出ないときは「アクションを編集」から追加）。</p>
-    <div class="note">・フォルダ名は、アプリのファイル名と同じ書き方（例：<b>山田花子</b>、姓と名の間を空けない）にしておくと、同じフォルダに入ります。<br>・まだフォルダがない人は、新しくフォルダが作られます。最初に、まだフォルダのない名前で1回ためして、できたフォルダの場所を確かめてください。</div></div></div>
+  <p class="sub">最初に1回だけ。iPadの「ショートカット」アプリで作ります。</p>
+  <div class="flow"><span>📄 保存する</span><i>→</i><span>⚡ ケアプラン保存</span><i>→</i><span>📁 在宅・施設を選ぶ</span><i>→</i><span>📁 山田花子</span></div>
+  <div class="gstep"><div class="no">01</div><div><p>右上の <b>＋</b> を押す。左上の名前を押して「名称変更」→ <b>ケアプラン保存</b>。</p></div></div>
+  <div class="gstep"><div class="no">02</div><div><p><b>ⓘ（詳細）</b>を押して <b>「共有シートに表示」をオン</b>。入力の種類は全部オンのままでOK。</p></div></div>
+  <div class="gstep"><div class="no">03</div><div><p>右の「🔍 検索」でアクションを探して、上から順に入れる。</p>
+    <div class="act"><b>① ファイルの詳細を取得</b><span class="chip">名前</span> を <span class="chip">ショートカットの入力</span> から取得</div>
+    <div class="act g"><b>② テキストを分割</b><span class="chip">名前</span> を <span class="chip">カスタム</span> <span class="chip">＿（アンダーバー）</span> で分割</div>
+    <div class="act g"><b>③ リストから項目を取得</b><span class="chip">テキストを分割</span> から <span class="chip">最初の項目</span> を取得</div>
+    <div class="act"><b>④ フォルダの内容を取得</b>“<span class="chip">このiPad内</span>” の内容を取得</div>
+    <div class="act p"><b>⑤ リストから選択</b><span class="chip">フォルダの内容</span> から選択</div>
+    <div class="act r"><b>⑥ ファイルを保存</b><span class="chip">ショートカットの入力</span> を <span class="chip">選択した項目</span> に保存<br>「保存先を尋ねる」：オフ<br>サブパス：<span class="chip">リストからの項目</span> のあとに「/」<br>「上書き」：オフ</div>
+    <div class="note">・青い言葉を「名前」などに変えるときは、<b>長押し →「変数を選択」</b> → 上のアクションの下に出る青い言葉を押します。<br>・アクションの順番がちがうときは、長押ししたまま動かします。</div></div></div>
+  <div class="gstep"><div class="no">04</div><div><p>左上の <b>＜</b> で完成。ナマエスキャンで「保存する」→ 出てきた画面で <b>ケアプラン保存</b> → 在宅や施設のフォルダを選ぶと、その中の名前のフォルダに入ります（ないときは自動で作られます）。</p></div></div>
   <button class="go" type="button" id="guideMade">作れた！</button>
   <div class="sub-btns"><button class="ghost" type="button" id="guideClose">閉じる</button></div>
 </div></div>
@@ -278,7 +279,7 @@ details li{margin-bottom:6px}
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.2.0', APP_DATE = '2026-12-15';
+const APP_VERSION = '1.2.1', APP_DATE = '2026-12-15';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
