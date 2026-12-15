@@ -2460,7 +2460,7 @@ function camUpdate(){
   if (n) th.src = URL.createObjectURL(cam.shots[n - 1]); else th.removeAttribute('src');
 }
 function camStop(){
-  clearTimeout(cam.refocus); cam.ic = null;
+  clearTimeout(cam.refocus); cam.ic = null; cam.noPhoto = false; cam.photoMiss = 0;
   if (cam.stream) cam.stream.getTracks().forEach(t => t.stop());
   cam.stream = null; camVideo.srcObject = null; camEl.hidden = true; document.body.style.overflow = '';
   const th = $('#camThumb'); if (th.src) URL.revokeObjectURL(th.src); th.removeAttribute('src');
@@ -2580,8 +2580,10 @@ function camPrint(draw, w, h){
 }
 async function camPhoto(g){
   const vw = camVideo.videoWidth, vh = camVideo.videoHeight, TW = 40, TH = Math.max(8, Math.round(TW * vh / vw));
-  const ref = camPrint(x => x.drawImage(camVideo, 0, 0, TW, TH), TW, TH); // what the screen shows right now
-  const blob = await Promise.race([cam.ic.takePhoto(), new Promise((_, rej) => setTimeout(() => rej(new Error('写真の時間切れ')), 6000))]);
+  const snap = () => camPrint(x => x.drawImage(camVideo, 0, 0, TW, TH), TW, TH);
+  const ref = snap(); // what the screen shows right now
+  const blob = await Promise.race([cam.ic.takePhoto(), new Promise((_, rej) => setTimeout(() => rej(new Error('時間切れ')), 6000))]);
+  const ref2 = snap(); // and when the photo came back (the hand may have moved a little while it was taken)
   const img = await createImageBitmap(blob);
   try {
     // The photo may come sideways, or show a little more around the page than the live picture. Find the turn and
@@ -2591,10 +2593,11 @@ async function camPhoto(g){
       const W = rot % 180 ? img.height : img.width, H = rot % 180 ? img.width : img.height;
       const k = Math.min(W / vw, H / vh) * part, cw = vw * k, ch = vh * k, ox = (W - cw) / 2, oy = (H - ch) / 2;
       const v = camPrint(x => { x.scale(TW / cw, TH / ch); x.translate(-ox, -oy); camDrawTurned(x, img, rot, W, H); }, TW, TH);
-      let r = 0; for (let j = 0; j < v.length; j++) r += v[j] * ref[j];
+      let r = 0, r2 = 0; for (let j = 0; j < v.length; j++){ r += v[j] * ref[j]; r2 += v[j] * ref2[j]; }
+      r = Math.max(r, r2);
       if (!best || r > best.r) best = { rot, W, H, k, ox, oy, r };
     }
-    if (!best || best.r < 0.6) throw new Error('写真の向きが合いません ' + (best ? best.r.toFixed(2) : ''));
+    if (!best || best.r < 0.4) throw new Error(`向きが合わない（${best ? best.r.toFixed(2) : '-'}・写真${img.width}×${img.height}）`);
     const { rot, W, H, k, ox, oy } = best;
     const x0 = ox + g.x * k, y0 = oy + g.y * k, w = Math.round(g.w * k), h = Math.round(g.h * k);
     const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -2609,12 +2612,20 @@ $('#camShot').addEventListener('click', async () => {
   const r = camGuideRect(), g0 = (r || {}).video || { x: 0, y: 0, w: camVideo.videoWidth, h: camVideo.videoHeight };
   const gx = Math.max(0, Math.round(g0.x)), gy = Math.max(0, Math.round(g0.y));
   const g = { x: gx, y: gy, w: Math.min(camVideo.videoWidth - gx, Math.round(g0.w)), h: Math.min(camVideo.videoHeight - gy, Math.round(g0.h)) };
-  const t0 = performance.now(); let c = null, how = '写真';
+  const t0 = performance.now(); let c = null, how = '写真', why = '';
   try {
-  if (cam.ic){ try { c = await camPhoto(g); } catch (e){ console.warn('[スミヌリ] 写真で撮れなかったので、動画から撮ります', e); c = null; } }
+  if (cam.ic && !cam.noPhoto){
+    try { c = await camPhoto(g); }
+    catch (e){
+      console.warn('[スミヌリ] 写真で撮れなかったので、動画から撮ります', e); c = null;
+      why = (e && (e.name !== 'Error' ? e.name + ' ' : '') + (e.message || '')).slice(0, 60);
+      // don't make every shot wait for a photo that does not come: after two misses, use the video for this time
+      cam.photoMiss = (cam.photoMiss || 0) + 1; if (cam.photoMiss >= 2) cam.noPhoto = true;
+    }
+  }
   if (!c){ how = '動画の1コマ'; c = await camBestFrame(g); }
   const f = $('#camFlash'); f.classList.add('on'); requestAnimationFrame(() => requestAnimationFrame(() => f.classList.remove('on')));
-  timeLog.push({ 種類: '撮影', 撮り方: how, 大きさ: `${c.width}×${c.height}`, 秒: +((performance.now() - t0) / 1000).toFixed(2) });
+  timeLog.push(Object.assign({ 種類: '撮影', 撮り方: how, 大きさ: `${c.width}×${c.height}`, 秒: +((performance.now() - t0) / 1000).toFixed(2) }, why ? { 写真にならない理由: why } : {}));
   try {
     const blob = await canvasToBlob(c, 'image/jpeg', 0.92);
     if (cam.stream){
@@ -2753,8 +2764,8 @@ $('#sheetCopy').addEventListener('click', async () => {
 });
 
 /* ---------- version & auto-update ---------- */
-const APP_VERSION = '2.6.0';
-const APP_DATE = '2026年12月14日';
+const APP_VERSION = '2.6.1';
+const APP_DATE = '2026年12月15日';
 $('#ver').textContent = `スミヌリ バージョン ${APP_VERSION}（${APP_DATE}更新）`;
 function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
 // a fresh address every time, so neither the browser nor the CDN can hand back an old copy
