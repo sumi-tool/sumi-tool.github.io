@@ -1,0 +1,611 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ナマエスキャン"><meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f2ede4">
+<title>ナマエスキャン</title>
+<style>
+:root{
+  --bg:#f2ede4; --card:#fbf8f2; --line:#e2d9ca; --ink:#3a3832; --ink2:#6f6a5f; --ink3:#9c9587;
+  --sage:#7b8c70; --sage-d:#5f6f56; --sage-soft:#e6eadf; --clay:#b9805a; --clay-soft:#f3e4d6; --warn:#a2683c;
+  --r:18px; --font:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic UI",Meiryo,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:16px;line-height:1.6;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:max(18px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;align-items:center;gap:14px;margin:6px 0 18px}
+.logo{width:50px;height:50px;border-radius:14px;background:var(--sage);display:grid;place-items:center;flex:none}
+.logo svg{width:30px;height:30px}
+h1{font-size:1.5rem;margin:0;letter-spacing:.04em;font-weight:700}
+.sub{margin:0;color:var(--ink2);font-size:.86rem}
+.safe{display:inline-flex;align-items:center;gap:7px;font-size:.8rem;color:var(--sage-d);background:var(--sage-soft);padding:4px 12px;border-radius:99px;margin-top:4px}
+.safe i{width:8px;height:8px;border-radius:50%;background:var(--sage)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px}
+.step{display:flex;align-items:center;gap:10px;font-weight:700;margin:0 0 12px}
+.step b{width:26px;height:26px;border-radius:50%;background:var(--sage);color:#fff;display:grid;place-items:center;font-size:.85rem;flex:none}
+.grab{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.big{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;border:2px dashed var(--line);background:#fff;border-radius:16px;padding:22px 10px;font-weight:700;min-height:120px}
+.big svg{width:38px;height:38px;stroke:var(--sage-d);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.big small{font-weight:400;color:var(--ink3);font-size:.78rem}
+.big:active{background:var(--sage-soft)}
+.big.main{width:100%;margin-bottom:12px;flex-direction:row;gap:14px;min-height:96px;border-style:solid;border-color:var(--sage);background:var(--sage-soft);text-align:left}
+.big.main small{display:block}
+.big.main svg{width:42px;height:42px}
+.pages{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 6px;margin-top:14px}
+.pg{position:relative;flex:none;width:118px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;text-align:center;font-size:.75rem;color:var(--ink2)}
+.pg canvas{width:100%;height:84px;object-fit:contain;display:block;border-radius:6px;background:#eee}
+.pg .tools{display:flex;justify-content:space-between;margin-top:4px}
+.pg button{border:0;background:var(--bg);border-radius:8px;padding:3px 8px;font-size:.75rem}
+.pg.read{border-color:var(--sage);box-shadow:0 0 0 2px var(--sage-soft)}
+.pg .tag{position:absolute;top:-8px;left:8px;background:var(--sage);color:#fff;border-radius:99px;padding:0 8px;font-size:.68rem}
+.status{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:12px;background:var(--bg);font-size:.9rem;color:var(--ink2);margin-bottom:14px}
+.status.ok{background:var(--sage-soft);color:var(--sage-d)}
+.status.warn{background:var(--clay-soft);color:var(--warn)}
+.spin{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--sage);animation:sp 1s linear infinite;flex:none}
+@keyframes sp{to{transform:rotate(360deg)}}
+.bar{height:6px;border-radius:9px;background:var(--line);overflow:hidden;flex:1}
+.bar i{display:block;height:100%;width:0;background:var(--sage);transition:width .3s}
+label.f{display:block;font-size:.85rem;color:var(--ink2);margin:0 0 4px}
+.field{margin-bottom:14px}
+.field input{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:12px;background:#fff;font-size:1.1rem}
+.field input:focus{outline:none;border-color:var(--sage)}
+.found{font-size:.75rem;margin-left:6px;padding:1px 8px;border-radius:99px;background:var(--sage-soft);color:var(--sage-d)}
+.found.no{background:var(--clay-soft);color:var(--warn)}
+.fname{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:4px 0 16px;word-break:break-all}
+.fname svg{width:26px;height:26px;flex:none;stroke:var(--clay);fill:none;stroke-width:1.7}
+.fname b{font-size:1.05rem}
+.go{width:100%;border:0;border-radius:14px;padding:16px;background:var(--sage);color:#fff;font-weight:700;font-size:1.1rem;display:flex;align-items:center;justify-content:center;gap:10px}
+.go:disabled{opacity:.45}
+.go svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sub-btns{display:flex;gap:10px;margin-top:10px;flex-wrap:wrap}
+.ghost{flex:1;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:11px;font-size:.92rem;color:var(--ink2)}
+.done{text-align:center;padding:8px 0 4px}
+.done .check{width:56px;height:56px;border-radius:50%;background:var(--sage-soft);display:grid;place-items:center;margin:0 auto 8px}
+.done .check svg{width:30px;height:30px;stroke:var(--sage-d);fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+details{font-size:.85rem;color:var(--ink2)}
+details summary{cursor:pointer;padding:4px 0}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center;font-size:.78rem;color:var(--ink2)}
+.how div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 4px}
+.how em{display:block;font-style:normal;font-size:1.3rem}
+.dest{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:.92rem;background:var(--clay-soft);border-radius:12px;padding:10px 14px;margin:-6px 0 16px;color:var(--ink)}
+.dest svg{width:22px;height:22px;stroke:var(--clay);fill:none;stroke-width:1.8;stroke-linejoin:round;flex:none}
+.dest b{font-size:1.02rem}
+.dest .sep{color:var(--ink3)}
+.hint{display:flex;gap:10px;align-items:center;background:#fff;border:1px dashed var(--line);border-radius:12px;padding:10px 12px;font-size:.85rem;color:var(--ink2);margin-top:12px}
+.hint .sc{flex:none;display:inline-flex;align-items:center;gap:6px;background:#3d5a80;color:#fff;border-radius:10px;padding:5px 10px;font-weight:700;font-size:.8rem}
+.linkbtn{border:0;background:none;color:var(--sage-d);text-decoration:underline;padding:0;font-size:inherit}
+.upd{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom));z-index:20;background:var(--ink);color:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:92vw;font-size:.88rem}
+.upd button{border:0;border-radius:10px;padding:7px 12px;font-weight:700}
+.upd .y{background:var(--sage);color:#fff}.upd .n{background:transparent;color:#ccc}
+/* shortcut guide */
+.guide{position:fixed;inset:0;z-index:30;background:rgba(40,36,30,.45);display:flex;align-items:flex-end;justify-content:center}
+.guide .sheet{background:var(--bg);width:100%;max-width:760px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px max(16px,env(safe-area-inset-left)) calc(24px + env(safe-area-inset-bottom))}
+.guide h2{font-size:1.2rem;margin:0 0 4px}
+.flow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:.8rem;margin:10px 0 16px}
+.flow span{background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 9px}
+.flow i{color:var(--ink3);font-style:normal}
+.gstep{display:flex;gap:12px;margin:0 0 14px}
+.gstep .no{width:28px;height:28px;border-radius:50%;background:var(--sage);color:#fff;display:grid;place-items:center;font-weight:700;flex:none;font-size:.85rem}
+.gstep p{margin:2px 0 6px}
+.act{background:#fff;border:1px solid var(--line);border-left:5px solid #5b8def;border-radius:12px;padding:9px 12px;font-size:.88rem;margin:6px 0}
+.act.g{border-left-color:#e0a03c}.act.p{border-left-color:#8d6ad8}.act.r{border-left-color:#d9655b}
+.act b{display:block;font-size:.92rem}
+.chip{display:inline-block;background:#e7eefc;color:#3d63b8;border-radius:7px;padding:0 7px;margin:0 2px;font-weight:700}
+.note{font-size:.8rem;color:var(--warn);background:var(--clay-soft);border-radius:10px;padding:8px 10px;margin-top:6px}
+.foot{text-align:center;font-size:.75rem;color:var(--ink3);margin-top:18px}
+@media (max-width:420px){.big{min-height:104px;padding:16px 6px}.how{font-size:.72rem}}
+</style></head><body>
+<div class="wrap">
+<header>
+  <div class="logo"><svg viewBox="0 0 30 30" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h10l6 6v18H8z"/><path d="M18 3v6h6"/><path d="M12 17h8M12 21h5"/></svg></div>
+  <div><h1>ナマエスキャン</h1><p class="sub">ケアプランを撮ると「名前_日付.pdf」で保存</p>
+  <span class="safe"><i></i>読み取りはこの端末の中だけ・外へ送りません</span></div>
+</header>
+
+<section class="card" id="sGrab">
+  <p class="step"><b>1</b>ケアプランを入れる</p>
+  <button class="big main" id="btnFile" type="button"><svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v6M9 13l3 3 3-3"/></svg>スキャンしたPDFを選ぶ<small>「ファイル」アプリでスキャンしたもの</small></button>
+  <div class="grab">
+    <button class="big" id="btnCam" type="button"><svg viewBox="0 0 24 24"><path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13.5" r="3.8"/></svg>カメラで撮る<small>いま撮影する</small></button>
+    <button class="big" id="btnPic" type="button"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>写真から選ぶ<small>スマホで撮った写真も</small></button>
+  </div>
+  <input id="inCam" type="file" accept="image/*" capture="environment" hidden>
+  <input id="inPic" type="file" accept="image/*" multiple hidden>
+  <input id="inFile" type="file" accept="application/pdf,image/*" multiple hidden>
+  <div class="pages" id="pages" hidden></div>
+  <div class="how" id="how">
+    <div><em>📄</em>スキャンPDFか<br>写真を選ぶ</div>
+    <div><em>🔍</em>名前と<br>作成年月日を読む</div>
+    <div><em>📁</em>「ファイル」に<br>名前を付けて保存</div>
+  </div>
+</section>
+
+<section class="card" id="sCheck" hidden>
+  <p class="step"><b>2</b>名前と日付をたしかめる</p>
+  <div class="status" id="status"><div class="spin"></div><span id="stTxt">準備しています…</span><div class="bar"><i id="stBar"></i></div></div>
+  <div class="field"><label class="f" for="inName">利用者名 <span class="found" id="fName" hidden></span></label>
+    <input id="inName" list="nameList" autocomplete="off" placeholder="例：山田花子"><datalist id="nameList"></datalist></div>
+  <div class="field"><label class="f" for="inDate">作成年月日 <span class="found" id="fDate" hidden></span></label>
+    <input id="inDate" type="date"></div>
+  <label class="f">保存するファイル名</label>
+  <div class="fname"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/></svg><b id="outName">—</b></div>
+  <div class="dest"><svg viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>保存先：<span>このiPad内</span><span class="sep">›</span><span>利用者フォルダ</span><span class="sep">›</span><b id="outFolder">—</b></div>
+  <button class="go" id="btnSave" type="button" disabled><svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v3h16v-3"/></svg>保存する</button>
+  <div class="hint"><span class="sc">⚡ ケアプラン保存</span><span>出てきた画面でこれを押すと、名前のフォルダに入ります。<button class="linkbtn" type="button" data-guide>はじめての方はこちら</button></span></div>
+  <div class="sub-btns"><button class="ghost" id="btnReread" type="button">もう一度読む</button><button class="ghost" id="btnReset" type="button">やめて最初から</button></div>
+</section>
+
+<section class="card" id="sDone" hidden>
+  <div class="done"><div class="check"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+  <p style="margin:0 0 4px"><b id="doneName"></b></p><p class="sub" style="margin:0 0 14px">「ケアプラン保存」を押していれば、<b id="doneFolder"></b> のフォルダに入っています</p></div>
+  <button class="go" id="btnNext" type="button">次のケアプランへ</button>
+  <div class="sub-btns"><button class="ghost" id="btnAgain" type="button">もう一度保存する</button></div>
+</section>
+
+<details class="card"><summary>使い方・設定</summary>
+  <p>・iPadの「ファイル」アプリ（…→「書類をスキャン」）でスキャンしたPDFを選ぶのがいちばんかんたんです。PDFは中身を変えず、名前だけ変えて保存します（元のスキャンファイルは残るので、いらなければ消してください）。<br>
+  ・スマホで撮った写真や、その場でカメラで撮ったものは、PDFにまとめて保存します。<br>
+  ・第1表（居宅サービス計画書（1））が入っていると、「利用者名」と「作成年月日」を読み取ります。<br>
+  ・読み取りがまちがっていたら、その場で直してから保存してください。<br>
+  ・保存すると、名前をこの端末に覚えて、次から候補に出したり、読みまちがいを近い名前に合わせたりします（端末の外には出ません）。<br>
+  ・ホーム画面に追加すると、アプリのように使えます（共有ボタン→「ホーム画面に追加」）。</p>
+  <p>覚えている名前：<span id="nameCount">0</span>人　<button class="ghost" id="btnForget" type="button" style="flex:none;padding:4px 12px">覚えた名前を全部消す</button></p>
+</details>
+<p style="text-align:center;margin:0 0 6px"><button class="linkbtn" type="button" data-guide>「ケアプラン保存」ショートカットの作り方</button></p>
+<p class="foot" id="ver"></p>
+<div class="upd" id="upd" hidden><span id="updTxt">新しいバージョンがあります</span><button class="y" id="updGo" type="button">更新</button><button class="n" id="updNo" type="button">あとで</button></div>
+<div class="guide" id="guide" hidden><div class="sheet">
+  <h2>「ケアプラン保存」ショートカットの作り方</h2>
+  <p class="sub">最初に1回だけ。iPadの「ショートカット」アプリで作ります（5分くらい）。</p>
+  <div class="flow"><span>📄 ナマエスキャン</span><i>→</i><span>山田花子_20241128.pdf</span><i>→</i><span>⚡ ケアプラン保存</span><i>→</i><span>📁 山田花子</span></div>
+  <div class="gstep"><div class="no">1</div><div><p>「ショートカット」アプリを開いて、右上の <b>＋</b> を押す。上の名前を <b>ケアプラン保存</b> にする。</p></div></div>
+  <div class="gstep"><div class="no">2</div><div><p>下の <b>ⓘ（詳細）</b> を押して、<b>「共有シートに表示」をオン</b>。</p>
+    <div class="act r"><b>共有シートからの入力を受け取る</b>入力の種類：<span class="chip">ファイル</span><span class="chip">PDF</span> だけ残す</div></div></div>
+  <div class="gstep"><div class="no">3</div><div><p>アクションを検索して、次の順に入れる。</p>
+    <div class="act"><b>① ファイルの詳細を取得</b><span class="chip">ショートカットの入力</span> の <span class="chip">名前</span> を取得</div>
+    <div class="act g"><b>② テキストを分割</b><span class="chip">ファイルの詳細</span> を <span class="chip">カスタム</span>「 _ 」（アンダーバー）で分割</div>
+    <div class="act g"><b>③ リストから項目を取得</b><span class="chip">最初の項目</span> を <span class="chip">分割されたテキスト</span> から取得 → これが利用者名</div>
+    <div class="act p"><b>④ ファイルを保存</b><span class="chip">ショートカットの入力</span> を保存<br>「保存先を尋ねる」：<b>オフ</b><br>保存先：<b>このiPad内</b>の、<b>利用者さんのフォルダが並んでいるフォルダ</b><br>サブパス：<span class="chip">リストからの項目</span> のあとに「/」<br>「上書き」：オフ</div>
+    <div class="act r"><b>⑤ 通知を表示</b>「<span class="chip">リストからの項目</span> のフォルダに保存しました」</div></div></div>
+  <div class="gstep"><div class="no">4</div><div><p>右上の <b>完了</b>。ナマエスキャンで「保存する」を押すと、出てくる画面の下のほうに <b>ケアプラン保存</b> が出ます（出ないときは「アクションを編集」から追加）。</p>
+    <div class="note">・フォルダ名は、アプリのファイル名と同じ書き方（例：<b>山田花子</b>、姓と名の間を空けない）にしておくと、同じフォルダに入ります。<br>・まだフォルダがない人は、新しくフォルダが作られます。最初に、まだフォルダのない名前で1回ためして、できたフォルダの場所を確かめてください。</div></div></div>
+  <button class="go" type="button" id="guideClose">閉じる</button>
+</div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="../shared/fix-text.js"></script>
+<script>
+const APP_VERSION = '1.0.0', APP_DATE = '2026-12-15';
+const $ = s => document.querySelector(s);
+$('#ver').textContent = `ナマエスキャン バージョン ${APP_VERSION}（${APP_DATE}）`;
+
+// ---------------- pages ----------------
+const pages = []; // {canvas, rot, rows?(text already in the PDF)}
+let readIdx = -1, readToken = 0, lastFile = null;
+let origPdf = null; // one PDF chosen as it is: saved unchanged, only the name changes
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+$('#btnCam').onclick = () => $('#inCam').click();
+$('#btnPic').onclick = () => $('#inPic').click();
+$('#btnFile').onclick = () => $('#inFile').click();
+$('#inFile').onchange = e => addFiles(e.target.files, e.target);
+$('#inCam').onchange = e => addFiles(e.target.files, e.target);
+$('#inPic').onchange = e => addFiles(e.target.files, e.target);
+
+async function loadImage(file){
+  let src;
+  try { src = await createImageBitmap(file, { imageOrientation: 'from-image' }); }
+  catch (_) {
+    src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('画像を開けませんでした')); im.src = URL.createObjectURL(file); });
+  }
+  const w = src.width, h = src.height, k = Math.min(1, 3000 / Math.max(w, h));
+  const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(src, 0, 0, c.width, c.height);
+  if (src.close) src.close();
+  return c;
+}
+const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
+// the pages of a PDF as pictures (and the text, when the PDF already has it)
+async function loadPdf(file){
+  if (!window.pdfjsLib) throw new Error('PDFを開く部品を読み込めませんでした（ネットにつながっているか確かめてください）');
+  const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
+  const out = [];
+  for (let n = 1; n <= Math.min(pdf.numPages, 30); n++){
+    const pg = await pdf.getPage(n), v1 = pg.getViewport({ scale: 1 }), s = Math.min(4, 3000 / Math.max(v1.width, v1.height)), vp = pg.getViewport({ scale: s });
+    const c = document.createElement('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+    await pg.render({ canvasContext: ctx, viewport: vp }).promise;
+    let rows = null;
+    try {
+      const tc = await pg.getTextContent(), items = tc.items.filter(it => it.str && it.str.trim()).map(it => { const t = pdfjsLib.Util.transform(vp.transform, it.transform); const h = Math.hypot(t[2], t[3]) || 10; return { text: it.str, confidence: 99, bbox: { x0: t[4], y0: t[5] - h, x1: t[4] + (it.width || 0) * s, y1: t[5] } }; });
+      if (items.reduce((a, it) => a + it.text.length, 0) >= 30) rows = rowsOf(items);
+    } catch (_) {}
+    out.push({ canvas: c, rot: 0, rows });
+  }
+  return out;
+}
+async function addFiles(list, input){
+  const files = [...(list || [])].filter(f => isPdf(f) || /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
+  input.value = '';
+  if (!files.length) return;
+  const wasEmpty = pages.length === 0;
+  origPdf = wasEmpty && files.length === 1 && isPdf(files[0]) ? files[0] : null;
+  if (!wasEmpty || files.length > 1) origPdf = null;
+  $('#sDone').hidden = true; $('#sCheck').hidden = false;
+  setStatus('busy', 'ファイルを開いています…', 0);
+  for (const f of files){
+    try { if (isPdf(f)) pages.push(...await loadPdf(f)); else pages.push({ canvas: await loadImage(f), rot: 0 }); }
+    catch (e) { console.error(e); alert('このファイルは開けませんでした：' + f.name + '\n' + ((e && e.message) || '')); }
+  }
+  if (!pages.length){ resetAll(); return; }
+  drawPages();
+  if (wasEmpty || readIdx < 0 || !$('#inName').value) startRead();
+  else updateName();
+}
+function rotated(p){
+  const s = p.canvas, deg = p.rot; if (!deg) return s;
+  const c = document.createElement('canvas'), sw = deg === 90 || deg === 270;
+  c.width = sw ? s.height : s.width; c.height = sw ? s.width : s.height;
+  const x = c.getContext('2d'); x.translate(c.width / 2, c.height / 2); x.rotate(deg * Math.PI / 180); x.drawImage(s, -s.width / 2, -s.height / 2);
+  return c;
+}
+function drawPages(){
+  const box = $('#pages'); box.innerHTML = ''; box.hidden = !pages.length; $('#how').hidden = !!pages.length;
+  pages.forEach((p, i) => {
+    const d = document.createElement('div'); d.className = 'pg' + (i === readIdx ? ' read' : '');
+    const r = rotated(p), cv = document.createElement('canvas'), k = 240 / Math.max(r.width, r.height);
+    cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k); cv.getContext('2d').drawImage(r, 0, 0, cv.width, cv.height);
+    d.appendChild(cv);
+    if (i === readIdx){ const t = document.createElement('span'); t.className = 'tag'; t.textContent = 'ここを読んだ'; d.appendChild(t); }
+    const tools = document.createElement('div'); tools.className = 'tools';
+    tools.innerHTML = `<button type="button" aria-label="回す">↻</button><span>${i + 1}枚目</span><button type="button" aria-label="消す">✕</button>`;
+    const [bRot, , bDel] = tools.children;
+    bRot.onclick = () => { p.rot = (p.rot + 90) % 360; origPdf = null; drawPages(); };
+    bDel.onclick = () => { origPdf = null; pages.splice(i, 1); if (readIdx === i) readIdx = -1; else if (readIdx > i) readIdx--; drawPages(); if (!pages.length) resetAll(); };
+    d.appendChild(tools); box.appendChild(d);
+  });
+  const add = document.createElement('div'); add.className = 'pg'; add.style.cssText = 'display:grid;place-items:center;cursor:pointer;min-height:118px';
+  add.innerHTML = '<div style="font-size:1.6rem;color:var(--sage-d)">＋</div><div>ページを追加</div>';
+  add.onclick = () => $('#inCam').click();
+  box.appendChild(add);
+}
+
+// ---------------- OCR (same parts as スミヌリ, served from the parent folder) ----------------
+let readerP = null;
+function getReader(){
+  if (readerP) return readerP;
+  const base = new URL('../', document.baseURI).href;
+  readerP = (async () => {
+    if (!window.Tesseract) throw new Error('文字読み取りの部品を読み込めませんでした（ネットにつながっているか確かめてください）');
+    const w = await Tesseract.createWorker('jpn', 1, {
+      workerPath: base + 'boot.js', corePath: base, langPath: base.replace(/\/$/, ''),
+      workerBlobURL: false, gzip: true, cacheMethod: 'write', cachePath: 'sumi-ocr-v1',
+      logger: m => { if (onProg) onProg(m); }
+    });
+    await w.setParameters({ tessedit_pageseg_mode: '11' });
+    return w;
+  })();
+  readerP.catch(() => { readerP = null; });
+  return readerP;
+}
+let onProg = null;
+setTimeout(() => { getReader().catch(() => {}); }, 300); // get ready in the background
+
+// How many degrees the text lines lean (−6…6): the angle at which dark pixels line up into the sharpest rows.
+function skewAngle(canvas){
+  const k = Math.min(1, 900 / Math.max(canvas.width, canvas.height)), W = Math.round(canvas.width * k), H = Math.round(canvas.height * k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d', { willReadFrequently:true });
+  ctx.drawImage(canvas, 0, 0, W, H); const d = ctx.getImageData(0, 0, W, H).data; c.width = c.height = 0;
+  const gray = new Uint8Array(W * H); let sum = 0; for (let j = 0, i = 0; j < gray.length; j++, i += 4){ gray[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000; sum += gray[j]; }
+  // ink = clearly darker than its surroundings (a coarse local mean), so shadows don't count
+  const R = 12, ii = new Float64Array((W + 1) * (H + 1));
+  for (let y = 1; y <= H; y++){ let row = 0; for (let x = 1; x <= W; x++){ row += gray[(y - 1) * W + x - 1]; ii[y * (W + 1) + x] = ii[(y - 1) * (W + 1) + x] + row; } }
+  const pts = [];
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1){
+    const x0 = Math.max(0, x - R), x1 = Math.min(W, x + R + 1), y0 = Math.max(0, y - R), y1 = Math.min(H, y + R + 1);
+    const mean = (ii[y1 * (W + 1) + x1] - ii[y0 * (W + 1) + x1] - ii[y1 * (W + 1) + x0] + ii[y0 * (W + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+    if (gray[y * W + x] < mean * 0.8) pts.push(x, y);
+  }
+  if (pts.length < 400) return 0;
+  const score = deg => {
+    const a = deg * Math.PI / 180, sn = Math.sin(a), cs = Math.cos(a), off = W, bins = new Float64Array(H + 2 * W);
+    for (let i = 0; i < pts.length; i += 2){ const yy = Math.round(-pts[i] * sn + pts[i + 1] * cs) + off; if (yy >= 0 && yy < bins.length) bins[yy]++; }
+    let s2 = 0; for (const v of bins) s2 += v * v; return s2;
+  };
+  let best = 0, bestS = score(0);
+  for (let deg = -6; deg <= 6.001; deg += 0.5){ const sc = score(deg); if (sc > bestS){ bestS = sc; best = deg; } }
+  for (let deg = best - 0.4; deg <= best + 0.401; deg += 0.1){ const sc = score(deg); if (sc > bestS){ bestS = sc; best = deg; } }
+  return Math.abs(best) < 0.3 ? 0 : best;
+}
+// turn the picture so its text lines are level (photos are rarely held perfectly straight)
+function level(canvas){
+  const deg = skewAngle(canvas); if (!deg) return canvas;
+  const a = -deg * Math.PI / 180, c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height;
+  const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height);
+  ctx.translate(c.width / 2, c.height / 2); ctx.rotate(a); ctx.drawImage(canvas, -canvas.width / 2, -canvas.height / 2);
+  return c;
+}
+// prepare a picture for reading: gray, contrast, black/white against local brightness, wipe table rules
+function prep(src, region){
+  const sx = 0, sy = 0, sw = src.width, sh = Math.round(src.height * (region || 1));
+  const T = (region || 1) < 1 ? 3400 : 2600, k = Math.min(2.5, T / Math.max(sw, sh));
+  const c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k);
+  const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data, W = c.width, H = c.height, n = W * H;
+  const hist = new Uint32Array(256);
+  for (let i = 0; i < d.length; i += 4){ const y = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 | 0; d[i] = y; hist[y]++; }
+  let bright = 0; for (let v = 245; v < 256; v++) bright += hist[v];
+  if (bright < n * 0.35){ // a photo: decide ink against the brightness around each pixel
+    const r = Math.max(8, Math.round(Math.min(W, H) / 24)), ii = new Float64Array((W + 1) * (H + 1));
+    for (let y = 1; y <= H; y++){ let row = 0; for (let x = 1; x <= W; x++){ row += d[((y - 1) * W + x - 1) * 4]; ii[y * (W + 1) + x] = ii[(y - 1) * (W + 1) + x] + row; } }
+    for (let y = 0; y < H; y++){ const y0 = Math.max(0, y - r), y1 = Math.min(H, y + r + 1);
+      for (let x = 0; x < W; x++){ const x0 = Math.max(0, x - r), x1 = Math.min(W, x + r + 1);
+        const m = (ii[y1 * (W + 1) + x1] - ii[y0 * (W + 1) + x1] - ii[y1 * (W + 1) + x0] + ii[y0 * (W + 1) + x0]) / ((x1 - x0) * (y1 - y0));
+        d[(y * W + x) * 4 + 1] = d[(y * W + x) * 4] < m * 0.88 ? 0 : 255; } }
+    for (let i = 0; i < d.length; i += 4) d[i] = d[i + 2] = d[i + 1];
+  } else {
+    let lo = 0, acc = 0; for (; lo < 200; lo++){ acc += hist[lo]; if (acc > n * 0.01) break; }
+    const span = Math.max(30, 245 - lo);
+    for (let i = 0; i < d.length; i += 4){ let v = (d[i] - lo) * 255 / span; v = v < 0 ? 0 : v > 255 ? 255 : v; d[i] = d[i + 1] = d[i + 2] = v; }
+  }
+  // long straight dark runs are table rules: wipe them
+  const dark = i => d[i] < 140, hMin = Math.max(120, W * 0.06), vMin = Math.max(90, H * 0.05), wipe = [];
+  for (let y = 0; y < H; y++){ let run = 0; for (let x = 0; x <= W; x++){ if (x < W && dark((y * W + x) * 4)){ run++; continue; } if (run >= hMin) wipe.push([x - run, y, run, 1]); run = 0; } }
+  for (let x = 0; x < W; x++){ let run = 0; for (let y = 0; y <= H; y++){ if (y < H && dark((y * W + x) * 4)){ run++; continue; } if (run >= vMin) wipe.push([x, y - run, 1, run]); run = 0; } }
+  for (const [x0, y0, w, h] of wipe) for (let y = Math.max(0, y0 - 1); y < Math.min(H, y0 + h + 1); y++) for (let x = Math.max(0, x0 - 1); x < Math.min(W, x0 + w + 1); x++){ const i = (y * W + x) * 4; d[i] = d[i + 1] = d[i + 2] = 255; }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+function words(data){
+  if (data.words && data.words.length) return data.words;
+  const out = []; (data.blocks || []).forEach(b => (b.paragraphs || []).forEach(p => (p.lines || []).forEach(l => (l.words || []).forEach(w => out.push(w))))); return out;
+}
+// group words into rows across the whole width (a label and its value can be far apart on a form)
+function rowsOf(ws){
+  const items = ws.map(w => ({ t: (w.text || '').replace(/\s+/g, ''), b: w.bbox, c: w.confidence })).filter(w => w.t && !/^[|｜_—=\-~〜]+$/.test(w.t));
+  items.sort((a, b) => (a.b.y0 + a.b.y1) - (b.b.y0 + b.b.y1));
+  const rows = [];
+  for (const w of items){
+    const cy = (w.b.y0 + w.b.y1) / 2, h = w.b.y1 - w.b.y0;
+    const r = rows.find(r => Math.abs(r.cy - cy) < Math.max(h, r.h) * 0.55);
+    if (r){ r.ws.push(w); r.cy = (r.cy * (r.ws.length - 1) + cy) / r.ws.length; r.h = Math.max(r.h, h); } else rows.push({ cy, h, ws: [w] });
+  }
+  rows.sort((a, b) => a.cy - b.cy);
+  return rows.map(r => { r.ws.sort((a, b) => a.b.x0 - b.b.x0);
+    let s = ''; r.ws.forEach((w, i) => { if (i && w.b.x0 - r.ws[i - 1].b.x1 > r.h * 0.45) s += ' '; s += w.t; });
+    return clean(s); });
+}
+const clean = s => { s = s.normalize('NFKC').replace(/\s+/g, ' ').trim(); return window.SumiFix ? SumiFix.fixText(s) : s; };
+const ns = s => s.replace(/ /g, '');
+
+// ---------------- finding the name and the date ----------------
+const ERA = { '令和': 2018, 'R': 2018, '平成': 1988, 'H': 1988, '昭和': 1925, 'S': 1925 };
+function numFix(s){ return s.replace(/[oOＯ〇]/g, '0').replace(/[lI|｜]/g, '1').replace(/元/g, '1'); }
+function parseDate(s){
+  s = numFix(s);
+  let m = s.match(/(20\d\d)[年\/\.\-](\d{1,2})[月\/\.\-](\d{1,2})/);
+  if (m) return mk(+m[1], +m[2], +m[3]);
+  m = s.match(/(令和|平成|R|H|令|和)?(\d{1,2})[年午牛\/\.\-](\d{1,2})[月日用\/\.\-](\d{1,2})/);
+  if (m){ const base = ERA[m[1]] || (m[1] === '令' || m[1] === '和' ? 2018 : 2018); return mk(base + +m[2], +m[3], +m[4]); }
+  return null;
+  function mk(y, mo, d){ if (mo < 1 || mo > 12 || d < 1 || d > 31 || y < 2000 || y > 2100) return null; return `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+}
+function findDate(rows){
+  rows = rows.map(ns);
+  const labels = [/作成年月日/, /作成(年月)?日/, /計画作成[(（]?変更[)）]?日/, /作成[(（]?変更[)）]?日/];
+  for (const re of labels) for (let i = 0; i < rows.length; i++){
+    const r = rows[i], m = r.match(re); if (!m || /初回/.test(r.slice(Math.max(0, m.index - 14), m.index))) continue;
+    const d = parseDate(r.slice(m.index + m[0].length, m.index + m[0].length + 24)) || parseDate((rows[i + 1] || '').slice(0, 24));
+    if (d) return d;
+  }
+  // last resort: the first 令和 date that is not a birthday, a start date or a period
+  for (const r of rows){ if (/生年月日|有効期間|初回|認定日|昭和|大正/.test(r)) continue; const d = parseDate(r); if (d && /令和|R\d/.test(numFix(r))) return d; }
+  return null;
+}
+const NAME_LABEL = /(利用者氏名|利用者名|被保険者氏名|利用者|氏名)/;
+const STOP = /(殿|頑|殴|段|股|毀|般|穀|様|さん|生年月日|生年|年月日|住所|性別|男|女|昭和|大正|平成|令和|\d)/;
+function findName(rows){
+  for (let i = 0; i < rows.length; i++){
+    const r = rows[i], m = r.match(NAME_LABEL); if (!m) continue;
+    if (/作成者|計画作成|介護支援専門員|家族|担当/.test(r.slice(Math.max(0, m.index - 10), m.index + m[0].length))) continue;
+    let rest = r.slice(m.index + m[0].length).replace(/^[ :：・\-]+/, '');
+    if (!rest || STOP.test(rest[0])) rest = (rows[i + 1] || '').trim();
+    // take the words of the name: stop at 殿/生年月日…, and a lone letter after the name is 殿 misread
+    let nm = '';
+    for (let tok of rest.split(' ')){
+      const s = tok.search(STOP), cut = s >= 0 ? tok.slice(0, s) : tok;
+      const t = cut.replace(/[^一-鿿々〆ヶぁ-ゖァ-ヺー]/g, '');
+      if (t.length === 1 && nm.length >= 2 && !/[々]/.test(t)) break;
+      nm += t;
+      if (s >= 0 || nm.length >= 8) break;
+    }
+    nm = nm.slice(0, 10);
+    if (nm.length >= 2) return nm;
+  }
+  return null;
+}
+// match a misread name to one this device already knows (one or two letters off)
+function dist(a, b){ a = [...a]; b = [...b]; const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return dp[a.length][b.length]; }
+function knownMatch(nm){
+  const list = names(); if (list.includes(nm)) return nm;
+  let best = null, bd = 9; for (const k of list){ const dd = dist(nm, k); if (dd < bd){ bd = dd; best = k; } }
+  return best && bd <= Math.max(1, Math.floor(best.length / 3)) ? best : null;
+}
+
+async function readPage(canvas, region){
+  const w = await getReader();
+  const pc = prep(level(canvas), region);
+  const { data } = await w.recognize(pc, {}, { blocks: true, text: true });
+  pc.width = pc.height = 0;
+  const ws = words(data); let good = 0;
+  for (const x of ws) if (x.confidence >= 60 && /[぀-ヿ一-鿿0-9]/.test(x.text || '')) good += [...x.text].length;
+  const rows = rowsOf(ws);
+  return { rows, good, name: findName(rows), date: findDate(rows) };
+}
+async function startRead(){
+  const token = ++readToken;
+  setStatus('busy', '文字読み取りの準備をしています…（初回は少し時間がかかります）', 0);
+  $('#btnSave').disabled = true;
+  try {
+    await getReader();
+    let found = { name: null, date: null }, at = -1;
+    const order = pages.map((_, i) => i).slice(0, 4);
+    outer: for (const i of order){
+      const p = pages[i];
+      for (const deg of [p.rot, ...[0, 90, 270, 180].filter(d => d !== p.rot)]){
+        if (token !== readToken) return;
+        setStatus('busy', `${i + 1}枚目を読んでいます…`, 0);
+        onProg = m => { if (m.status === 'recognizing text') setBar(m.progress); };
+        if (p.rows && deg === p.rot){ const r = { name: findName(p.rows), date: findDate(p.rows) }; if (r.name || r.date){ found = r; at = i; break outer; } }
+        const src = rotated({ canvas: p.canvas, rot: deg });
+        let r = await readPage(src, 0.5); // name and date are in the top half of 第1表
+        if (!(r.name && r.date) && r.good >= 30) { const r2 = await readPage(src, 1); r = { ...r2, name: r.name || r2.name, date: r.date || r2.date, good: Math.max(r.good, r2.good) }; }
+        if (r.name || r.date){ if (deg !== p.rot){ p.rot = deg; origPdf = null; } found = r; at = i; break outer; }
+        if (r.good >= 30) break; // it reads fine this way up; just not a 第1表
+      }
+    }
+    if (token !== readToken) return;
+    onProg = null; readIdx = at; drawPages();
+    let note = '';
+    if (found.name){ const k = knownMatch(found.name); if (k && k !== found.name){ note = `（「${found.name}」と読めたので、覚えている名前に合わせました）`; found.name = k; } }
+    if (!$('#inName').dataset.touched) $('#inName').value = found.name || '';
+    if (!$('#inDate').dataset.touched) $('#inDate').value = found.date || '';
+    tag('#fName', !!found.name); tag('#fDate', !!found.date);
+    if (found.name && found.date) setStatus('ok', '名前と日付を読み取りました。合っているか見てください' + note);
+    else if (found.name || found.date) setStatus('warn', (found.name ? '日付' : '名前') + 'が読み取れませんでした。入力してください' + note);
+    else setStatus('warn', '読み取れませんでした。名前と日付を入力してください（明るい所で、まっすぐ撮ると読みやすくなります）');
+  } catch (e) {
+    console.error(e); onProg = null;
+    setStatus('warn', (e && e.message) || '読み取りに失敗しました。名前と日付を入力してください');
+  }
+  updateName();
+}
+function tag(sel, ok){ const t = $(sel); t.hidden = false; t.className = 'found' + (ok ? '' : ' no'); t.textContent = ok ? '読み取り' : '読めず'; }
+function setStatus(kind, txt, bar){
+  const s = $('#status'); s.className = 'status' + (kind === 'ok' ? ' ok' : kind === 'warn' ? ' warn' : '');
+  s.querySelector('.spin').hidden = kind !== 'busy'; s.querySelector('.bar').hidden = kind !== 'busy';
+  $('#stTxt').textContent = txt; if (bar != null) setBar(bar);
+}
+function setBar(v){ $('#stBar').style.width = Math.round(v * 100) + '%'; }
+
+// ---------------- file name ----------------
+function fileName(){
+  const nm = $('#inName').value.normalize('NFKC').replace(/[\s　]+/g, '').replace(/[\\/:*?"<>|]/g, '');
+  const d = $('#inDate').value.replace(/-/g, '');
+  if (!nm && !d) return '';
+  return [nm || '名前なし', d || '日付なし'].join('_') + '.pdf';
+}
+function updateName(){ const f = fileName(); $('#outName').textContent = f || '—'; $('#outFolder').textContent = f ? f.split('_')[0] : '—'; $('#btnSave').disabled = !f || !pages.length; }
+['#inName', '#inDate'].forEach(s => $(s).addEventListener('input', e => { e.target.dataset.touched = '1'; updateName(); }));
+
+// ---------------- PDF (the photos as they are, one per page) ----------------
+function jpegBytes(canvas){
+  const k = Math.min(1, 2400 / Math.max(canvas.width, canvas.height));
+  const c = document.createElement('canvas'); c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k);
+  const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(canvas, 0, 0, c.width, c.height);
+  const b64 = c.toDataURL('image/jpeg', 0.82).split(',')[1], bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  return { u, w: c.width, h: c.height };
+}
+function makePdf(cs){
+  const enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const put = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, body) => { offs[n] = len; put(`${n} 0 obj\n`); body(); put('\nendobj\n'); };
+  put('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+  const N = cs.length, kids = [];
+  for (let i = 0; i < N; i++) kids.push(`${3 + i * 3} 0 R`);
+  obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2, () => put(`<< /Type /Pages /Kids [${kids.join(' ')}] /Count ${N} >>`));
+  cs.forEach((c, i) => {
+    const im = jpegBytes(c), long = 842, s = long / Math.max(im.w, im.h), pw = +(im.w * s).toFixed(2), ph = +(im.h * s).toFixed(2);
+    const pn = 3 + i * 3, cn = pn + 1, inn = pn + 2, stream = `q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    obj(pn, () => put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${inn} 0 R >> >> /Contents ${cn} 0 R >>`));
+    obj(cn, () => { put(`<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`); });
+    obj(inn, () => { put(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.u.length} >>\nstream\n`); put(im.u); put('\nendstream'); });
+  });
+  const total = 3 + N * 3, xref = len;
+  let x = `xref\n0 ${total}\n0000000000 65535 f \n`; for (let i = 1; i < total; i++) x += String(offs[i]).padStart(10, '0') + ' 00000 n \n';
+  put(x + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  return new Blob(parts, { type: 'application/pdf' });
+}
+
+async function save(){
+  const name = fileName(); if (!name) return;
+  const file = new File([origPdf ? origPdf : makePdf(pages.map(rotated))], name, { type: 'application/pdf' });
+  lastFile = file;
+  const ok = await deliver(file);
+  if (!ok) return;
+  remember($('#inName').value.normalize('NFKC').replace(/[\s　]+/g, ''));
+  $('#doneName').textContent = name; $('#doneFolder').textContent = name.split('_')[0];
+  $('#sCheck').hidden = true; $('#sDone').hidden = false;
+}
+async function deliver(file){
+  if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches){
+    try { await navigator.share({ files: [file] }); return true; }
+    catch (e) { if (e && e.name === 'AbortError') return false; }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  return true;
+}
+$('#btnSave').onclick = save;
+$('#btnAgain').onclick = () => { if (lastFile) deliver(lastFile); };
+$('#btnReread').onclick = () => { delete $('#inName').dataset.touched; delete $('#inDate').dataset.touched; startRead(); };
+$('#btnReset').onclick = () => resetAll();
+$('#btnNext').onclick = () => resetAll();
+function resetAll(){
+  readToken++; pages.length = 0; readIdx = -1; lastFile = null; origPdf = null;
+  $('#inName').value = ''; $('#inDate').value = ''; delete $('#inName').dataset.touched; delete $('#inDate').dataset.touched;
+  $('#fName').hidden = $('#fDate').hidden = true;
+  drawPages(); $('#sCheck').hidden = true; $('#sDone').hidden = true; updateName();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ---------------- names this device remembers ----------------
+const KEY = 'namae-scan-names';
+function names(){ try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (_) { return []; } }
+function remember(n){ if (!n || n.length < 2) return; const l = names().filter(x => x !== n); l.unshift(n); localStorage.setItem(KEY, JSON.stringify(l.slice(0, 300))); showNames(); }
+function showNames(){ const l = names(); $('#nameList').innerHTML = l.map(n => `<option value="${n.replace(/[&<>"]/g, '')}">`).join(''); $('#nameCount').textContent = l.length; }
+$('#btnForget').onclick = () => { if (confirm('この端末で覚えた名前を全部消しますか？')){ localStorage.removeItem(KEY); showNames(); } };
+showNames();
+document.querySelectorAll('[data-guide]').forEach(b => b.onclick = () => { $('#guide').hidden = false; });
+$('#guideClose').onclick = () => { $('#guide').hidden = true; };
+$('#guide').onclick = e => { if (e.target.id === 'guide') $('#guide').hidden = true; };
+
+// ---------------- auto-update (same way as スミヌリ) ----------------
+function newer(a, b){ const x = a.split('.').map(Number), y = b.split('.').map(Number); for (let i = 0; i < 3; i++){ if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
+function goLatest(v){ location.replace(location.pathname + '?v=' + encodeURIComponent(v) + '&t=' + Date.now().toString(36)); }
+let updDismissed = null;
+async function checkUpdate(){
+  if (location.protocol !== 'https:' && location.hostname !== 'localhost') return;
+  let info;
+  try { const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; info = await r.json(); } catch (e) { return; }
+  if (!info || !info.version || !newer(info.version, APP_VERSION)) return;
+  let tried = null; try { tried = sessionStorage.getItem('namae-upd'); } catch (e) {}
+  const busy = pages.length > 0;
+  if (!busy && tried !== info.version){ try { sessionStorage.setItem('namae-upd', info.version); } catch (e) {} goLatest(info.version); return; }
+  if (updDismissed === info.version) return;
+  $('#updTxt').textContent = `新しいバージョン ${info.version} があります` + (busy ? '（保存してから更新してください）' : '');
+  $('#updGo').onclick = () => goLatest(info.version);
+  $('#updNo').onclick = () => { updDismissed = info.version; $('#upd').hidden = true; };
+  $('#upd').hidden = false;
+}
+checkUpdate();
+let lastCheck = 0;
+const checkSoon = () => { if (Date.now() - lastCheck < 20000) return; lastCheck = Date.now(); checkUpdate(); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkSoon(); });
+window.addEventListener('pageshow', checkSoon); window.addEventListener('focus', checkSoon); window.addEventListener('online', checkSoon);
+setInterval(checkUpdate, 5 * 60 * 1000);
+// after a finished save, check again (a good moment to switch)
+$('#btnNext').addEventListener('click', () => setTimeout(checkUpdate, 300));
+</script>
+</body></html>

@@ -1,0 +1,15 @@
+{
+  "name": "ナマエスキャン",
+  "short_name": "ナマエスキャン",
+  "description": "ケアプランを撮ると、利用者名と作成年月日を読み取って名前を付けて保存するアプリ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f2ede4",
+  "theme_color": "#f2ede4",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
