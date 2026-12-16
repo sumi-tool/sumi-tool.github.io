@@ -170,6 +170,27 @@ details li{margin-bottom:6px}
 .act b{display:block;font-size:.9rem;margin-bottom:2px}
 .chip{display:inline-block;background:#e9effb;color:#3d63b8;border-radius:7px;padding:0 7px;margin:1px 2px;font-weight:500}
 .note{font-size:.8rem;color:var(--warn);background:var(--sand-soft);border-radius:12px;padding:10px 12px;margin-top:8px}
+/* scan editor */
+.scan{position:fixed;inset:0;z-index:40;background:#141413;color:#f5f2ed;display:flex;flex-direction:column;padding:max(14px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) calc(14px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.scan-top{text-align:center;padding:4px 0 10px}
+.scan-top b{display:block;font-size:1.02rem;letter-spacing:.04em}
+.scan-top small{display:block;font-size:.78rem;color:#b9b7b0;margin-top:2px}
+.scan-stage{flex:1;min-height:0;display:grid;place-items:center}
+.scan-box{position:relative;touch-action:none}
+.scan-box canvas{display:block;width:100%;height:100%;border-radius:4px}
+.scan-box svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.scan-box polygon{fill:rgba(200,240,60,.16);stroke:var(--lime);stroke-width:2.5;vector-effect:non-scaling-stroke}
+.scan-box .hd{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;touch-action:none;cursor:grab}
+.scan-box .hd::after{content:"";position:absolute;inset:11px;border-radius:50%;background:rgba(20,20,19,.35);border:3px solid var(--lime);box-shadow:0 2px 8px rgba(0,0,0,.4)}
+.scan-box .hd.on::after{inset:6px;background:rgba(200,240,60,.25)}
+.scan-mode{display:flex;justify-content:center;gap:6px;margin:12px 0 10px}
+.scan-mode button{border:1px solid rgba(255,255,255,.18);background:transparent;color:#d9d7d0;border-radius:99px;padding:7px 16px;font-size:.82rem}
+.scan-mode button.on{background:#f5f2ed;color:var(--ink);border-color:#f5f2ed}
+.scan-btns{display:flex;gap:10px;max-width:560px;width:100%;margin:0 auto}
+.scan-btns .ghost{flex:0 0 auto;padding:0 18px;color:#d9d7d0;border-color:rgba(255,255,255,.2)}
+.scan-btns .go{flex:1;background:var(--lime);color:var(--ink);box-shadow:none}
+.scan-more{display:block;margin:10px auto 0;border:0;background:none;color:#d9d7d0;font-size:.85rem;text-decoration:underline;text-underline-offset:3px}
+.scan-busy{position:absolute;inset:0;display:grid;place-items:center;background:rgba(20,20,19,.55);font-size:.9rem}
 @media (max-width:480px){
   .card{padding:20px;border-radius:20px}
   .alt{grid-template-columns:1fr 1fr;gap:10px}
@@ -198,9 +219,9 @@ details li{margin-bottom:6px}
 <div class="cols" id="cols">
 <section class="card" id="sGrab">
   <p class="label">Step 01</p><p class="title">ケアプランを入れる</p>
-  <button class="hero" id="btnFile" type="button"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10.5v6M9.3 13.8l2.7 2.7 2.7-2.7"/></svg></span><span><b>スキャンしたPDFを選ぶ</b><small>「ファイル」アプリでスキャンしたもの</small></span><svg class="i arr" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
+  <button class="hero" id="btnCam" type="button"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M4 12h16"/></svg></span><span><b>スキャンする</b><small>カメラで撮って、紙だけをきれいに切り取ります</small></span><svg class="i arr" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
   <div class="alt">
-    <button class="pill" id="btnCam" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M3 8.5h3.2l1.8-2.8h8l1.8 2.8H21V19H3z"/><circle cx="12" cy="13.5" r="3.4"/></svg><span><b>カメラで撮る</b><small>いま撮影する</small></span></button>
+    <button class="pill" id="btnFile" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span><b>PDFを選ぶ</b><small>スキャン済みのファイル</small></span></button>
     <button class="pill" id="btnPic" type="button"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 15.5l-4.5-4.5L8 19.5"/></svg><span><b>写真から選ぶ</b><small>スマホで撮った写真も</small></span></button>
   </div>
   <input id="inCam" type="file" accept="image/*" capture="environment" hidden>
@@ -208,7 +229,7 @@ details li{margin-bottom:6px}
   <input id="inFile" type="file" accept="application/pdf,image/*" multiple hidden>
   <div class="pages" id="pages" hidden></div>
   <div class="how" id="how">
-    <div><em>SCAN</em>スキャンPDFか写真を選ぶ</div>
+    <div><em>SCAN</em>撮って紙だけ切り取る</div>
     <div><em>READ</em>利用者名と作成年月日を読む</div>
     <div><em>SAVE</em>名前のフォルダに保存</div>
   </div>
@@ -243,8 +264,9 @@ details li{margin-bottom:6px}
 
 <details class="card"><summary>使い方・設定</summary>
   <ul>
-  <li>iPadの「ファイル」アプリ（…→「書類をスキャン」）でスキャンしたPDFを選ぶのがいちばんかんたんです。PDFは中身を変えず、名前だけ変えて保存します（元のスキャンファイルは残るので、いらなければ消してください）。</li>
-  <li>スマホで撮った写真や、その場でカメラで撮ったものは、PDFにまとめて保存します。</li>
+  <li>「スキャンする」でカメラが開きます。撮ると紙のはしを自動で見つけるので、ずれていたら〇を動かして「これで決定」。まっすぐに直して、白黒でくっきりさせます。2枚目からは「次のページも撮る」か、下の「＋ページを追加」で続けて撮れます。</li>
+  <li>スマホで撮った写真も「写真から選ぶ」で同じように切り取れます。</li>
+  <li>「ファイル」アプリでスキャンしたPDFは「PDFを選ぶ」から。PDFは中身を変えず、名前だけ変えて保存します（元のファイルは残るので、いらなければ消してください）。</li>
   <li>第1表（居宅サービス計画書（1））が入っていると、「利用者名」と「作成年月日」を読み取ります。まちがっていたら、その場で直してから保存してください。</li>
   <li>「ケアプラン保存」ショートカットを使うと、在宅や施設のフォルダを選ぶだけで、その中の名前のフォルダに入ります（ないときは自動で作られます）。</li>
   <li>保存した名前はこの端末に覚えて、次から候補に出したり、読みまちがいを近い名前に合わせたりします（端末の外には出ません）。</li>
@@ -255,6 +277,13 @@ details li{margin-bottom:6px}
 <p class="links"><button class="linkbtn" type="button" data-guide>「ケアプラン保存」ショートカットの作り方</button></p>
 <p class="foot" id="ver"></p>
 <div class="upd" id="upd" hidden><span id="updTxt">新しいバージョンがあります</span><button class="y" id="updGo" type="button">更新</button><button class="n" id="updNo" type="button">あとで</button></div>
+<div class="scan" id="scan" hidden>
+  <div class="scan-top"><b id="scanTitle">紙のはしに合わせる</b><small>〇を動かして、四すみを紙の角に合わせます</small></div>
+  <div class="scan-stage" id="scanStage"><div class="scan-box" id="scanBox"><canvas id="scanCv"></canvas><svg id="scanSvg" preserveAspectRatio="none"><polygon id="scanPoly"/></svg><div class="scan-busy" id="scanBusy" hidden>紙をさがしています…</div></div></div>
+  <div class="scan-mode" id="scanMode"><button type="button" data-mode="clean">くっきり白黒</button><button type="button" data-mode="color">カラー</button></div>
+  <div class="scan-btns"><button class="ghost" type="button" id="scanBack">撮り直す</button><button class="go" type="button" id="scanOk">これで決定</button></div>
+  <button class="scan-more" type="button" id="scanMore">決定して、次のページも撮る</button>
+</div>
 <div class="guide" id="guide" hidden><div class="sheet">
   <h2>「ケアプラン保存」ショートカットの作り方</h2>
   <p class="sub">最初に1回だけ。iPadの「ショートカット」アプリで作ります。</p>
@@ -279,7 +308,7 @@ details li{margin-bottom:6px}
 <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.2.1', APP_DATE = '2026-12-15';
+const APP_VERSION = '1.3.0', APP_DATE = '2026-12-16';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -336,15 +365,24 @@ async function addFiles(list, input){
   const wasEmpty = pages.length === 0;
   origPdf = wasEmpty && files.length === 1 && isPdf(files[0]) ? files[0] : null;
   if (!wasEmpty || files.length > 1) origPdf = null;
-  $('#sDone').hidden = true; $('#sCheck').hidden = false;
-  setStatus('busy', 'ファイルを開いています…', 0);
-  for (const f of files){
-    try { if (isPdf(f)) pages.push(...await loadPdf(f)); else pages.push({ canvas: await loadImage(f), rot: 0 }); }
+  const fromCam = input.id === 'inCam';
+  if (files.some(isPdf)){ $('#sDone').hidden = true; $('#sCheck').hidden = false; setStatus('busy', 'ファイルを開いています…', 0); }
+  for (let n = 0; n < files.length; n++){
+    const f = files[n];
+    try {
+      if (isPdf(f)) pages.push(...await loadPdf(f));
+      else {
+        const r = await scanEdit(await loadImage(f), { fromCam, left: files.length - n - 1 });
+        if (r === null) break;            // stopped (or taking it again)
+        if (r){ pages.push({ canvas: r, rot: 0 }); origPdf = null; }
+      }
+    }
     catch (e) { console.error(e); alert('このファイルは開けませんでした：' + f.name + '\n' + ((e && e.message) || '')); }
   }
-  if (!pages.length){ resetAll(); return; }
+  if (!pages.length){ if (!scanOpen) resetAll(); return; }
+  $('#sDone').hidden = true; $('#sCheck').hidden = false;
   drawPages(); setStep(2);
-  if (wasEmpty || readIdx < 0 || !$('#inName').value) startRead();
+  if (wasEmpty || (!reading && (readIdx < 0 || !$('#inName').value))) startRead();
   else updateName();
 }
 function rotated(p){
@@ -373,6 +411,136 @@ function drawPages(){
   add.innerHTML = '<div>＋</div><div>ページを追加</div>';
   add.onclick = () => $('#inCam').click();
   box.appendChild(add);
+}
+
+// ---------------- scan: find the paper, straighten it, clean it up ----------------
+// The paper: the big bright, colourless area around the middle of the photo. Returns its 4 corners (TL, TR, BR, BL) or null.
+function findPaper(src){
+  const k = Math.min(1, 360 / Math.max(src.width, src.height)), W = Math.round(src.width * k), H = Math.round(src.height * k);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(src, 0, 0, W, H); const d = ctx.getImageData(0, 0, W, H).data; c.width = c.height = 0;
+  let v = new Float32Array(W * H);
+  for (let j = 0, i = 0; j < v.length; j++, i += 4) v[j] = Math.min(d[i], d[i + 1], d[i + 2]) * 0.7 + (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000 * 0.3;
+  for (let pass = 0; pass < 2; pass++){ const o = new Float32Array(v.length);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){ let s = 0, n = 0; for (let dy = -2; dy <= 2; dy++){ const yy = y + dy; if (yy < 0 || yy >= H) continue; for (let dx = -2; dx <= 2; dx++){ const xx = x + dx; if (xx < 0 || xx >= W) continue; s += v[yy * W + xx]; n++; } } o[y * W + x] = s / n; }
+    v = o; }
+  // Otsu
+  const hist = new Float64Array(256); for (const x of v) hist[Math.min(255, x | 0)]++;
+  let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+  let wB = 0, sB = 0, best = 0, th = 128; const N = v.length;
+  for (let t = 0; t < 256; t++){ wB += hist[t]; if (!wB) continue; const wF = N - wB; if (!wF) break; sB += t * hist[t]; const mB = sB / wB, mF = (sum - sB) / wF, b = wB * wF * (mB - mF) * (mB - mF); if (b > best){ best = b; th = t; } }
+  // two ways to grow the paper from the middle: brighter than the Otsu line, or no sudden step in brightness
+  // (the second follows paper that gets darker toward one side, as under a lamp)
+  const grow = ok => {
+    let seed = -1; const cx = W / 2, cy = H / 2;
+    for (let r = 0; r < Math.min(W, H) * 0.3 && seed < 0; r += 2) for (let a = 0; a < 16 && seed < 0; a++){ const x = Math.round(cx + r * Math.cos(a * Math.PI / 8)), y = Math.round(cy + r * Math.sin(a * Math.PI / 8)); if (x >= 0 && y >= 0 && x < W && y < H && ok(-1, y * W + x)) seed = y * W + x; }
+    if (seed < 0) return null;
+    const comp = new Uint8Array(N), st = [seed]; comp[seed] = 1; let area = 0;
+    const minX = new Int32Array(H).fill(W), maxX = new Int32Array(H).fill(-1);
+    const go = (j, n) => { if (!comp[n] && ok(j, n)){ comp[n] = 1; st.push(n); } };
+    while (st.length){ const j = st.pop(), x = j % W, y = (j - x) / W; area++; if (x < minX[y]) minX[y] = x; if (x > maxX[y]) maxX[y] = x;
+      if (x > 0) go(j, j - 1); if (x < W - 1) go(j, j + 1); if (y > 0) go(j, j - W); if (y < H - 1) go(j, j + W); }
+    return { area, minX, maxX };
+  };
+  const cands = [grow((j, n) => v[n] > th), grow((j, n) => j < 0 ? v[n] > th * 0.7 : Math.abs(v[n] - v[j]) < 3.2 && v[n] > th * 0.55)]
+    .filter(c => c && c.area > N * 0.12 && c.area < N * 0.985);
+  if (!cands.length) return null;
+  const { minX, maxX } = cands.reduce((a, b) => b.area > a.area ? b : a);
+  const pts = []; for (let y = 0; y < H; y++) if (maxX[y] >= 0){ pts.push([minX[y], y], [maxX[y] + 1, y + 1]); }
+  // convex hull, then the 4 hull points that span the largest quadrilateral
+  pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const cr = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]), lo = [], up = [];
+  for (const p of pts){ while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], p) <= 0) lo.pop(); lo.push(p); }
+  for (let i = pts.length - 1; i >= 0; i--){ const p = pts[i]; while (up.length >= 2 && cr(up[up.length - 2], up[up.length - 1], p) <= 0) up.pop(); up.push(p); }
+  const hull = lo.slice(0, -1).concat(up.slice(0, -1)); if (hull.length < 4) return null;
+  const pick = f => hull.reduce((b, p) => f(p) > f(b) ? p : b);
+  let q = [pick(p => -p[0] - p[1]), pick(p => p[0] - p[1]), pick(p => p[0] + p[1]), pick(p => p[1] - p[0])];
+  const areaOf = q => { let s = 0; for (let i = 0; i < 4; i++){ const a = q[i], b = q[(i + 1) % 4]; s += a[0] * b[1] - b[0] * a[1]; } return s / 2; };
+  for (let it = 0; it < 6; it++) for (let i = 0; i < 4; i++){ let bA = areaOf(q), bP = q[i]; for (const p of hull){ const t = q.slice(); t[i] = p; const A = areaOf(t); if (A > bA){ bA = A; bP = p; } } q[i] = bP; }
+  if (areaOf(q) < N * 0.12) return null;
+  return q.map(([x, y]) => [Math.min(src.width, Math.max(0, x / k)), Math.min(src.height, Math.max(0, y / k))]);
+}
+// solve for the map from the flat page (u,v) to the photo (x,y)
+function homography(dst, srcQ){
+  const A = [], B = [];
+  for (let i = 0; i < 4; i++){ const [u, v] = dst[i], [x, y] = srcQ[i];
+    A.push([u, v, 1, 0, 0, 0, -u * x, -v * x]); B.push(x); A.push([0, 0, 0, u, v, 1, -u * y, -v * y]); B.push(y); }
+  for (let c = 0; c < 8; c++){ let p = c; for (let r = c + 1; r < 8; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+    [A[c], A[p]] = [A[p], A[c]]; [B[c], B[p]] = [B[p], B[c]];
+    for (let r = 0; r < 8; r++){ if (r === c) continue; const f = A[r][c] / A[c][c]; for (let k = c; k < 8; k++) A[r][k] -= f * A[c][k]; B[r] -= f * B[c]; } }
+  return B.map((b, i) => b / A[i][i]);
+}
+function warp(src, q){
+  const L = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  let w = Math.max(L(q[0], q[1]), L(q[3], q[2])), h = Math.max(L(q[0], q[3]), L(q[1], q[2]));
+  const r = h / w, A4 = Math.SQRT2; // close to A4 → make it exactly A4
+  if (Math.abs(r - A4) / A4 < 0.08) h = w * A4; else if (Math.abs(1 / r - A4) / A4 < 0.08) w = h * A4;
+  const s = Math.min(1.2, 2800 / Math.max(w, h)), W = Math.round(w * s), H = Math.round(h * s);
+  const m = homography([[0, 0], [W, 0], [W, H], [0, H]], q);
+  const sc = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, src.width, src.height), sd = sc.data, SW = src.width, SH = src.height;
+  const out = document.createElement('canvas'); out.width = W; out.height = H; const octx = out.getContext('2d'), oi = octx.createImageData(W, H), od = oi.data;
+  for (let y = 0; y < H; y++){ const v = y + 0.5;
+    for (let x = 0; x < W; x++){ const u = x + 0.5, z = m[6] * u + m[7] * v + 1, X = (m[0] * u + m[1] * v + m[2]) / z - 0.5, Y = (m[3] * u + m[4] * v + m[5]) / z - 0.5;
+      const x0 = Math.max(0, Math.min(SW - 2, X | 0)), y0 = Math.max(0, Math.min(SH - 2, Y | 0)), fx = Math.min(1, Math.max(0, X - x0)), fy = Math.min(1, Math.max(0, Y - y0));
+      const i00 = (y0 * SW + x0) * 4, i10 = i00 + 4, i01 = i00 + SW * 4, i11 = i01 + 4, o = (y * W + x) * 4;
+      for (let ch = 0; ch < 3; ch++) od[o + ch] = (sd[i00 + ch] * (1 - fx) + sd[i10 + ch] * fx) * (1 - fy) + (sd[i01 + ch] * (1 - fx) + sd[i11 + ch] * fx) * fy;
+      od[o + 3] = 255; } }
+  octx.putImageData(oi, 0, 0);
+  return out;
+}
+// make it look like a scan: even out shadows (divide by the paper's own brightness), white paper, dark ink
+function cleanScan(c){
+  const W = c.width, H = c.height, ctx = c.getContext('2d', { willReadFrequently: true }), img = ctx.getImageData(0, 0, W, H), d = img.data;
+  const B = 16, bw = Math.ceil(W / B), bh = Math.ceil(H / B), g = new Float32Array(W * H);
+  for (let j = 0, i = 0; j < g.length; j++, i += 4) g[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+  let bg = new Float32Array(bw * bh);
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++){ let mx = 0; for (let y = by * B; y < Math.min(H, by * B + B); y++) for (let x = bx * B; x < Math.min(W, bx * B + B); x++) if (g[y * W + x] > mx) mx = g[y * W + x]; bg[by * bw + bx] = mx; }
+  const filt = (a, f, r) => { const o = new Float32Array(a.length); for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++){ let acc = f === 'max' ? 0 : 0, n = 0; for (let dy = -r; dy <= r; dy++){ const yy = y + dy; if (yy < 0 || yy >= bh) continue; for (let dx = -r; dx <= r; dx++){ const xx = x + dx; if (xx < 0 || xx >= bw) continue; const val = a[yy * bw + xx]; if (f === 'max'){ if (val > acc) acc = val; } else { acc += val; n++; } } } o[y * bw + x] = f === 'max' ? acc : acc / n; } return o; };
+  bg = filt(filt(filt(bg, 'max', 1), 'mean', 2), 'mean', 2);
+  for (let y = 0; y < H; y++){ const fy = Math.min(bh - 1.001, Math.max(0, y / B - 0.5)), y0 = fy | 0, ty = fy - y0;
+    for (let x = 0; x < W; x++){ const fx = Math.min(bw - 1.001, Math.max(0, x / B - 0.5)), x0 = fx | 0, tx = fx - x0;
+      const b = (bg[y0 * bw + x0] * (1 - tx) + bg[y0 * bw + x0 + 1] * tx) * (1 - ty) + (bg[(y0 + 1) * bw + x0] * (1 - tx) + bg[(y0 + 1) * bw + x0 + 1] * tx) * ty;
+      let n = g[y * W + x] / Math.max(40, b); n = (n - 0.38) / (0.86 - 0.38); n = n < 0 ? 0 : n > 1 ? 1 : n;
+      const o = (y * W + x) * 4; d[o] = d[o + 1] = d[o + 2] = 255 * Math.pow(n, 1.35); } }
+  ctx.putImageData(img, 0, 0);
+  return c;
+}
+
+// the screen where the corners are set
+let scanOpen = false, scanMode = localStorage.getItem('namae-scanmode') || 'clean';
+function scanEdit(src, opt){
+  return new Promise(resolve => {
+    scanOpen = true;
+    const box = $('#scanBox'), cv = $('#scanCv'), svg = $('#scanSvg'), poly = $('#scanPoly'), SW = src.width, SH = src.height;
+    $('#scan').hidden = false; document.body.style.overflow = 'hidden';
+    $('#scanBack').textContent = opt.fromCam ? '撮り直す' : 'やめる';
+    $('#scanMore').hidden = !opt.fromCam; $('#scanOk').textContent = opt.left ? 'これで決定（次の写真へ）' : 'これで決定';
+    [...$('#scanMode').children].forEach(b => b.classList.toggle('on', b.dataset.mode === scanMode));
+    const k = Math.min(1, 1400 / Math.max(SW, SH)); cv.width = Math.round(SW * k); cv.height = Math.round(SH * k);
+    cv.getContext('2d').drawImage(src, 0, 0, cv.width, cv.height);
+    svg.setAttribute('viewBox', `0 0 ${SW} ${SH}`);
+    const fit = () => { const st = $('#scanStage'), aw = st.clientWidth, ah = st.clientHeight, s = Math.min(aw / SW, ah / SH); box.style.width = SW * s + 'px'; box.style.height = SH * s + 'px'; place(); };
+    const inset = Math.min(SW, SH) * 0.06;
+    let q = [[inset, inset], [SW - inset, inset], [SW - inset, SH - inset], [inset, SH - inset]];
+    box.querySelectorAll('.hd').forEach(h => h.remove());
+    const hs = q.map((_, i) => { const h = document.createElement('div'); h.className = 'hd'; box.appendChild(h);
+      h.onpointerdown = e => { e.preventDefault(); h.setPointerCapture(e.pointerId); h.classList.add('on'); };
+      h.onpointermove = e => { if (!h.hasPointerCapture(e.pointerId)) return; const r = box.getBoundingClientRect();
+        q[i] = [Math.min(SW, Math.max(0, (e.clientX - r.left) / r.width * SW)), Math.min(SH, Math.max(0, (e.clientY - r.top) / r.height * SH))]; place(); };
+      h.onpointerup = h.onpointercancel = e => { h.classList.remove('on'); try { h.releasePointerCapture(e.pointerId); } catch (_) {} };
+      return h; });
+    function place(){ poly.setAttribute('points', q.map(p => p.join(',')).join(' ')); hs.forEach((h, i) => { h.style.left = q[i][0] / SW * 100 + '%'; h.style.top = q[i][1] / SH * 100 + '%'; }); }
+    fit(); window.addEventListener('resize', fit);
+    $('#scanBusy').hidden = false;
+    setTimeout(() => { try { const f = findPaper(src); if (f) q = f; } catch (e) { console.error(e); } $('#scanBusy').hidden = true; place(); }, 30);
+    $('#scanMode').onclick = e => { const b = e.target.closest('button'); if (!b) return; scanMode = b.dataset.mode; localStorage.setItem('namae-scanmode', scanMode); [...$('#scanMode').children].forEach(x => x.classList.toggle('on', x === b)); };
+    const close = v => { window.removeEventListener('resize', fit); $('#scan').hidden = true; document.body.style.overflow = ''; scanOpen = false; resolve(v); };
+    const finish = () => { $('#scanBusy').textContent = 'まっすぐにしています…'; $('#scanBusy').hidden = false;
+      return new Promise(r => setTimeout(() => { let out = warp(src, q); if (scanMode === 'clean') out = cleanScan(out); $('#scanBusy').hidden = true; $('#scanBusy').textContent = '紙をさがしています…'; r(out); }, 30)); };
+    $('#scanOk').onclick = async () => close(await finish());
+    $('#scanMore').onclick = async () => { $('#inCam').click(); close(await finish()); };
+    $('#scanBack').onclick = () => { if (opt.fromCam) $('#inCam').click(); close(null); };
+  });
 }
 
 // ---------------- OCR (same parts as スミヌリ, served from the parent folder) ----------------
@@ -509,7 +677,7 @@ function findDate(rows){
   return null;
 }
 const NAME_LABEL = /(利用者氏名|利用者名|被保険者氏名|利用者|氏名)/;
-const STOP = /(殿|頑|殴|段|股|毀|般|穀|様|さん|生年月日|生年|年月日|住所|性別|男|女|昭和|大正|平成|令和|\d)/;
+const STOP = /(殿|頑|殴|段|股|毀|般|穀|嘩|殷|啓|様|さん|生年月日|生年|年月日|住所|性別|男|女|昭和|大正|平成|令和|\d)/;
 function findName(rows){
   for (let i = 0; i < rows.length; i++){
     const r = rows[i], m = r.match(NAME_LABEL); if (!m) continue;
@@ -549,8 +717,9 @@ async function readPage(canvas, region){
   const rows = rowsOf(ws);
   return { rows, good, name: findName(rows), date: findDate(rows) };
 }
+let reading = false;
 async function startRead(){
-  const token = ++readToken;
+  const token = ++readToken; reading = true;
   setStatus('busy', '文字読み取りの準備をしています…（初回は少し時間がかかります）', 0);
   $('#btnSave').disabled = true;
   try {
@@ -572,7 +741,7 @@ async function startRead(){
       }
     }
     if (token !== readToken) return;
-    onProg = null; readIdx = at; drawPages();
+    reading = false; onProg = null; readIdx = at; drawPages();
     let note = '';
     if (found.name){ const k = knownMatch(found.name); if (k && k !== found.name){ note = `（「${found.name}」と読めたので、覚えている名前に合わせました）`; found.name = k; } }
     if (!$('#inName').dataset.touched) $('#inName').value = found.name || '';
@@ -585,6 +754,7 @@ async function startRead(){
     console.error(e); onProg = null;
     setStatus('warn', (e && e.message) || '読み取りに失敗しました。名前と日付を入力してください');
   }
+  if (token === readToken) reading = false;
   updateName();
 }
 function tag(sel, ok){ const t = $(sel); t.hidden = false; t.className = 'found' + (ok ? '' : ' no'); t.textContent = ok ? '読み取り' : '読めず'; }
@@ -661,7 +831,7 @@ $('#btnReread').onclick = () => { delete $('#inName').dataset.touched; delete $(
 $('#btnReset').onclick = () => resetAll();
 $('#btnNext').onclick = () => resetAll();
 function resetAll(){
-  readToken++; pages.length = 0; readIdx = -1; lastFile = null; origPdf = null;
+  readToken++; reading = false; pages.length = 0; readIdx = -1; lastFile = null; origPdf = null;
   $('#inName').value = ''; $('#inDate').value = ''; delete $('#inName').dataset.touched; delete $('#inDate').dataset.touched;
   $('#fName').hidden = $('#fDate').hidden = true;
   drawPages(); $('#sCheck').hidden = true; $('#sDone').hidden = true; updateName(); setStep(1);
