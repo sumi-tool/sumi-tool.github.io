@@ -85,6 +85,12 @@ h2 b{border-radius:99px;background:linear-gradient(135deg,#3b5bdb,#7b61ff);color
 .gem small{font-size:12px;font-weight:400;opacity:.9}
 .subrow{display:flex;gap:8px;margin-top:8px}.subrow button{flex:1;min-height:42px;font-size:14px}
 .safe{background:var(--soft);border-radius:20px}
+.rchips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.rchip{min-height:36px;padding:0 12px;font-size:14px;border-radius:99px;display:inline-flex;gap:6px;align-items:center}
+.rchip span{font-weight:400;color:var(--sub)}
+.rform{display:grid;gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:18px;padding:12px;margin:6px 0}
+.rform label{display:grid;gap:4px;font-size:13px;color:var(--sub);font-weight:700}
+.ver{text-align:center;color:var(--sub);font-size:12px;margin:8px 0 0}
 .aud{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;margin-bottom:10px;font-size:17px}
 .stt{background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:12px 14px;margin-bottom:10px}
 .sttT{font-weight:700}
@@ -141,10 +147,9 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 
 </section>
 
-<details class="sec" id="dReg" open>
+<details class="sec" id="dReg">
 <summary>名前の登録<small id="regN"></small></summary>
 <p class="hint" style="margin-top:0">利用者さん・ご家族などの名前と、置きかえる呼び方を入れます。「さん」「様」もいっしょに消えます。登録はこの端末にだけ保存されます。</p>
-<div class="reg h"><span>名前（姓と名の間はスペース）</span><span>置きかえ</span><span></span></div>
 <div id="regs"></div>
 <div class="row"><button type="button" id="add">＋ 名前を追加</button></div>
 </details>
@@ -160,6 +165,7 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 <div id="opts"></div>
 </details>
 
+<p class="ver">ケシモジ v1.6（2026-12-18）</p>
 </main>
 <div id="sel" class="sel" hidden>
 <div class="selw">「<b id="selW"></b>」を</div>
@@ -187,7 +193,7 @@ OPTS.forEach(o=>st.opt[o[0]]=o[2]);
 try{const v=JSON.parse(localStorage.getItem('keshimojiSet')||'null');if(v){Object.assign(st,v);OPTS.forEach(o=>{if(!(o[0] in st.opt))st.opt[o[0]]=o[2]})}}catch(e){}
 const save=()=>{try{localStorage.setItem('keshimojiSet',JSON.stringify(st))}catch(e){}};
 
-const HON='(?:さん|様|さま|サン|氏|くん|君|ちゃん|殿)';
+const HON='(?:さん|様|さま|サン|氏|くん|君|ちゃん|殿|先生)';
 const HON2='(?:さん|様|さま|サン|氏|くん|君|ちゃん|殿|先生)';
 const D='[0-9０-９]',H='[-‐−－ー―\\s]';
 const NG=['奥','娘','息子','母','父','姉','兄','妹','弟','嫁','婿','孫','旦那','主人','ヘルパー','ケアマネ','ケアマネージャー','ケアマネジャー','看護師','看護','先生','医者','医師','主治医','薬剤師','担当','利用者','相談員','職員','包括','ドライバー','スタッフ','隣','近所','皆','患者','本人','社長','店員','業者','運転手','民生委員','区長','大工','神','仏','客','王','子','皆','疲れ','苦労','世話','互い','馳走','気の毒','介護士','理学療法士','作業療法士','栄養士','管理者','事務','受付','支援員','保健師','生活相談員','サービス提供責任者','サ責','訪看','デイ','ショート','施設','病院','家族','親戚','叔母','叔父','伯母','伯父','おじ','おば','長男','長女','次男','次女','三男','三女','夫','妻','兄弟','姉妹','友達','友人','郵便屋','新聞屋','魚屋','八百屋','床屋','米屋','酒屋','電気屋','役場','市役所','配達','オーナー','パパ','ママ','ジジ','ババ','ジイ','バア','ジイジ','バアバ'];
@@ -259,13 +265,23 @@ function render(){
 const curPr=()=>st.mode==='none'?'':DEF[st.mode];
 const finalText=()=>curPr()?curPr()+' '+outText:outText;
 
+let regEd=-1;
+const regCount=()=>st.regs.filter(r=>r.n.trim()).length;
 function drawRegs(){
-  $('regs').innerHTML=st.regs.map((r,i)=>`<div class="reg"><input type="text" data-i="${i}" data-f="n" value="${esc(r.n)}" placeholder="例：山田 花子" aria-label="名前${i+1}"><input type="text" data-i="${i}" data-f="l" value="${esc(r.l)}" placeholder="本人" aria-label="置きかえ${i+1}"><button type="button" data-del="${i}" aria-label="削除">✕</button><input class="alt" type="text" data-i="${i}" data-f="a" value="${esc(r.a)}" placeholder="ほかの書き方（例：やまだ、ハナコ）" aria-label="ほかの書き方${i+1}"></div>`).join('');
-  $('regN').textContent=st.regs.filter(r=>r.n.trim()).length+'人';
+  st.regs=st.regs.filter((r,i)=>r.n.trim()||r.a.trim()||i===regEd);
+  const chips=st.regs.map((r,i)=>r.n.trim()&&i!==regEd?`<button type="button" class="rchip" data-ed="${i}">${esc(r.n)}<span>→ ${esc(r.l||'〇〇')}</span></button>`:'').join('');
+  let form='';
+  if(regEd>=0&&st.regs[regEd]){const r=st.regs[regEd],i=regEd;
+    form=`<div class="rform"><label>名前（姓と名の間はスペース）<input type="text" data-i="${i}" data-f="n" value="${esc(r.n)}" placeholder="例：山田 花子"></label><label>置きかえ<input type="text" data-i="${i}" data-f="l" value="${esc(r.l)}" placeholder="本人"></label><label>ほかの書き方<input type="text" data-i="${i}" data-f="a" value="${esc(r.a)}" placeholder="例：やまだ、ハナコ"></label><div class="row"><button type="button" class="pri" data-done="1">決定</button><button type="button" data-del="${i}">削除</button></div></div>`}
+  $('regs').innerHTML=(chips?`<div class="rchips">${chips}</div>`:(regEd<0?'<p class="hint">まだ登録はありません。</p>':''))+form;
+  $('regN').textContent=regCount()+'人';
 }
-$('regs').addEventListener('input',e=>{const x=e.target;if(x.dataset.f==null)return;st.regs[+x.dataset.i][x.dataset.f]=x.value;save();$('regN').textContent=st.regs.filter(r=>r.n.trim()).length+'人';render()});
-$('regs').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;st.regs.splice(+b.dataset.del,1);if(!st.regs.length)st.regs.push({n:'',a:'',l:'本人'});save();drawRegs();render()});
-$('add').addEventListener('click',()=>{st.regs.push({n:'',a:'',l:''});save();drawRegs();const ins=$('regs').querySelectorAll('input[data-f=n]');ins[ins.length-1].focus()});
+$('regs').addEventListener('input',e=>{const x=e.target;if(x.dataset.f==null)return;st.regs[+x.dataset.i][x.dataset.f]=x.value;save();$('regN').textContent=regCount()+'人';render()});
+$('regs').addEventListener('click',e=>{
+  const ed=e.target.closest('[data-ed]');if(ed){regEd=+ed.dataset.ed;drawRegs();$('regs').querySelector('input[data-f=n]').focus();return}
+  if(e.target.closest('[data-done]')){regEd=-1;save();drawRegs();render();return}
+  const b=e.target.closest('[data-del]');if(!b)return;st.regs.splice(+b.dataset.del,1);regEd=-1;save();drawRegs();render()});
+$('add').addEventListener('click',()=>{st.regs.push({n:'',a:'',l:''});regEd=st.regs.length-1;drawRegs();$('regs').querySelector('input[data-f=n]').focus()});
 
 $('opts').innerHTML=OPTS.map(o=>`<label class="ck"><input type="checkbox" id="o_${o[0]}" ${st.opt[o[0]]?'checked':''}>${o[1]}</label>`).join('');
 $('opts').addEventListener('change',e=>{st.opt[e.target.id.slice(2)]=e.target.checked;save();render()});
@@ -364,7 +380,9 @@ $('selGo').addEventListener('click',()=>{
   else manual.push([w,l]);
   skip.delete(w);getSelection().removeAllRanges();hideSel();render();say('「'+w+'」を「'+l+'」にしました'+($('selMem').checked?'（登録しました）':''))});
 drawRegs();render();
-if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});
+  // 速く動かす設定は、アプリの見張り役（サービスワーカー）が働きはじめてから効くので、はじめての時だけ1回読み直す
+  if(!self.crossOriginIsolated){navigator.serviceWorker.addEventListener('controllerchange',()=>{try{if(!sessionStorage.getItem('keshiR')){sessionStorage.setItem('keshiR','1');location.reload()}}catch(e){}})}}
 }
 </script>
 </body>

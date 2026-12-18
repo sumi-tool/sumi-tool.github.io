@@ -4,6 +4,8 @@ import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transfo
 
 env.allowLocalModels = false;
 env.useBrowserCache = true;
+// 使えるCPUの数だけ並べて動かす（ページが対応しているとき）
+try { if (self.crossOriginIsolated) env.backends.onnx.wasm.numThreads = Math.min(8, Math.max(1, (navigator.hardwareConcurrency || 4) - 1)); } catch (e) {}
 
 const MODELS = {
   fast: 'onnx-community/whisper-base',
@@ -26,6 +28,20 @@ function cuts(a) {
   return out;
 }
 
+// 長い無音（会話のとぎれ）をちぢめて、読む量を減らす（0.6秒より長い無音は0.4秒にする）
+function trim(a) {
+  const F = SR / 50; const n = Math.floor(a.length / F); const en = new Float32Array(n);
+  for (let i = 0; i < n; i++) { let e = 0; for (let j = i * F; j < (i + 1) * F; j += 2) e += a[j] * a[j]; en[i] = e / (F / 2); }
+  const sorted = Float32Array.from(en).sort(); const floor = sorted[Math.floor(n * 0.1)] || 0;
+  const th = Math.max(1e-6, floor * 4);
+  const out = new Float32Array(a.length); let o = 0, quiet = 0;
+  for (let i = 0; i < n; i++) {
+    if (en[i] < th) quiet++; else quiet = 0;
+    if (quiet > 20) continue; // 0.4秒をこえた無音はすてる
+    out.set(a.subarray(i * F, (i + 1) * F), o); o += F;
+  }
+  return out.subarray(0, o);
+}
 let asr = null, asrKey = '', stop = false;
 
 async function pickDevice() {
@@ -68,12 +84,13 @@ self.onmessage = async e => {
   try {
     const t = await load(d.quality);
     const audio = d.audio;
-    const cs = cuts(audio), total = cs.length;
+    const audio2 = trim(audio);
+    const cs = cuts(audio2), total = cs.length;
     let text = '';
     postMessage({ type: 'prog', done: 0, total, text });
     for (let i = 0; i < total; i++) {
       if (stop) { postMessage({ type: 'stopped', text }); return; }
-      const part = audio.subarray(cs[i][0], cs[i][1]);
+      const part = audio2.subarray(cs[i][0], cs[i][1]);
       // ほとんど無音の部分はとばす
       let e2 = 0; for (let j = 0; j < part.length; j += 16) e2 += part[j] * part[j];
       if (e2 / (part.length / 16) > 1e-6) {
