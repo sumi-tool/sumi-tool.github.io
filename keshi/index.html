@@ -309,9 +309,12 @@ $('ain').addEventListener('change',async()=>{
   const sec=audio.length/16000;
   if(!worker){worker=new Worker('stt.js',{type:'module'});}
   sttT0=0;
+  const MID={good:'whisper-small',fast:'whisper-base'}[st.q];let cached=false;
+  try{const ks=await (await caches.open('transformers-cache')).keys();cached=ks.some(r=>r.url.includes(MID)&&/decoder/.test(r.url))}catch(e){}
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   worker.onmessage=e=>{const d=e.data;
     if(d.type==='status')sttShow(d.text,0);
-    else if(d.type==='dl')sttShow('文字起こしの部品をダウンロード中（はじめてだけ）',d.total?d.loaded/d.total*100:0,fmtB(d.loaded)+(d.total?' / '+fmtB(d.total):''));
+    else if(d.type==='dl')sttShow(cached?'文字起こしの部品を読みこみ中（保存ずみ・通信なし）':'文字起こしの部品をダウンロード中（はじめてだけ）',d.total?d.loaded/d.total*100:0,cached?'':fmtB(d.loaded)+(d.total?' / '+fmtB(d.total):''));
     else if(d.type==='prog'){if(!sttT0)sttT0=performance.now();
       let rest='';if(d.done>0){const per=(performance.now()-sttT0)/1000/d.done;rest='　のこり 約'+fmtM(per*(d.total-d.done))}
       sttShow('文字起こし中 '+Math.round(d.done/d.total*100)+'%'+rest,d.done/d.total*100,d.text.slice(-120))}
