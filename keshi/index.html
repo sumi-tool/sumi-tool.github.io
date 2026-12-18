@@ -5,42 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ケシモジ</title>
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#f8e6ec">
+<meta name="theme-color" content="#eef2f7">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#f8e6ec,#23171c);--card:light-dark(#ffffff,#2f2026);--line:light-dark(#f0d2dc,#4a3039);
---ink:light-dark(#2b2228,#f6e9ee);--sub:light-dark(#7a6870,#c4aab4);
---main:light-dark(#b04a6c,#e48aa8);--mainink:light-dark(#fff,#23171c);--soft:light-dark(#fcf0f4,#3a2830);
---blue:light-dark(#2f5fb8,#8fb0ec);
---m1:light-dark(#f6c9d7,#6a3347);--m2:light-dark(#d9e6f7,#2e3f5c);--m3:light-dark(#f7ecc9,#4e4423)}
+--bg:light-dark(#eef2f7,#121820);--card:light-dark(#ffffff,#1b2430);--line:light-dark(#d3dce8,#2e3a4a);
+--ink:light-dark(#1d2733,#e6edf5);--sub:light-dark(#5d6b7c,#9fb0c3);
+--main:light-dark(#2b5c9e,#7fb0ec);--mainink:light-dark(#fff,#121820);--soft:light-dark(#f4f7fb,#222d3a);
+--blue:light-dark(#c2410c,#fdba74);
+--m1:light-dark(#cfe1f7,#284466);--m2:light-dark(#ffe3b8,#5a4220);--m3:light-dark(#e5dcf5,#3e3358)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
 main{max-width:720px;margin:0 auto;padding:12px 14px 40px}
 header{display:flex;align-items:center;gap:10px;margin:0 0 4px}
 header img{width:38px;height:38px;border-radius:10px}
-h1{font-size:24px;margin:0;line-height:1.2;font-weight:800}
+h1{font-size:24px;margin:0;line-height:1.2;font-weight:700}
 .lead{margin:0 0 12px;color:var(--sub);font-size:14px}
-section,details.sec{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px}
+section,details.sec{background:var(--card);border:1px solid var(--line);border-top:4px solid var(--main);border-radius:10px;padding:14px;margin-bottom:12px}
 h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
-h2 b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--main);color:var(--mainink);font-size:14px;flex:none}
-textarea{width:100%;font:inherit;font-size:16px;line-height:1.6;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);resize:vertical}
+h2 b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;background:var(--main);color:var(--mainink);font-size:14px;flex:none}
+textarea{width:100%;font:inherit;font-size:16px;line-height:1.6;padding:12px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);resize:vertical}
 #src{min-height:150px}
-input[type=text]{font:inherit;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:100%}
-button{font:inherit;font-weight:700;cursor:pointer;color:inherit;min-height:44px;border-radius:14px;border:2px solid var(--line);background:var(--soft);padding:0 14px}
+input[type=text]{font:inherit;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
+button{font:inherit;font-weight:700;cursor:pointer;color:inherit;min-height:44px;border-radius:8px;border:2px solid var(--line);background:var(--soft);padding:0 14px}
 button.pri{background:var(--main);border-color:var(--main);color:var(--mainink)}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .row button{flex:1 1 auto}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
 .chips span{font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
-#pv{white-space:pre-wrap;word-break:break-all;padding:12px;border:2px solid var(--line);border-radius:14px;min-height:90px;max-height:46vh;overflow:auto;background:var(--soft);font-size:16px}
+#pv{white-space:pre-wrap;word-break:break-all;padding:12px;border:2px solid var(--line);border-radius:8px;min-height:90px;max-height:46vh;overflow:auto;background:var(--soft);font-size:16px}
 #pv mark{color:inherit;border-radius:6px;padding:0 3px;cursor:pointer;font-weight:700}
 #pv mark.t1{background:var(--m1)}#pv mark.t2{background:var(--m2)}#pv mark.t3{background:var(--m3)}
-#pv mark.off{background:none;outline:2px dashed var(--sub);font-weight:500}
-#pv mark s{opacity:.6;font-weight:500;font-size:13px;margin-right:3px}
+#pv mark.off{background:none;outline:2px dashed var(--sub);font-weight:400}
+#pv mark s{opacity:.6;font-weight:400;font-size:13px;margin-right:3px}
 .hint{color:var(--sub);font-size:13px;margin:6px 0 0}
 .empty{color:var(--sub)}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
@@ -50,14 +50,19 @@ summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px;f
 summary::-webkit-details-marker{display:none}
 summary::after{content:"▾";margin-left:auto;color:var(--sub)}
 details[open]>summary::after{content:"▴"}
-summary small{font-weight:500;color:var(--sub);font-size:13px}
+summary small{font-weight:400;color:var(--sub);font-size:13px}
 .reg{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:6px;align-items:center;margin-bottom:6px}
 .reg.h{font-size:12px;color:var(--sub);font-weight:700;margin:8px 0 2px}
 .reg button{padding:0;min-height:40px}
 .alt{grid-column:1/3}
 .ck{display:flex;align-items:center;gap:10px;min-height:42px;font-weight:700;cursor:pointer}
 .ck input{width:24px;height:24px;accent-color:var(--main);flex:none}
-.safe{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border-radius:14px;padding:10px 12px;font-size:14px;color:var(--sub);margin:0 0 12px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:2px solid var(--line);border-radius:8px;overflow:hidden;margin-bottom:4px}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{text-align:center;padding:10px 4px;font-weight:700;cursor:pointer;background:var(--soft)}
+.seg input:checked+label{background:var(--main);color:var(--mainink)}
+.seg input:focus-visible+label{outline:3px solid var(--blue);outline-offset:-3px}
+.safe{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px;color:var(--sub);margin:0 0 12px}
 .safe svg{flex:none;margin-top:2px}
 </style>
 </head>
@@ -83,7 +88,7 @@ summary small{font-weight:500;color:var(--sub);font-size:13px}
 
 <section>
 <h2><b>3</b>Geminiに渡す</h2>
-<label class="ck"><input type="checkbox" id="usePr" checked>お願い文をつける</label>
+<p class="hint" style="margin:0 0 6px">お願い文</p><div class="seg" id="mode"><input type="radio" name="md" id="md_keika" value="keika"><label for="md_keika">支援経過</label><input type="radio" name="md" id="md_kaigi" value="kaigi"><label for="md_kaigi">担当者会議</label><input type="radio" name="md" id="md_none" value="none"><label for="md_none">つけない</label></div>
 <div class="big"><button type="button" class="pri" id="copy">コピー</button><button type="button" class="pri" id="share">Geminiに送る</button></div>
 <p class="msg" id="msg" aria-live="polite"></p>
 <p class="hint">「Geminiに送る」で共有メニューが出たら、Geminiを選んでください。出ないときはコピーしてGeminiに貼り付けます。<a href="https://gemini.google.com/app" target="_blank" rel="noopener">Geminiを開く</a></p>
@@ -103,8 +108,8 @@ summary small{font-weight:500;color:var(--sub);font-size:13px}
 </details>
 
 <details class="sec">
-<summary>お願い文</summary>
-<textarea id="pr" rows="4"></textarea>
+<summary>お願い文を直す<small id="prName"></small></summary>
+<textarea id="pr" rows="6"></textarea>
 <div class="row"><button type="button" id="prReset">元の文に戻す</button></div>
 </details>
 </main>
@@ -114,12 +119,15 @@ summary small{font-weight:500;color:var(--sub);font-size:13px}
 const $=id=>document.getElementById(id);
 const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-const DEF_PR='以下は、ケアマネジャーが訪問したときの会話の文字起こしです。居宅介護支援経過の記録として、要点を簡潔な文章にまとめてください。「本人」「長男」などの呼び方は、書かれているとおりに使ってください。';
+const DEF={
+ keika:'以下は、ケアマネジャーが訪問や電話で話した内容の文字起こしです。居宅介護支援経過の記録として、次の形で簡潔にまとめてください。\n・相手と手段（訪問・電話など）\n・聞き取った内容（本人・家族の言葉や様子）\n・ケアマネジャーの判断\n・今後の対応\n「本人」「長男」「Aさん」などの呼び方は、書かれているとおりに使ってください。文字起こしの言い間違いや聞き間違いは、前後から自然に直してください。',
+ kaigi:'以下は、サービス担当者会議の文字起こしです。居宅サービス計画書の第4表「サービス担当者会議の要点」として、次の項目に分けて簡潔にまとめてください。\n・検討した項目\n・検討内容（出席者ごとの意見）\n・結論\n・残された課題（次回の開催時期）\n「本人」「長男」「Aさん」などの呼び方は、書かれているとおりに使ってください。文字起こしの言い間違いや聞き間違いは、前後から自然に直してください。'};
+const MODEN={keika:'支援経過',kaigi:'担当者会議'};
 const OPTS=[
  ['tel','電話番号',true],['zip','郵便番号',true],['mail','メールアドレス',true],
  ['addr','住所（番地まで書かれたもの）',true],['birth','生年月日',true],['num','8けた以上の番号（保険者番号など）',true],
  ['san','登録していない「〇〇さん」「〇〇様」の名前',true],['hosp','病院・医院・クリニックの名前',false]];
-const st={regs:[{n:'',a:'',l:'本人'},{n:'',a:'',l:'長男'}],opt:{},pr:DEF_PR,usePr:true};
+const st={regs:[{n:'',a:'',l:'本人'},{n:'',a:'',l:'長男'}],opt:{},prs:{...DEF},mode:'keika'};
 OPTS.forEach(o=>st.opt[o[0]]=o[2]);
 try{const v=JSON.parse(localStorage.getItem('keshimojiSet')||'null');if(v){Object.assign(st,v);OPTS.forEach(o=>{if(!(o[0] in st.opt))st.opt[o[0]]=o[2]})}}catch(e){}
 const save=()=>{try{localStorage.setItem('keshimojiSet',JSON.stringify(st))}catch(e){}};
@@ -186,7 +194,8 @@ function render(){
   const c=Object.entries(cnt);
   $('chips').innerHTML=c.length?c.map(([k,v])=>`<span>${esc(k)} ${v}</span>`).join(''):'<span>置きかえる所は見つかりませんでした</span>';
 }
-const finalText=()=>st.usePr&&st.pr.trim()?st.pr.trim()+'\n\n――――\n'+outText:outText;
+const curPr=()=>st.mode==='none'?'':(st.prs[st.mode]||'').trim();
+const finalText=()=>curPr()?curPr()+'\n\n――――\n'+outText:outText;
 
 function drawRegs(){
   $('regs').innerHTML=st.regs.map((r,i)=>`<div class="reg"><input type="text" data-i="${i}" data-f="n" value="${esc(r.n)}" placeholder="例：山田 花子" aria-label="名前${i+1}"><input type="text" data-i="${i}" data-f="l" value="${esc(r.l)}" placeholder="本人" aria-label="置きかえ${i+1}"><button type="button" data-del="${i}" aria-label="削除">✕</button><input class="alt" type="text" data-i="${i}" data-f="a" value="${esc(r.a)}" placeholder="ほかの書き方（例：やまだ、ハナコ）" aria-label="ほかの書き方${i+1}"></div>`).join('');
@@ -198,10 +207,13 @@ $('add').addEventListener('click',()=>{st.regs.push({n:'',a:'',l:''});save();dra
 
 $('opts').innerHTML=OPTS.map(o=>`<label class="ck"><input type="checkbox" id="o_${o[0]}" ${st.opt[o[0]]?'checked':''}>${o[1]}</label>`).join('');
 $('opts').addEventListener('change',e=>{st.opt[e.target.id.slice(2)]=e.target.checked;save();render()});
-$('pr').value=st.pr;$('usePr').checked=st.usePr;
-$('pr').addEventListener('input',()=>{st.pr=$('pr').value;save()});
-$('prReset').addEventListener('click',()=>{st.pr=DEF_PR;$('pr').value=DEF_PR;save()});
-$('usePr').addEventListener('change',()=>{st.usePr=$('usePr').checked;save()});
+if(!st.prs)st.prs={...DEF};if(!MODEN[st.mode]&&st.mode!=='none')st.mode='keika';
+const prKey=()=>st.mode==='none'?'keika':st.mode;
+const drawPr=()=>{$('md_'+st.mode).checked=true;$('pr').value=st.prs[prKey()]??DEF[prKey()];$('prName').textContent='（'+MODEN[prKey()]+'）'};
+$('mode').addEventListener('change',e=>{st.mode=e.target.value;save();drawPr()});
+$('pr').addEventListener('input',()=>{st.prs[prKey()]=$('pr').value;save()});
+$('prReset').addEventListener('click',()=>{st.prs[prKey()]=DEF[prKey()];save();drawPr()});
+drawPr();
 
 $('pv').addEventListener('click',e=>{const m=e.target.closest('mark');if(!m)return;const k=m.dataset.k;skip.has(k)?skip.delete(k):skip.add(k);render()});
 let tm;$('src').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(render,200)});
