@@ -29,6 +29,8 @@ h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
 h2 b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:6px;background:var(--main);color:var(--mainink);font-size:14px;flex:none}
 textarea{width:100%;font:inherit;font-size:16px;line-height:1.6;padding:12px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);resize:vertical}
 #src{min-height:150px}
+#pv{max-height:none!important;min-height:150px}
+[hidden]{display:none!important}
 input[type=text]{font:inherit;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);width:100%}
 button{font:inherit;font-weight:700;cursor:pointer;color:inherit;min-height:44px;border-radius:8px;border:2px solid var(--line);background:var(--soft);padding:0 14px}
 button.pri{background:var(--main);border-color:var(--main);color:var(--mainink)}
@@ -101,21 +103,17 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 <div class="safe"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="none" stroke="var(--main)" stroke-width="2"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="var(--main)" stroke-width="2"/></svg><span>入れた文章はどこにも送りません。消す作業はこの端末の中だけで行います。</span></div>
 
 <section>
-<h2><b>1</b>文字起こしを貼る</h2>
+<h2><b>1</b><span id="h1t">文字起こしを貼る</span></h2>
+<div class="chips" id="chips"></div>
 <textarea id="src" placeholder="ボイスレコーダーの文字起こしをここに貼り付け"></textarea>
-<div class="row"><button type="button" id="paste">貼り付け</button><button type="button" id="file">テキストファイル</button><button type="button" id="clear">消す</button></div>
+<div id="pv" hidden></div>
+<p class="hint" id="pvHint" hidden>色のついた所が置きかわります。タップすると「消さない」に。残っている名前は、指でなぞって選ぶと「〇〇」などに変えられます。</p>
+<div class="row"><button type="button" id="paste">貼り付け</button><button type="button" id="edit" hidden>元の文を直す</button><button type="button" id="file">テキストファイル</button><button type="button" id="clear">消す</button></div>
 <input type="file" id="fin" accept=".txt,text/plain" hidden>
 </section>
 
 <section>
-<h2><b>2</b>消したところを確かめる</h2>
-<div class="chips" id="chips"></div>
-<div id="pv"><span class="empty">ここに、置きかえた文章が出ます。</span></div>
-<p class="hint">色のついた所が置きかわります。タップすると「消さない」に切りかわります。<br><b>残っている名前は、指でなぞって選ぶと「〇〇」などに変えられます。</b></p>
-</section>
-
-<section>
-<h2><b>3</b>Geminiに渡す</h2>
+<h2><b>2</b>Geminiに渡す</h2>
 <p class="hint" style="margin:0 0 6px">お願い文</p><div class="seg" id="mode"><input type="radio" name="md" id="md_keika" value="keika"><label for="md_keika">支援経過</label><input type="radio" name="md" id="md_kaigi" value="kaigi"><label for="md_kaigi">担当者会議</label><input type="radio" name="md" id="md_none" value="none"><label for="md_none">つけない</label></div>
 <div class="big"><button type="button" class="pri" id="copy">コピー</button><button type="button" class="pri" id="share">Geminiに送る</button></div>
 <p class="msg" id="msg" aria-live="polite"></p>
@@ -218,6 +216,11 @@ function analyze(t){
   return ms;
 }
 
+let editing=false;
+function view(){const has=!!$('src').value.trim(),show=has&&!editing;
+  $('src').hidden=show;$('pv').hidden=!show;$('pvHint').hidden=!show;$('chips').hidden=!show;$('edit').hidden=!show;
+  $('edit').textContent='元の文を直す';$('h1t').textContent=show?'貼った文（消したあと）':has?'元の文を直す':'文字起こしを貼る';
+  if(has&&editing){$('edit').hidden=false;$('edit').textContent='できた'}}
 function render(){
   const t=$('src').value;
   if(!t.trim()){$('pv').innerHTML='<span class="empty">ここに、置きかえた文章が出ます。</span>';$('chips').innerHTML='';outText='';return}
@@ -253,12 +256,14 @@ $('prReset').addEventListener('click',()=>{st.prs[prKey()]=DEF[prKey()];save();d
 drawPr();
 
 $('pv').addEventListener('click',e=>{const m=e.target.closest('mark');if(!m)return;if(String(getSelection()).trim())return;const k=m.dataset.k;skip.has(k)?skip.delete(k):skip.add(k);render()});
-let tm;$('src').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(render,200)});
+const render0=render;render=function(){render0();view()};
+let tm;$('src').addEventListener('input',e=>{if(e.inputType==='insertFromPaste'||e.inputType==='insertFromDrop'){editing=false;skip.clear();render();return}if($('src').value.trim())editing=true;clearTimeout(tm);tm=setTimeout(render,200)});
+$('edit').addEventListener('click',()=>{editing=!editing;render();if(editing)$('src').focus();else scrollTo({top:0,behavior:'smooth'})});
 const say=s=>{$('msg').textContent=s;setTimeout(()=>{if($('msg').textContent===s)$('msg').textContent=''},3000)};
-$('paste').addEventListener('click',async()=>{try{const s=await navigator.clipboard.readText();if(s){$('src').value=s;skip.clear();render()}else say('コピーされた文字がありません')}catch(e){say('長押しして「貼り付け」を選んでください');$('src').focus()}});
-$('clear').addEventListener('click',()=>{$('src').value='';skip.clear();manual.length=0;render();$('src').focus()});
+$('paste').addEventListener('click',async()=>{try{const s=await navigator.clipboard.readText();if(s){$('src').value=s;editing=false;skip.clear();render()}else say('コピーされた文字がありません')}catch(e){say('長押しして「貼り付け」を選んでください');$('src').focus()}});
+$('clear').addEventListener('click',()=>{$('src').value='';editing=false;skip.clear();manual.length=0;render();$('src').focus()});
 $('file').addEventListener('click',()=>$('fin').click());
-$('fin').addEventListener('change',async()=>{const f=$('fin').files[0];if(!f)return;$('src').value=await f.text();skip.clear();render();$('fin').value=''});
+$('fin').addEventListener('change',async()=>{const f=$('fin').files[0];if(!f)return;$('src').value=await f.text();editing=false;skip.clear();render();$('fin').value=''});
 async function copy(){if(!outText){say('先に文字起こしを貼ってください');return false}
   try{await navigator.clipboard.writeText(finalText());say('コピーしました');return true}catch(e){say('コピーできませんでした');return false}}
 $('copy').addEventListener('click',copy);
