@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>入院時情報連携加算の確認アプリ</title>
+<meta name="claude:search" content="入院した日と時間を入れると、入院時情報連携加算（I）250単位と（II）200単位の情報提供の期限日を表示する確認ツール。土日・祝日・年末年始などの休業日を設定でき、期限日が休業日なら知らせ、結果をコピーできる。アースカラーのやさしい見た目のケアマネ向け期限計算アプリ。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f8e6ec,#23171c);--card:light-dark(#ffffff,#2f2026);--line:light-dark(#f0d2dc,#4a3039);
+--ink:light-dark(#2b2228,#f6e9ee);--sub:light-dark(#7a6870,#c4aab4);
+--main:light-dark(#b04a6c,#e48aa8);--mainink:light-dark(#fff,#23171c);--soft:light-dark(#fcf0f4,#3a2830);
+--red:light-dark(#c0392b,#f08a7e);--blue:light-dark(#2f5fb8,#8fb0ec);--sage:light-dark(#d77f9c,#b8667f);
+--warn:light-dark(#fbf1dc,#4a3f26);--warnink:light-dark(#7a5a14,#ead6a3)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+header{display:flex;gap:14px;align-items:flex-start;margin:4px 0 18px}
+header svg{flex:none;width:52px;height:52px}
+h1{font-size:clamp(24px,5.4vw,32px);line-height:1.15;margin:2px 0 6px;font-weight:900}
+header p{margin:0;color:var(--sub)}
+section{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px 18px;margin-bottom:16px}
+h2{font-size:18px;margin:0 0 10px;display:flex;align-items:center;gap:8px}
+label.t{display:block;color:var(--sub);font-weight:700;margin:0 0 8px}
+input[type=date]{width:100%;font:inherit;font-size:24px;font-weight:700;padding:12px 16px;border:2px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);min-height:60px}
+input[type=time]{font:inherit;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+button{font:inherit;font-weight:700;cursor:pointer;color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0 22px}
+.row3 button{min-height:48px;border:2px solid var(--line);border-radius:16px;background:var(--soft)}
+.row3 button.on{background:var(--main);border-color:var(--main);color:var(--mainink)}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--line);border-radius:18px;overflow:hidden}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label{display:block;text-align:center;padding:12px 6px;font-weight:700;cursor:pointer;background:var(--soft);line-height:1.35}
+.seg label small{display:block;font-weight:500;font-size:14px;opacity:.85}
+.seg input:checked+label{background:var(--main);color:var(--mainink)}
+.seg input:focus-visible+label{outline:3px solid var(--blue);outline-offset:-3px}
+.adm{margin:18px 0 14px;font-weight:700;font-size:18px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.adm span.n{font-weight:500;color:var(--sub)}
+.badge{font-size:14px;padding:2px 12px;border-radius:99px;border:1.5px solid var(--main);color:var(--main)}
+.badge.off{border-color:var(--red);color:var(--red)}
+.cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.cd{border:1.5px solid var(--line);border-radius:20px;overflow:hidden;text-align:center;display:flex;flex-direction:column}
+.cd h3{margin:0;padding:12px 4px;background:var(--soft);font-size:clamp(17px,4.4vw,22px)}
+.cd .b{padding:14px 10px 16px;flex:1;display:flex;flex-direction:column;align-items:center}
+.cd .m{color:var(--sub);font-weight:700;font-size:18px}
+.cd .d{font-size:clamp(64px,19vw,104px);font-weight:900;line-height:1;letter-spacing:-.02em;margin:4px 0}
+.cd .w{font-weight:900;font-size:clamp(18px,4.6vw,24px)}
+.cd .w span{font-weight:500;color:var(--sub);font-size:16px;margin-left:4px}
+.cd .r{border-top:2px dashed var(--line);margin-top:14px;padding-top:12px;color:var(--sub);width:100%;font-size:15px;line-height:1.45}
+.sat{color:var(--blue)}.sun{color:var(--red)}
+.note{margin-top:10px;background:var(--warn);color:var(--warnink);border-radius:12px;padding:6px 10px;font-weight:700;font-size:14px}
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:16px 0 4px}
+.dy{border-radius:14px;padding:8px 2px;text-align:center;background:var(--soft);font-size:14px;line-height:1.3}
+.dy b{display:block;font-size:20px}
+.dy i{display:block;font-style:normal;font-weight:700;margin-top:4px;border-radius:8px;padding:2px 0;font-size:13px}
+.dy.k1 i{background:var(--main);color:var(--mainink)}
+.dy.k2 i{background:var(--sage);color:#fff}
+.dy.kx{opacity:.6}.dy.kx i{color:var(--red)}
+.dy .h{font-size:12px;color:var(--red);font-weight:700}
+.stop{text-align:center;font-weight:900;font-size:18px;margin:16px 0 14px;color:var(--ink)}
+.stop svg{vertical-align:-3px;margin-right:6px}
+.copy{display:block;margin:0 auto;min-height:56px;padding:0 44px;border:0;border-radius:99px;background:var(--main);color:var(--mainink);font-size:18px}
+.msg{text-align:center;color:var(--sub);min-height:1.6em;margin:8px 0 0;font-size:14px}
+.cur{color:var(--sub);margin:0 0 14px}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:16px}
+.wk input{position:absolute;opacity:0;pointer-events:none}
+.wk label{display:grid;place-items:center;min-height:48px;border:2px solid var(--line);border-radius:14px;background:var(--soft);font-weight:700;cursor:pointer}
+.wk input:checked+label{border-color:var(--main);background:var(--card);box-shadow:inset 0 0 0 1px var(--main)}
+.wk input.s6:checked+label{border-color:var(--blue);color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue)}
+.wk input.s0:checked+label{border-color:var(--red);color:var(--red);box-shadow:inset 0 0 0 1px var(--red)}
+.wk input:focus-visible+label{outline:3px solid var(--blue);outline-offset:2px}
+.ck{display:flex;align-items:center;gap:12px;min-height:48px;font-weight:700;cursor:pointer}
+.ck input{width:26px;height:26px;accent-color:var(--main);flex:none}
+.hrs{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px;font-weight:700}
+.small{color:var(--sub);font-size:14px;margin:12px 0 0}
+.rule{background:var(--soft)}
+.rule p{margin:0 0 10px;color:var(--sub);font-size:15px}
+.rule p:last-child{margin:0}
+.rule ul{margin:0 0 10px;padding-left:1.2em;font-size:15px}
+@media(max-width:380px){.cd .b{padding:12px 6px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<svg viewBox="0 0 52 52" aria-hidden="true"><g fill="none" stroke="#d68aa3" stroke-width="2">
+<ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de"/><ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de" transform="rotate(72 26 26)"/><ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de" transform="rotate(144 26 26)"/><ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de" transform="rotate(216 26 26)"/><ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de" transform="rotate(288 26 26)"/></g><circle cx="26" cy="26" r="3.4" fill="#b04a6c"/></svg>
+<div><h1>入院時情報連携加算の確認アプリ</h1>
+<p>入院した日と時間を入れると、（I）250単位と（II）200単位の情報提供の期限が出ます。</p></div>
+</header>
+
+<section>
+<label class="t" for="day">入院した日</label>
+<input type="date" id="day">
+<div class="row3" id="quick">
+<button type="button" data-o="-2">前々日</button><button type="button" data-o="-1">前日</button><button type="button" data-o="0">今日</button>
+</div>
+<label class="t">入院した時間</label>
+<div class="seg" role="radiogroup">
+<input type="radio" name="tm" id="tmIn" value="in" checked><label for="tmIn">営業時間内<small id="lbIn">（8:30〜17:00）</small></label>
+<input type="radio" name="tm" id="tmOut" value="out"><label for="tmOut">営業時間の終了後<small id="lbOut">（17:00〜）</small></label>
+</div>
+<div class="adm" id="adm"></div>
+<div class="cards" id="cards"></div>
+<div class="strip" id="strip" aria-label="日ごとの算定区分"></div>
+<p class="stop" id="stop"></p>
+<button type="button" class="copy" id="copy">結果をコピー</button>
+<p class="msg" id="msg" aria-live="polite"></p>
+</section>
+
+<section>
+<h2><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true"><ellipse cx="11" cy="7" rx="10" ry="6" fill="#f6d3de" stroke="#d68aa3" stroke-width="1.5" transform="rotate(-15 11 7)"/></svg>休業日の設定</h2>
+<p class="cur" id="cur"></p>
+<div class="wk" id="wk"></div>
+<label class="ck"><input type="checkbox" id="hol" checked>祝日も休業日</label>
+<label class="ck"><input type="checkbox" id="ny" checked>年末年始（12月29日〜1月3日）も休業日</label>
+<div class="hrs"><span>営業時間</span><input type="time" id="hs" value="08:30" aria-label="営業開始"><span>〜</span><input type="time" id="he" value="17:00" aria-label="営業終了"></div>
+<p class="small">設定はこの端末に保存されます。事業所の運営規程に合わせて変えてください。</p>
+</section>
+
+<section class="rule">
+<h2>算定のきまり</h2>
+<ul>
+<li><b>（I）250単位</b>：入院した日のうちに情報提供。営業時間の終了後や休業日に入院したときは、入院の翌日でも算定できます。</li>
+<li><b>（II）200単位</b>：入院の翌日か翌々日に情報提供。営業時間の終了後に入院し、入院から3日目が休業日のときは、その翌日でも算定できます。</li>
+</ul>
+<p>入院日より前の情報提供も（I）です。</p>
+<p>決まり：留意事項通知第3の16、Q&amp;A（令和6年度 Vol.1）問119</p>
+<p id="hrnote">営業日・営業時間は、運営規程の定めで判断してください。</p>
+</section>
+</main>
+
+<script>
+{
+const WD=['日','月','火','水','木','金','土'];
+const $=id=>document.getElementById(id);
+const pad=n=>String(n).padStart(2,'0');
+const key=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const parse=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],m[2]-1,+m[3]):null};
+const today=()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),t.getDate())};
+
+const holCache={};
+function holidays(y){
+  if(holCache[y])return holCache[y];
+  const s=new Set(),put=(m,d)=>s.add(y+'-'+pad(m)+'-'+pad(d));
+  const nthMon=(m,n)=>{const f=new Date(y,m-1,1).getDay();return 1+((8-f)%7)+(n-1)*7};
+  const b=y-1980,q=Math.floor(b/4);
+  put(1,1);put(1,nthMon(1,2));put(2,11);put(2,23);
+  put(3,Math.floor(20.8431+0.242194*b-q));put(4,29);put(5,3);put(5,4);put(5,5);
+  put(7,nthMon(7,3));put(8,11);put(9,nthMon(9,3));
+  put(9,Math.floor(23.2488+0.242194*b-q));put(10,nthMon(10,2));put(11,3);put(11,23);
+  // 国民の休日（祝日にはさまれた平日）
+  for(let d=new Date(y,0,2);d.getFullYear()===y;d=add(d,1)){
+    if(d.getDay()!==0&&!s.has(key(d))&&s.has(key(add(d,-1)))&&s.has(key(add(d,1))))s.add(key(d));
+  }
+  // 振替休日
+  [...s].sort().forEach(k=>{const d=parse(k);if(d.getDay()===0){let n=add(d,1);while(s.has(key(n)))n=add(n,1);s.add(key(n))}});
+  return holCache[y]=s;
+}
+
+const st={off:[0,6],hol:true,ny:true,hs:'08:30',he:'17:00'};
+try{Object.assign(st,JSON.parse(localStorage.getItem('nyuinKasanSet')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('nyuinKasanSet',JSON.stringify(st))}catch(e){}};
+
+function offReason(d){
+  if(st.off.includes(d.getDay()))return WD[d.getDay()]+'曜日';
+  if(st.ny){const m=d.getMonth()+1,x=d.getDate();if((m===12&&x>=29)||(m===1&&x<=3))return '年末年始'}
+  if(st.hol&&holidays(d.getFullYear()).has(key(d)))return '祝日';
+  return '';
+}
+const wcls=d=>{if(d.getDay()===0||(st.hol&&holidays(d.getFullYear()).has(key(d))))return 'sun';if(d.getDay()===6)return 'sat';return ''};
+const fmt=d=>(d.getMonth()+1)+'月'+d.getDate()+'日（'+WD[d.getDay()]+'）';
+const fmtT=s=>s.replace(/^0/,'');
+
+$('wk').innerHTML=[1,2,3,4,5,6,0].map(i=>`<input type="checkbox" id="w${i}" class="s${i}" ${st.off.includes(i)?'checked':''}><label for="w${i}">${WD[i]}</label>`).join('');
+$('hol').checked=st.hol;$('ny').checked=st.ny;$('hs').value=st.hs;$('he').value=st.he;
+
+let copyText='';
+function render(){
+  const a=parse($('day').value);
+  const out=$('tmOut').checked;
+  $('lbIn').textContent='（'+fmtT(st.hs)+'〜'+fmtT(st.he)+'）';
+  $('lbOut').textContent='（'+fmtT(st.he)+'〜）';
+  $('hrnote').textContent='営業時間は'+fmtT(st.hs)+'〜'+fmtT(st.he)+'です。営業日・営業時間は、運営規程の定めで判断してください。';
+  const parts=[1,2,3,4,5,6,0].filter(i=>st.off.includes(i)).map(i=>`<span class="${i===6?'sat':i===0?'sun':''}">${WD[i]}</span>`);
+  if(st.hol)parts.push('祝日');if(st.ny)parts.push('年末年始');
+  $('cur').innerHTML='休業日：'+(parts.length?parts.join('・'):'なし');
+  document.querySelectorAll('#quick button').forEach(b=>b.classList.toggle('on',a&&key(add(today(),+b.dataset.o))===key(a)));
+  if(!a){$('adm').textContent='入院した日を入れてください';$('cards').innerHTML='';$('strip').innerHTML='';$('stop').textContent='';copyText='';return}
+
+  const aOff=offReason(a);
+  const e1=(out||aOff)?1:0;
+  const third=add(a,2),ext2=out&&!!offReason(third);
+  const e2=ext2?3:2;
+  const d1=add(a,e1),d2=add(a,e2),stopD=add(a,e2+1);
+  $('adm').innerHTML=`${a.getFullYear()}年${fmt(a)}<span class="n">に入院</span><span class="badge ${aOff?'off':''}">${aOff?'休業日（'+aOff+'）':'営業日'}</span>`;
+
+  const r1=e1?(aOff?'休業日の入院なので、入院の翌日まで':'営業時間後の入院なので、入院の翌日まで'):'入院当日まで';
+  const r2=ext2?'3日目が休業日なので、入院から4日目まで':'入院の翌々日まで';
+  const card=(t,d,r)=>{const o=offReason(d),c=wcls(d);return `<div class="cd"><h3>${t}</h3><div class="b"><div class="m">${d.getMonth()+1}月</div><div class="d ${c}">${d.getDate()}</div><div class="w"><b class="${c}">${WD[d.getDay()]}曜日</b><span>まで</span></div><div class="r">${r}</div>${o?`<div class="note">休業日です</div>`:''}</div></div>`};
+  $('cards').innerHTML=card('（I）250単位',d1,r1)+card('（II）200単位',d2,r2);
+
+  $('strip').innerHTML=[0,1,2,3,4].map(i=>{const d=add(a,i),k=i<=e1?1:i<=e2?2:'x',o=offReason(d);
+    return `<div class="dy k${k}">${i===0?'入院':i+'日後'}<b class="${wcls(d)}">${d.getDate()}</b>${WD[d.getDay()]}${o?'<div class="h">休</div>':''}<i>${k===1?'（I）':k===2?'（II）':'×'}</i></div>`}).join('');
+  $('stop').innerHTML=`<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--red)" stroke-width="2"/><path d="M4 14 14 4" stroke="var(--red)" stroke-width="2"/></svg>${fmt(stopD)}からは算定できません`;
+
+  copyText=`【入院時情報連携加算】\n入院日：${a.getFullYear()}年${fmt(a)}${out?'営業時間の終了後':'営業時間内'}${aOff?'（休業日）':''}\n（I）250単位：${fmt(d1)}まで${offReason(d1)?'※休業日':''}\n（II）200単位：${fmt(d2)}まで${offReason(d2)?'※休業日':''}\n${fmt(stopD)}からは算定できません`;
+}
+
+const setDay=d=>{$('day').value=key(d);render()};
+$('quick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setDay(add(today(),+b.dataset.o))});
+$('day').addEventListener('input',render);$('day').addEventListener('change',render);
+document.querySelectorAll('input[name=tm]').forEach(r=>r.addEventListener('change',render));
+const readSet=()=>{st.off=[0,1,2,3,4,5,6].filter(i=>$('w'+i).checked);st.hol=$('hol').checked;st.ny=$('ny').checked;st.hs=$('hs').value||'08:30';st.he=$('he').value||'17:00';save();render()};
+document.querySelectorAll('#wk input,#hol,#ny,#hs,#he').forEach(x=>x.addEventListener('change',readSet));
+$('copy').addEventListener('click',async()=>{
+  if(!copyText)return;
+  try{await navigator.clipboard.writeText(copyText);$('msg').textContent='コピーしました'}
+  catch(e){$('msg').textContent='コピーできませんでした。長押しで選んでください'}
+  setTimeout(()=>$('msg').textContent='',2500);
+});
+setDay(today());
+}
+</script>
+
+</body>
+</html>
