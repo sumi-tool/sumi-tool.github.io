@@ -85,6 +85,16 @@ h2 b{border-radius:99px;background:linear-gradient(135deg,#3b5bdb,#7b61ff);color
 .gem small{font-size:12px;font-weight:400;opacity:.9}
 .subrow{display:flex;gap:8px;margin-top:8px}.subrow button{flex:1;min-height:42px;font-size:14px}
 .safe{background:var(--soft);border-radius:20px}
+.aud{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;margin-bottom:10px;font-size:17px}
+.stt{background:var(--soft);border:1px solid var(--line);border-radius:20px;padding:12px 14px;margin-bottom:10px}
+.sttT{font-weight:700}
+.bar{height:10px;border-radius:99px;background:light-dark(rgba(59,91,219,.15),rgba(255,255,255,.12));overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3b5bdb,#7b61ff);border-radius:99px;transition:width .3s}
+.sttS{font-size:13px;color:var(--sub);white-space:pre-wrap;max-height:4.8em;overflow:hidden}
+.stt button{margin-top:8px;min-height:40px}
+.seg2{grid-template-columns:1fr 1fr;margin-bottom:6px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+
 #pv{-webkit-user-select:text;user-select:text}
 .sel{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9;max-width:700px;margin:0 auto;padding:14px 14px 8px;border-radius:24px;background:light-dark(rgba(255,255,255,.88),rgba(30,36,80,.9));-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid var(--line);box-shadow:0 12px 40px rgba(40,50,120,.28)}
 .sel[hidden]{display:none}
@@ -113,6 +123,9 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 <textarea id="src" placeholder="ボイスレコーダーの文字起こしをここに貼り付け"></textarea>
 <div id="pv" hidden></div>
 <p class="hint" id="pvHint" hidden>色のついた所が置きかわります。タップすると「消さない」に。残っている名前は、指でなぞって選ぶと「〇〇」などに変えられます。</p>
+<button type="button" class="pri aud" id="aud"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>音声ファイルから文字起こし</button>
+<input type="file" id="ain" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.amr,.3gp" hidden>
+<div class="stt" id="stt" hidden><div class="sttT" id="sttT">準備中</div><div class="bar"><i id="sttB"></i></div><div class="sttS" id="sttS"></div><button type="button" id="sttX">やめる</button></div>
 <div class="row"><button type="button" id="paste">貼り付け</button><button type="button" id="edit" hidden>元の文を直す</button><button type="button" id="file">テキストファイル</button><button type="button" id="clear">消す</button></div>
 <input type="file" id="fin" accept=".txt,text/plain" hidden>
 </section>
@@ -134,6 +147,12 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 <div class="reg h"><span>名前（姓と名の間はスペース）</span><span>置きかえ</span><span></span></div>
 <div id="regs"></div>
 <div class="row"><button type="button" id="add">＋ 名前を追加</button></div>
+</details>
+
+<details class="sec">
+<summary>文字起こしの設定</summary>
+<div class="seg seg2" id="qual"><input type="radio" name="q" id="q_good" value="good"><label for="q_good">ていねい</label><input type="radio" name="q" id="q_fast" value="fast"><label for="q_fast">はやい</label></div>
+<p class="hint">「ていねい」は名前や言葉をよく聞き取りますが、時間がかかります。はじめて使うときだけ、文字起こしの部品をダウンロードします（ていねい 約250MB／はやい 約80MB）。Wi-Fiのときがおすすめです。2回目からはダウンロードしません。音声はどこにも送らず、この端末の中で文字にします。</p>
 </details>
 
 <details class="sec">
@@ -266,6 +285,43 @@ const say=s=>{$('msg').textContent=s;setTimeout(()=>{if($('msg').textContent===s
 $('paste').addEventListener('click',async()=>{try{const s=await navigator.clipboard.readText();if(s){$('src').value=s;editing=false;skip.clear();render()}else say('コピーされた文字がありません')}catch(e){say('長押しして「貼り付け」を選んでください');$('src').focus()}});
 $('clear').addEventListener('click',()=>{$('src').value='';editing=false;skip.clear();manual.length=0;render();$('src').focus()});
 $('file').addEventListener('click',()=>$('fin').click());
+// 音声ファイルの文字起こし（端末の中だけ）
+if(!st.q)st.q='good';$('q_'+st.q).checked=true;
+$('qual').addEventListener('change',e=>{st.q=e.target.value;save()});
+let worker=null,sttT0=0;
+const fmtB=n=>n>=1e6?Math.round(n/1e6)+'MB':Math.round(n/1e3)+'KB';
+const fmtM=s=>s>=60?Math.floor(s/60)+'分'+(Math.round(s%60)?Math.round(s%60)+'秒':''):Math.max(1,Math.round(s))+'秒';
+const sttShow=(t,pct,sub)=>{$('stt').hidden=false;$('sttT').textContent=t;$('sttB').style.width=Math.max(0,Math.min(100,pct))+'%';if(sub!=null)$('sttS').textContent=sub};
+const sttEnd=(text,msg)=>{$('stt').hidden=true;$('aud').disabled=false;
+  if(text&&text.trim()){const cur=$('src').value.trim();$('src').value=cur?cur+'\n'+text.trim():text.trim();editing=false;skip.clear();render();scrollTo({top:0,behavior:'smooth'})}
+  if(msg)say(msg)};
+$('aud').addEventListener('click',()=>$('ain').click());
+$('sttX').addEventListener('click',()=>{if(worker)worker.postMessage({type:'stop'});$('sttT').textContent='とめています…'});
+$('ain').addEventListener('change',async()=>{
+  const f=$('ain').files[0];$('ain').value='';if(!f)return;
+  $('aud').disabled=true;sttShow('音声を読みこみ中…',0,'');
+  let audio;
+  try{const buf=await f.arrayBuffer();const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC({sampleRate:16000});
+    const ab=await ac.decodeAudioData(buf);ac.close&&ac.close();
+    const n=ab.length;audio=new Float32Array(n);
+    for(let c=0;c<ab.numberOfChannels;c++){const d=ab.getChannelData(c);for(let i=0;i<n;i++)audio[i]+=d[i]/ab.numberOfChannels}
+  }catch(e){sttEnd('','この音声ファイルは読みこめませんでした');return}
+  const sec=audio.length/16000;
+  if(!worker){worker=new Worker('stt.js',{type:'module'});}
+  sttT0=0;
+  worker.onmessage=e=>{const d=e.data;
+    if(d.type==='status')sttShow(d.text,0);
+    else if(d.type==='dl')sttShow('文字起こしの部品をダウンロード中（はじめてだけ）',d.total?d.loaded/d.total*100:0,fmtB(d.loaded)+(d.total?' / '+fmtB(d.total):''));
+    else if(d.type==='prog'){if(!sttT0)sttT0=performance.now();
+      let rest='';if(d.done>0){const per=(performance.now()-sttT0)/1000/d.done;rest='　のこり 約'+fmtM(per*(d.total-d.done))}
+      sttShow('文字起こし中 '+Math.round(d.done/d.total*100)+'%'+rest,d.done/d.total*100,d.text.slice(-120))}
+    else if(d.type==='done')sttEnd(d.text,d.text.trim()?'文字起こしができました（'+fmtM(sec)+'の音声）':'声が聞き取れませんでした');
+    else if(d.type==='stopped')sttEnd(d.text,'途中でやめました。そこまでの文を入れました');
+    else if(d.type==='error'){sttEnd('','文字起こしができませんでした：'+d.message);worker.terminate();worker=null}};
+  worker.onerror=e=>{sttEnd('','文字起こしの部品を読みこめませんでした。電波のよい所でもう一度ためしてください');worker.terminate();worker=null};
+  sttShow('準備中',0,fmtM(sec)+'の音声');
+  worker.postMessage({type:'run',audio,quality:st.q},[audio.buffer]);
+});
 $('fin').addEventListener('change',async()=>{const f=$('fin').files[0];if(!f)return;$('src').value=await f.text();editing=false;skip.clear();render();$('fin').value=''});
 async function copy(){if(!outText){say('先に文字起こしを貼ってください');return false}
   try{await navigator.clipboard.writeText(finalText());say('コピーしました');return true}catch(e){say('コピーできませんでした');return false}}
