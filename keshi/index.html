@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ケシモジ</title>
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#f8e6ec">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f8e6ec,#23171c);--card:light-dark(#ffffff,#2f2026);--line:light-dark(#f0d2dc,#4a3039);
+--ink:light-dark(#2b2228,#f6e9ee);--sub:light-dark(#7a6870,#c4aab4);
+--main:light-dark(#b04a6c,#e48aa8);--mainink:light-dark(#fff,#23171c);--soft:light-dark(#fcf0f4,#3a2830);
+--blue:light-dark(#2f5fb8,#8fb0ec);
+--m1:light-dark(#f6c9d7,#6a3347);--m2:light-dark(#d9e6f7,#2e3f5c);--m3:light-dark(#f7ecc9,#4e4423)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;overflow-x:clip}
+main{max-width:720px;margin:0 auto;padding:12px 14px 40px}
+header{display:flex;align-items:center;gap:10px;margin:0 0 4px}
+header img{width:38px;height:38px;border-radius:10px}
+h1{font-size:24px;margin:0;line-height:1.2;font-weight:800}
+.lead{margin:0 0 12px;color:var(--sub);font-size:14px}
+section,details.sec{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:12px}
+h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+h2 b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--main);color:var(--mainink);font-size:14px;flex:none}
+textarea{width:100%;font:inherit;font-size:16px;line-height:1.6;padding:12px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);resize:vertical}
+#src{min-height:150px}
+input[type=text]{font:inherit;font-size:16px;padding:8px 10px;border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);width:100%}
+button{font:inherit;font-weight:700;cursor:pointer;color:inherit;min-height:44px;border-radius:14px;border:2px solid var(--line);background:var(--soft);padding:0 14px}
+button.pri{background:var(--main);border-color:var(--main);color:var(--mainink)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.row button{flex:1 1 auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.chips span{font-size:13px;font-weight:700;padding:2px 10px;border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+#pv{white-space:pre-wrap;word-break:break-all;padding:12px;border:2px solid var(--line);border-radius:14px;min-height:90px;max-height:46vh;overflow:auto;background:var(--soft);font-size:16px}
+#pv mark{color:inherit;border-radius:6px;padding:0 3px;cursor:pointer;font-weight:700}
+#pv mark.t1{background:var(--m1)}#pv mark.t2{background:var(--m2)}#pv mark.t3{background:var(--m3)}
+#pv mark.off{background:none;outline:2px dashed var(--sub);font-weight:500}
+#pv mark s{opacity:.6;font-weight:500;font-size:13px;margin-right:3px}
+.hint{color:var(--sub);font-size:13px;margin:6px 0 0}
+.empty{color:var(--sub)}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.big button{min-height:54px;font-size:17px}
+.msg{text-align:center;color:var(--sub);min-height:1.4em;margin:6px 0 0;font-size:14px}
+summary{cursor:pointer;min-height:40px;display:flex;align-items:center;gap:8px;font-weight:700;list-style:none;flex-wrap:wrap}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"▾";margin-left:auto;color:var(--sub)}
+details[open]>summary::after{content:"▴"}
+summary small{font-weight:500;color:var(--sub);font-size:13px}
+.reg{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 44px;gap:6px;align-items:center;margin-bottom:6px}
+.reg.h{font-size:12px;color:var(--sub);font-weight:700;margin:8px 0 2px}
+.reg button{padding:0;min-height:40px}
+.alt{grid-column:1/3}
+.ck{display:flex;align-items:center;gap:10px;min-height:42px;font-weight:700;cursor:pointer}
+.ck input{width:24px;height:24px;accent-color:var(--main);flex:none}
+.safe{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border-radius:14px;padding:10px 12px;font-size:14px;color:var(--sub);margin:0 0 12px}
+.safe svg{flex:none;margin-top:2px}
+</style>
+</head>
+<body>
+<main>
+<header><img src="icon-192.png" alt=""><h1>ケシモジ</h1></header>
+<p class="lead">文字起こしの名前・電話・住所などを、スマホの中だけで消してからGeminiに渡せます。</p>
+<div class="safe"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5z" fill="none" stroke="var(--main)" stroke-width="2"/><path d="m8.5 12 2.5 2.5 4.5-5" fill="none" stroke="var(--main)" stroke-width="2"/></svg><span>入れた文章はどこにも送りません。消す作業はこの端末の中だけで行います。</span></div>
+
+<section>
+<h2><b>1</b>文字起こしを貼る</h2>
+<textarea id="src" placeholder="ボイスレコーダーの文字起こしをここに貼り付け"></textarea>
+<div class="row"><button type="button" id="paste">貼り付け</button><button type="button" id="file">テキストファイル</button><button type="button" id="clear">消す</button></div>
+<input type="file" id="fin" accept=".txt,text/plain" hidden>
+</section>
+
+<section>
+<h2><b>2</b>消したところを確かめる</h2>
+<div class="chips" id="chips"></div>
+<div id="pv"><span class="empty">ここに、置きかえた文章が出ます。</span></div>
+<p class="hint">色のついた所が置きかわります。タップすると「消さない」に切りかわります。</p>
+</section>
+
+<section>
+<h2><b>3</b>Geminiに渡す</h2>
+<label class="ck"><input type="checkbox" id="usePr" checked>お願い文をつける</label>
+<div class="big"><button type="button" class="pri" id="copy">コピー</button><button type="button" class="pri" id="share">Geminiに送る</button></div>
+<p class="msg" id="msg" aria-live="polite"></p>
+<p class="hint">「Geminiに送る」で共有メニューが出たら、Geminiを選んでください。出ないときはコピーしてGeminiに貼り付けます。<a href="https://gemini.google.com/app" target="_blank" rel="noopener">Geminiを開く</a></p>
+</section>
+
+<details class="sec" id="dReg" open>
+<summary>名前の登録<small id="regN"></small></summary>
+<p class="hint" style="margin-top:0">利用者さん・ご家族などの名前と、置きかえる呼び方を入れます。「さん」「様」もいっしょに消えます。登録はこの端末にだけ保存されます。</p>
+<div class="reg h"><span>名前（姓と名の間はスペース）</span><span>置きかえ</span><span></span></div>
+<div id="regs"></div>
+<div class="row"><button type="button" id="add">＋ 名前を追加</button></div>
+</details>
+
+<details class="sec">
+<summary>自動で消すもの</summary>
+<div id="opts"></div>
+</details>
+
+<details class="sec">
+<summary>お願い文</summary>
+<textarea id="pr" rows="4"></textarea>
+<div class="row"><button type="button" id="prReset">元の文に戻す</button></div>
+</details>
+</main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+const DEF_PR='以下は、ケアマネジャーが訪問したときの会話の文字起こしです。居宅介護支援経過の記録として、要点を簡潔な文章にまとめてください。「本人」「長男」などの呼び方は、書かれているとおりに使ってください。';
+const OPTS=[
+ ['tel','電話番号',true],['zip','郵便番号',true],['mail','メールアドレス',true],
+ ['addr','住所（番地まで書かれたもの）',true],['birth','生年月日',true],['num','8けた以上の番号（保険者番号など）',true],
+ ['san','登録していない「〇〇さん」「〇〇様」の名前',true],['hosp','病院・医院・クリニックの名前',false]];
+const st={regs:[{n:'',a:'',l:'本人'},{n:'',a:'',l:'長男'}],opt:{},pr:DEF_PR,usePr:true};
+OPTS.forEach(o=>st.opt[o[0]]=o[2]);
+try{const v=JSON.parse(localStorage.getItem('keshimojiSet')||'null');if(v){Object.assign(st,v);OPTS.forEach(o=>{if(!(o[0] in st.opt))st.opt[o[0]]=o[2]})}}catch(e){}
+const save=()=>{try{localStorage.setItem('keshimojiSet',JSON.stringify(st))}catch(e){}};
+
+const HON='(?:さん|様|さま|サン|氏|くん|君|ちゃん|殿)';
+const HON2='(?:さん|様|さま|サン|氏|くん|君|ちゃん|殿|先生)';
+const D='[0-9０-９]',H='[-‐−－ー―\\s]';
+const NG=['奥','娘','息子','母','父','姉','兄','妹','弟','嫁','婿','孫','旦那','主人','ヘルパー','ケアマネ','ケアマネージャー','ケアマネジャー','看護師','看護','先生','医者','医師','主治医','薬剤師','担当','利用者','相談員','職員','包括','ドライバー','スタッフ','隣','近所','皆','患者','本人','社長','店員','業者','運転手','民生委員','区長','大工','神','仏','客','王','子','皆','疲れ','苦労','世話','互い','馳走','気の毒','介護士','理学療法士','作業療法士','栄養士','管理者','事務','受付','支援員','保健師','生活相談員','サービス提供責任者','サ責','訪看','デイ','ショート','施設','病院','家族','親戚','叔母','叔父','伯母','伯父','おじ','おば','長男','長女','次男','次女','三男','三女','夫','妻','兄弟','姉妹','友達','友人','郵便屋','新聞屋','魚屋','八百屋','床屋','米屋','酒屋','電気屋','役場','市役所','配達','オーナー','パパ','ママ','ジジ','ババ','ジイ','バア','ジイジ','バアバ'];
+const ngEnd=w=>NG.some(x=>w.endsWith(x));
+
+function names(r){
+  const n=(r.n||'').trim();if(!n)return[];
+  const out=new Set();const parts=n.split(/[\s　]+/).filter(Boolean);
+  out.add(parts.join(''));if(parts.length>1){out.add(parts.join(' '));out.add(parts.join('　'));parts.forEach(p=>{if(p.length>=2)out.add(p)})}
+  (r.a||'').split(/[、,，\s　]+/).filter(Boolean).forEach(a=>{out.add(a);
+    out.add(a.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)));
+    out.add(a.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)))});
+  return [...out].filter(x=>x.length>=2||/[一-龥]/.test(x));
+}
+
+const skip=new Set();
+let segs=[],outText='';
+function analyze(t){
+  const ms=[];const taken=new Uint8Array(t.length);
+  const put=(s,e,type,key,rep,cls)=>{for(let i=s;i<e;i++)if(taken[i])return false;for(let i=s;i<e;i++)taken[i]=1;ms.push({s,e,type,key,rep,cls});return true};
+  // 登録した名前
+  const list=[];st.regs.forEach(r=>{const l=(r.l||'').trim()||'〇〇';names(r).forEach(w=>list.push([w,l]))});
+  list.sort((a,b)=>b[0].length-a[0].length);
+  list.forEach(([w,l])=>{const re=new RegExp(reEsc(w)+HON+'?','g');let m;while(m=re.exec(t))put(m.index,m.index+m[0].length,'名前',w,l,'t1')});
+  const rx=(on,re,type,rep,cls='t2',f)=>{if(!st.opt[on])return;let m;re.lastIndex=0;while(m=re.exec(t)){if(f&&!f(m))continue;put(m.index,m.index+m[0].length,type,m[0],rep,cls)}};
+  rx('mail',/[\w.+-]+@[\w-]+\.[\w.-]+/g,'メール','【メール】');
+  rx('tel',new RegExp('0'+D+'{1,4}'+H+'?[(（]?'+D+'{1,4}[)）]?'+H+'?'+D+'{3,4}(?!'+D+')','g'),'電話','【電話番号】','t2',m=>/[^0-9０-９]/.test(m[0])&&m[0].replace(/[^0-9０-９]/g,'').length>=9);
+  rx('num',new RegExp(D+'{8,}','g'),'番号','【番号】');
+  rx('zip',new RegExp('(?<![0-9０-９])〒?\\s?'+D+'{3}[-‐−－ー]'+D+'{4}','g'),'郵便番号','【郵便番号】');
+  rx('birth',new RegExp('(?:明治|大正|昭和|平成|令和|'+D+'{4}年?)\\s?'+D+'{1,2}年?\\s?'+D+'{1,2}月\\s?'+D+'{1,2}日\\s?(?:生まれ|生)|生年月日[はがの：:\\s]*\\S{4,16}?日','g'),'生年月日','【生年月日】');
+  rx('addr',/(?:北海道|東京都|京都府|大阪府|[一-龥]{2,3}県)?[一-龥ァ-ヶぁ-ん]{1,6}[市区町村郡][一-龥ァ-ヶぁ-ん]{0,8}?[0-9０-９一二三四五六七八九十]+(?:丁目|番地|番|号|[-‐−－ー])(?:[0-9０-９]+(?:番地|番|号|[-‐−－ー])?){0,3}/g,'住所','【住所】');
+  rx('hosp',/[一-龥ァ-ヶー]{1,10}(?:病院|医院|クリニック|診療所)/g,'病院','【医療機関】','t3',m=>!/^(?:総合|大|近く|地域)?(?:病院|医院|クリニック|診療所)$/.test(m[0]));
+  // 登録していない「〇〇さん」
+  const found=[];
+  if(st.opt.san){const re=new RegExp('([一-龥々ァ-ヶー]{1,6})'+HON2,'g');let m;
+    while(m=re.exec(t)){const w=m[1];if(ngEnd(w)||/^ー/.test(w))continue;
+      if(!found.includes(w))found.push(w);}
+    let li=0;const regW=new Set(list.map(x=>x[0]));
+    found.filter(w=>!regW.has(w)).forEach(w=>{let lab='';
+      const re2=new RegExp(reEsc(w)+'('+HON2+')?','g');let k;
+      while(k=re2.exec(t)){if(!k[1]&&w.length<2)continue;
+        const nl=lab||String.fromCharCode(65+(li%26))+(li>=26?Math.floor(li/26):'');
+        if(put(k.index,k.index+k[0].length,'名前（自動）',w,nl+(k[1]||''),'t3')&&!lab){lab=nl;li++}}});
+  }
+  ms.sort((a,b)=>a.s-b.s);
+  return ms;
+}
+
+function render(){
+  const t=$('src').value;
+  if(!t.trim()){$('pv').innerHTML='<span class="empty">ここに、置きかえた文章が出ます。</span>';$('chips').innerHTML='';outText='';return}
+  const ms=analyze(t);let html='',out='',p=0;const cnt={};
+  ms.forEach((m,i)=>{const pre=t.slice(p,m.s);html+=esc(pre);out+=pre;const orig=t.slice(m.s,m.e);
+    if(skip.has(m.key)){html+=`<mark class="off" data-k="${esc(m.key)}">${esc(orig)}</mark>`;out+=orig}
+    else{html+=`<mark class="${m.cls}" data-k="${esc(m.key)}" title="${esc(orig)}">${esc(m.rep)}</mark>`;out+=m.rep;cnt[m.type]=(cnt[m.type]||0)+1}
+    p=m.e});
+  html+=esc(t.slice(p));out+=t.slice(p);
+  $('pv').innerHTML=html;outText=out;
+  const c=Object.entries(cnt);
+  $('chips').innerHTML=c.length?c.map(([k,v])=>`<span>${esc(k)} ${v}</span>`).join(''):'<span>置きかえる所は見つかりませんでした</span>';
+}
+const finalText=()=>st.usePr&&st.pr.trim()?st.pr.trim()+'\n\n――――\n'+outText:outText;
+
+function drawRegs(){
+  $('regs').innerHTML=st.regs.map((r,i)=>`<div class="reg"><input type="text" data-i="${i}" data-f="n" value="${esc(r.n)}" placeholder="例：山田 花子" aria-label="名前${i+1}"><input type="text" data-i="${i}" data-f="l" value="${esc(r.l)}" placeholder="本人" aria-label="置きかえ${i+1}"><button type="button" data-del="${i}" aria-label="削除">✕</button><input class="alt" type="text" data-i="${i}" data-f="a" value="${esc(r.a)}" placeholder="ほかの書き方（例：やまだ、ハナコ）" aria-label="ほかの書き方${i+1}"></div>`).join('');
+  $('regN').textContent=st.regs.filter(r=>r.n.trim()).length+'人';
+}
+$('regs').addEventListener('input',e=>{const x=e.target;if(x.dataset.f==null)return;st.regs[+x.dataset.i][x.dataset.f]=x.value;save();$('regN').textContent=st.regs.filter(r=>r.n.trim()).length+'人';render()});
+$('regs').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;st.regs.splice(+b.dataset.del,1);if(!st.regs.length)st.regs.push({n:'',a:'',l:'本人'});save();drawRegs();render()});
+$('add').addEventListener('click',()=>{st.regs.push({n:'',a:'',l:''});save();drawRegs();const ins=$('regs').querySelectorAll('input[data-f=n]');ins[ins.length-1].focus()});
+
+$('opts').innerHTML=OPTS.map(o=>`<label class="ck"><input type="checkbox" id="o_${o[0]}" ${st.opt[o[0]]?'checked':''}>${o[1]}</label>`).join('');
+$('opts').addEventListener('change',e=>{st.opt[e.target.id.slice(2)]=e.target.checked;save();render()});
+$('pr').value=st.pr;$('usePr').checked=st.usePr;
+$('pr').addEventListener('input',()=>{st.pr=$('pr').value;save()});
+$('prReset').addEventListener('click',()=>{st.pr=DEF_PR;$('pr').value=DEF_PR;save()});
+$('usePr').addEventListener('change',()=>{st.usePr=$('usePr').checked;save()});
+
+$('pv').addEventListener('click',e=>{const m=e.target.closest('mark');if(!m)return;const k=m.dataset.k;skip.has(k)?skip.delete(k):skip.add(k);render()});
+let tm;$('src').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(render,200)});
+const say=s=>{$('msg').textContent=s;setTimeout(()=>{if($('msg').textContent===s)$('msg').textContent=''},3000)};
+$('paste').addEventListener('click',async()=>{try{const s=await navigator.clipboard.readText();if(s){$('src').value=s;skip.clear();render()}else say('コピーされた文字がありません')}catch(e){say('長押しして「貼り付け」を選んでください');$('src').focus()}});
+$('clear').addEventListener('click',()=>{$('src').value='';skip.clear();render();$('src').focus()});
+$('file').addEventListener('click',()=>$('fin').click());
+$('fin').addEventListener('change',async()=>{const f=$('fin').files[0];if(!f)return;$('src').value=await f.text();skip.clear();render();$('fin').value=''});
+async function copy(){if(!outText){say('先に文字起こしを貼ってください');return false}
+  try{await navigator.clipboard.writeText(finalText());say('コピーしました');return true}catch(e){say('コピーできませんでした');return false}}
+$('copy').addEventListener('click',copy);
+$('share').addEventListener('click',async()=>{if(!outText){say('先に文字起こしを貼ってください');return}
+  if(navigator.share){try{await navigator.share({text:finalText()});return}catch(e){if(e.name==='AbortError')return}}
+  if(await copy()){say('コピーしました。Geminiに貼り付けてください');window.open('https://gemini.google.com/app','_blank')}});
+
+// 共有で受け取った文字
+const q=new URLSearchParams(location.search);const shared=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join('\n');
+if(shared){$('src').value=shared;history.replaceState(null,'',location.pathname)}
+drawRegs();render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
