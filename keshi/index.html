@@ -227,7 +227,7 @@ let editing=false;
 function view(){const has=!!$('src').value.trim(),show=has&&!editing;
   $('src').hidden=show;$('pv').hidden=!show;$('pvHint').hidden=!show;$('chips').hidden=!show;$('edit').hidden=!show;
   $('edit').textContent='元の文を直す';$('edit').classList.remove('pri');$('h1t').textContent=show?'貼った文（消したあと）':has?'元の文を直す':'文字起こしを貼る';
-  if(has&&editing){$('edit').hidden=false;$('edit').textContent='直し終わった → 消した文を見る';$('edit').classList.add('pri')}}
+  }
 function render(){
   const t=$('src').value;
   if(!t.trim()){$('pv').innerHTML='<span class="empty">ここに、置きかえた文章が出ます。</span>';$('chips').innerHTML='';outText='';return}
@@ -266,7 +266,10 @@ drawPr();
 $('pv').addEventListener('click',e=>{const m=e.target.closest('mark');if(!m)return;if(String(getSelection()).trim())return;const k=m.dataset.k;skip.has(k)?skip.delete(k):skip.add(k);render()});
 const render0=render;render=function(){render0();view()};
 let tm;$('src').addEventListener('input',e=>{if(e.inputType==='insertFromPaste'||e.inputType==='insertFromDrop'){editing=false;skip.clear();render();return}if($('src').value.trim())editing=true;clearTimeout(tm);tm=setTimeout(render,200)});
-$('edit').addEventListener('click',()=>{editing=!editing;render();if(editing)$('src').focus();else scrollTo({top:0,behavior:'smooth'})});
+$('edit').addEventListener('click',()=>{editing=true;render();$('src').focus()});
+// 打ち終わって欄から離れたら（キーボードを閉じたら）自動で消した文にする
+$('src').addEventListener('blur',()=>{if(editing&&$('src').value.trim()){editing=false;render()}});
+if(window.visualViewport){let vh=visualViewport.height;visualViewport.addEventListener('resize',()=>{const h=visualViewport.height;if(h>vh+120&&editing&&document.activeElement===$('src'))$('src').blur();vh=h})}
 const say=s=>{$('msg').textContent=s;setTimeout(()=>{if($('msg').textContent===s)$('msg').textContent=''},3000)};
 $('paste').addEventListener('click',async()=>{try{const s=await navigator.clipboard.readText();if(s){$('src').value=s;editing=false;skip.clear();render()}else say('コピーされた文字がありません')}catch(e){say('長押しして「貼り付け」を選んでください');$('src').focus()}});
 $('clear').addEventListener('click',()=>{$('src').value='';editing=false;skip.clear();manual.length=0;render();$('src').focus()});
