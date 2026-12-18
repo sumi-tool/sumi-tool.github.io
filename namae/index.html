@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#f0eee9">
 <title>ナマエスキャン</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Outfit:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Outfit:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <style>
 :root{
   --bg:#f0eee9; --paper:#f9f8f4; --ink:#1c1c1a; --ink2:#5e5d58; --ink3:#a19f98; --hair:rgba(28,28,26,.08);
@@ -304,11 +304,9 @@ details li{margin-bottom:6px}
 </div></div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.3.0', APP_DATE = '2026-12-16';
+const APP_VERSION = '1.3.1', APP_DATE = '2026-12-18';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -317,7 +315,11 @@ function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className =
 const pages = []; // {canvas, rot, rows?(text already in the PDF)}
 let readIdx = -1, readToken = 0, lastFile = null;
 let origPdf = null; // one PDF chosen as it is: saved unchanged, only the name changes
-if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+// the big parts are fetched only when they are needed, so the app opens quickly
+const scriptP = {};
+function loadScript(src){ return scriptP[src] || (scriptP[src] = new Promise((res, rej) => { const el = document.createElement('script'); el.src = src; el.onload = res; el.onerror = () => { delete scriptP[src]; rej(new Error('部品を読み込めませんでした（ネットにつながっているか確かめてください）')); }; document.head.appendChild(el); })); }
+async function needPdf(){ await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'); pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; }
+const needOcr = () => loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js');
 
 $('#btnCam').onclick = () => $('#inCam').click();
 $('#btnPic').onclick = () => $('#inPic').click();
@@ -341,7 +343,7 @@ async function loadImage(file){
 const isPdf = f => f.type === 'application/pdf' || /\.pdf$/i.test(f.name);
 // the pages of a PDF as pictures (and the text, when the PDF already has it)
 async function loadPdf(file){
-  if (!window.pdfjsLib) throw new Error('PDFを開く部品を読み込めませんでした（ネットにつながっているか確かめてください）');
+  await needPdf();
   const pdf = await pdfjsLib.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise;
   const out = [];
   for (let n = 1; n <= Math.min(pdf.numPages, 30); n++){
@@ -549,6 +551,7 @@ function getReader(){
   if (readerP) return readerP;
   const base = new URL('../', document.baseURI).href;
   readerP = (async () => {
+    await needOcr();
     if (!window.Tesseract) throw new Error('文字読み取りの部品を読み込めませんでした（ネットにつながっているか確かめてください）');
     const w = await Tesseract.createWorker('jpn', 1, {
       workerPath: base + 'boot.js', corePath: base, langPath: base.replace(/\/$/, ''),
@@ -562,7 +565,9 @@ function getReader(){
   return readerP;
 }
 let onProg = null;
-setTimeout(() => { getReader().catch(() => {}); }, 300); // get ready in the background
+// start getting the reader ready as soon as a page is on its way (the camera takes a while anyway)
+const warm = () => { getReader().catch(() => {}); };
+['#btnCam', '#btnPic', '#btnFile'].forEach(s => $(s).addEventListener('pointerdown', warm, { once: true }));
 
 // How many degrees the text lines lean (−6…6): the angle at which dark pixels line up into the sharpest rows.
 function skewAngle(canvas){
@@ -874,7 +879,7 @@ async function checkUpdate(){
   $('#upd').hidden = false;
 }
 checkUpdate();
-let lastCheck = 0;
+let lastCheck = Date.now();
 const checkSoon = () => { if (Date.now() - lastCheck < 20000) return; lastCheck = Date.now(); checkUpdate(); };
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkSoon(); });
 window.addEventListener('pageshow', checkSoon); window.addEventListener('focus', checkSoon); window.addEventListener('online', checkSoon);
