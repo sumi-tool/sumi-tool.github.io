@@ -78,6 +78,17 @@ h2 b{border-radius:99px;background:linear-gradient(135deg,#3b5bdb,#7b61ff);color
 .seg{border-radius:99px;background:var(--soft);border:1px solid var(--line)}.seg label{background:transparent}
 .seg input:checked+label{background:light-dark(#fff,rgba(255,255,255,.18));color:var(--main);border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
 .safe{background:var(--soft);border-radius:20px}
+#pv{-webkit-user-select:text;user-select:text}
+.sel{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9;max-width:700px;margin:0 auto;padding:14px 14px 8px;border-radius:24px;background:light-dark(rgba(255,255,255,.88),rgba(30,36,80,.9));-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid var(--line);box-shadow:0 12px 40px rgba(40,50,120,.28)}
+.sel[hidden]{display:none}
+.selw{font-weight:700;padding-right:40px;word-break:break-all}
+.selr{display:flex;gap:8px;margin:8px 0}
+.selr input{flex:1}
+.selr button{flex:none;padding:0 18px}
+.selq{display:flex;flex-wrap:wrap;gap:6px}
+.selq button{min-height:38px;padding:0 14px;font-size:14px}
+.selx{position:absolute;top:8px;right:8px;width:40px;min-height:40px;padding:0}
+
 .chips span{background:var(--soft);border:1px solid var(--line)}
 .reg button{border-radius:14px}
 header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
@@ -100,7 +111,7 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 <h2><b>2</b>消したところを確かめる</h2>
 <div class="chips" id="chips"></div>
 <div id="pv"><span class="empty">ここに、置きかえた文章が出ます。</span></div>
-<p class="hint">色のついた所が置きかわります。タップすると「消さない」に切りかわります。</p>
+<p class="hint">色のついた所が置きかわります。タップすると「消さない」に切りかわります。<br><b>残っている名前は、指でなぞって選ぶと「〇〇」などに変えられます。</b></p>
 </section>
 
 <section>
@@ -130,6 +141,13 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 <div class="row"><button type="button" id="prReset">元の文に戻す</button></div>
 </details>
 </main>
+<div id="sel" class="sel" hidden>
+<div class="selw">「<b id="selW"></b>」を</div>
+<div class="selr"><input type="text" id="selL" value="〇〇" aria-label="置きかえる言葉"><button type="button" class="pri" id="selGo">に変える</button></div>
+<div class="selq" id="selQ"></div>
+<label class="ck"><input type="checkbox" id="selMem" checked>次からも自動で変える（名前の登録に入れる）</label>
+<button type="button" id="selX" class="selx" aria-label="閉じる">✕</button>
+</div>
 
 <script>
 {
@@ -162,16 +180,18 @@ function names(r){
   (r.a||'').split(/[、,，\s　]+/).filter(Boolean).forEach(a=>{out.add(a);
     out.add(a.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)));
     out.add(a.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)))});
+  [...out].forEach(x=>{out.add(x.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96)));out.add(x.replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)))});
   return [...out].filter(x=>x.length>=2||/[一-龥]/.test(x));
 }
 
-const skip=new Set();
+const skip=new Set();const manual=[];
 let segs=[],outText='';
 function analyze(t){
   const ms=[];const taken=new Uint8Array(t.length);
   const put=(s,e,type,key,rep,cls)=>{for(let i=s;i<e;i++)if(taken[i])return false;for(let i=s;i<e;i++)taken[i]=1;ms.push({s,e,type,key,rep,cls});return true};
   // 登録した名前
   const list=[];st.regs.forEach(r=>{const l=(r.l||'').trim()||'〇〇';names(r).forEach(w=>list.push([w,l]))});
+  manual.forEach(([w,l])=>list.push([w,l]));
   list.sort((a,b)=>b[0].length-a[0].length);
   list.forEach(([w,l])=>{const re=new RegExp(reEsc(w)+HON+'?','g');let m;while(m=re.exec(t))put(m.index,m.index+m[0].length,'名前',w,l,'t1')});
   const rx=(on,re,type,rep,cls='t2',f)=>{if(!st.opt[on])return;let m;re.lastIndex=0;while(m=re.exec(t)){if(f&&!f(m))continue;put(m.index,m.index+m[0].length,type,m[0],rep,cls)}};
@@ -232,11 +252,11 @@ $('pr').addEventListener('input',()=>{st.prs[prKey()]=$('pr').value;save()});
 $('prReset').addEventListener('click',()=>{st.prs[prKey()]=DEF[prKey()];save();drawPr()});
 drawPr();
 
-$('pv').addEventListener('click',e=>{const m=e.target.closest('mark');if(!m)return;const k=m.dataset.k;skip.has(k)?skip.delete(k):skip.add(k);render()});
+$('pv').addEventListener('click',e=>{const m=e.target.closest('mark');if(!m)return;if(String(getSelection()).trim())return;const k=m.dataset.k;skip.has(k)?skip.delete(k):skip.add(k);render()});
 let tm;$('src').addEventListener('input',()=>{clearTimeout(tm);tm=setTimeout(render,200)});
 const say=s=>{$('msg').textContent=s;setTimeout(()=>{if($('msg').textContent===s)$('msg').textContent=''},3000)};
 $('paste').addEventListener('click',async()=>{try{const s=await navigator.clipboard.readText();if(s){$('src').value=s;skip.clear();render()}else say('コピーされた文字がありません')}catch(e){say('長押しして「貼り付け」を選んでください');$('src').focus()}});
-$('clear').addEventListener('click',()=>{$('src').value='';skip.clear();render();$('src').focus()});
+$('clear').addEventListener('click',()=>{$('src').value='';skip.clear();manual.length=0;render();$('src').focus()});
 $('file').addEventListener('click',()=>$('fin').click());
 $('fin').addEventListener('change',async()=>{const f=$('fin').files[0];if(!f)return;$('src').value=await f.text();skip.clear();render();$('fin').value=''});
 async function copy(){if(!outText){say('先に文字起こしを貼ってください');return false}
@@ -249,6 +269,24 @@ $('share').addEventListener('click',async()=>{if(!outText){say('先に文字起�
 // 共有で受け取った文字
 const q=new URLSearchParams(location.search);const shared=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join('\n');
 if(shared){$('src').value=shared;history.replaceState(null,'',location.pathname)}
+// なぞって選んだ言葉を置きかえる
+const QL=['〇〇','本人','家族','Aさん','事業所','病院'];
+$('selQ').innerHTML=QL.map(q=>`<button type="button" data-q="${q}">${q}</button>`).join('');
+let selWord='',selT;
+const hideSel=()=>{$('sel').hidden=true;selWord=''};
+document.addEventListener('selectionchange',()=>{clearTimeout(selT);selT=setTimeout(()=>{
+  const g=getSelection();const w=String(g).replace(/[\s　]+/g,'').trim();
+  if(!w||!g.rangeCount||!$('pv').contains(g.getRangeAt(0).commonAncestorContainer)){if(!$('sel').contains(document.activeElement))hideSel();return}
+  if(w.length>30)return;
+  selWord=w;$('selW').textContent=w;$('sel').hidden=false},250)});
+$('selQ').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)$('selL').value=b.dataset.q});
+$('selX').addEventListener('click',()=>{hideSel();getSelection().removeAllRanges()});
+$('selGo').addEventListener('click',()=>{
+  const w=selWord,l=$('selL').value.trim()||'〇〇';if(!w)return;
+  if(!$('src').value.includes(w)){say('もう置きかわっている所は選べません');hideSel();return}
+  if($('selMem').checked){const empty=st.regs.find(r=>!r.n.trim()&&!r.a.trim());if(empty){empty.n=w;empty.l=l}else st.regs.push({n:w,a:'',l});save();drawRegs()}
+  else manual.push([w,l]);
+  skip.delete(w);getSelection().removeAllRanges();hideSel();render();say('「'+w+'」を「'+l+'」にしました'+($('selMem').checked?'（登録しました）':''))});
 drawRegs();render();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
