@@ -140,9 +140,9 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 <h2><b>2</b>Geminiに渡す</h2>
 <p class="hint" style="margin:0 0 6px">Geminiのスキル</p><div class="seg" id="mode"><input type="radio" name="md" id="md_keika" value="keika"><label for="md_keika">支援経過</label><input type="radio" name="md" id="md_kaigi" value="kaigi"><label for="md_kaigi">担当者会議</label><input type="radio" name="md" id="md_none" value="none"><label for="md_none">なし</label></div>
 <p class="prnow" id="prNow"></p>
-<button type="button" class="pri gem" id="send">Geminiに送る<small>文を入れた状態でGeminiアプリを開きます</small></button>
+<button type="button" class="pri gem" id="send">Geminiに送る<small>出てきた一覧でGeminiを選ぶと、文字が入った状態で開きます</small></button>
 <div class="subrow"><button type="button" id="gem">コピーして開く</button><button type="button" id="copy">コピーだけ</button></div>
-<div class="subrow"><button type="button" id="share">ほかのアプリに送る（共有）</button></div>
+<p class="hint">一覧のGeminiを長押しして「固定」しておくと、いつもいちばん上に出ます。</p>
 <p class="msg" id="msg" aria-live="polite"></p>
 
 </section>
@@ -165,7 +165,7 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 <div id="opts"></div>
 </details>
 
-<p class="ver">ケシモジ v1.6（2026-12-18）</p>
+<p class="ver">ケシモジ v1.7（2026-12-18）</p>
 </main>
 <div id="sel" class="sel" hidden>
 <div class="selw">「<b id="selW"></b>」を</div>
@@ -347,16 +347,11 @@ async function copy(){if(!outText){say('先に文字起こしを貼ってくだ�
 $('copy').addEventListener('click',copy);
 const GEM='intent://gemini.google.com/app#Intent;scheme=https;package=com.google.android.apps.bard;S.browser_fallback_url='+encodeURIComponent('https://gemini.google.com/app')+';end';
 // Geminiアプリに直接「送る」（共有画面を出さずにGeminiを指定）。だめなときもコピーは済んでいる
-$('send').addEventListener('click',async()=>{if(!(await copy()))return;
-  if(!/Android/i.test(navigator.userAgent)){say('コピーしました。Geminiに貼り付けてください');window.open('https://gemini.google.com/app','_blank');return}
-  say('Geminiを開きます。文が入っていなければ、長押しで貼り付けてください');
-  const u='intent:#Intent;action=android.intent.action.SEND;type=text/plain;S.android.intent.extra.TEXT='+encodeURIComponent(finalText())+';package=com.google.android.apps.bard;S.browser_fallback_url='+encodeURIComponent('https://gemini.google.com/app')+';end';
-  setTimeout(()=>{location.href=u},300)});
+$('send').addEventListener('click',async()=>{if(!outText){say('先に文字起こしを貼ってください');return}
+  if(navigator.share){try{await navigator.share({text:finalText()});return}catch(e){if(e.name==='AbortError')return}}
+  if(await copy()){say('コピーしました。Geminiで長押しして貼り付けてください');window.open('https://gemini.google.com/app','_blank')}});
 $('gem').addEventListener('click',async()=>{if(!(await copy()))return;say('コピーしました。Geminiで長押しして貼り付けてください');
   setTimeout(()=>{if(/Android/i.test(navigator.userAgent))location.href=GEM;else window.open('https://gemini.google.com/app','_blank')},350)});
-$('share').addEventListener('click',async()=>{if(!outText){say('先に文字起こしを貼ってください');return}
-  if(navigator.share){try{await navigator.share({text:finalText()});return}catch(e){if(e.name==='AbortError')return}}
-  if(await copy()){say('コピーしました。Geminiに貼り付けてください');window.open('https://gemini.google.com/app','_blank')}});
 
 // 共有で受け取った文字
 const q=new URLSearchParams(location.search);const shared=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join('\n');
