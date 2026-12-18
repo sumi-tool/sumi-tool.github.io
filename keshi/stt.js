@@ -10,7 +10,21 @@ const MODELS = {
   good: 'onnx-community/whisper-small',
 };
 const SR = 16000;
-const CHUNK = 28 * SR; // 28秒ずつ
+const MAXC = 28 * SR, MINC = 18 * SR, FR = SR / 10;
+// 18〜28秒の間で、いちばん静かな所（言葉のすき間）で区切る
+function cuts(a) {
+  const out = []; let s = 0;
+  while (s < a.length) {
+    if (a.length - s <= MAXC) { out.push([s, a.length]); break; }
+    let best = s + MAXC, bv = Infinity;
+    for (let p = s + MINC; p + FR <= s + MAXC; p += FR / 2) {
+      let e = 0; for (let j = p; j < p + FR; j += 4) e += a[j] * a[j];
+      if (e < bv) { bv = e; best = p + FR / 2; }
+    }
+    out.push([s, best]); s = best;
+  }
+  return out;
+}
 
 let asr = null, asrKey = '', stop = false;
 
@@ -54,18 +68,18 @@ self.onmessage = async e => {
   try {
     const t = await load(d.quality);
     const audio = d.audio;
-    const total = Math.max(1, Math.ceil(audio.length / CHUNK));
+    const cs = cuts(audio), total = cs.length;
     let text = '';
     postMessage({ type: 'prog', done: 0, total, text });
     for (let i = 0; i < total; i++) {
       if (stop) { postMessage({ type: 'stopped', text }); return; }
-      const part = audio.subarray(i * CHUNK, Math.min(audio.length, (i + 1) * CHUNK));
+      const part = audio.subarray(cs[i][0], cs[i][1]);
       // ほとんど無音の部分はとばす
       let e2 = 0; for (let j = 0; j < part.length; j += 16) e2 += part[j] * part[j];
       if (e2 / (part.length / 16) > 1e-6) {
         const r = await t(part, { language: 'japanese', task: 'transcribe' });
         const s = (r && r.text || '').trim();
-        if (s) text += (text ? '\n' : '') + s;
+        if (s) text += s; // 区切りを入れずにつなぐ（番号などが分かれないように）
       }
       postMessage({ type: 'prog', done: i + 1, total, text });
     }
