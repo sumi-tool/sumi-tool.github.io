@@ -79,7 +79,7 @@ button.pri{background:linear-gradient(135deg,#3b5bdb,#7b61ff);color:#fff;border:
 h2 b{border-radius:99px;background:linear-gradient(135deg,#3b5bdb,#7b61ff);color:#fff}
 .seg{border-radius:99px;background:var(--soft);border:1px solid var(--line)}.seg label{background:transparent}
 .seg input:checked+label{background:linear-gradient(135deg,#3b5bdb,#7b61ff);color:#fff;border-radius:99px;box-shadow:0 4px 12px rgba(59,91,219,.35)}
-.seg label{white-space:nowrap;font-size:14px;padding-left:2px;padding-right:2px}
+.seg label{-webkit-user-select:none;user-select:none;white-space:nowrap;font-size:15px;padding-left:2px;padding-right:2px}
 .prnow{margin:6px 2px 0;font-size:13px;color:var(--sub)}
 .gem{display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.25;width:100%;min-height:64px;font-size:18px;margin-top:10px}
 .gem small{font-size:12px;font-weight:400;opacity:.9}
@@ -119,7 +119,7 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 
 <section>
 <h2><b>2</b>Geminiに渡す</h2>
-<p class="hint" style="margin:0 0 6px">お願い文</p><div class="seg" id="mode"><input type="radio" name="md" id="md_keika" value="keika"><label for="md_keika">@転記支援経過</label><input type="radio" name="md" id="md_kaigi" value="kaigi"><label for="md_kaigi">担当者会議</label><input type="radio" name="md" id="md_none" value="none"><label for="md_none">つけない</label></div>
+<p class="hint" style="margin:0 0 6px">お願い文</p><div class="seg" id="mode"><input type="radio" name="md" id="md_keika" value="keika"><label for="md_keika">支援経過</label><input type="radio" name="md" id="md_kaigi" value="kaigi"><label for="md_kaigi">担当者会議</label><input type="radio" name="md" id="md_none" value="none"><label for="md_none">なし</label></div>
 <p class="prnow" id="prNow"></p>
 <button type="button" class="pri gem" id="send">Geminiに送る<small>文を入れた状態でGeminiアプリを開きます</small></button>
 <div class="subrow"><button type="button" id="gem">コピーして開く</button><button type="button" id="copy">コピーだけ</button></div>
@@ -162,7 +162,7 @@ const esc=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&q
 const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 const DEF={
  keika:'@転記支援経過',
- kaigi:'以下は、サービス担当者会議の文字起こしです。居宅サービス計画書の第4表「サービス担当者会議の要点」にそのまま転記できる形でまとめてください。\n【書き方】\n検討した項目、検討内容、結論、残された課題（次回の開催時期）の4つに分け、それぞれ「検討した項目：」のように見出しの言葉のあとに続けて、である調の短い文で書く。検討内容には誰の意見かがわかるように書く。箇条書きの記号（＊や＃や・）や太字は使わない。会話にない内容は足さない。\n「本人」「長男」「Aさん」などの呼び方は、書かれているとおりに使ってください。文字起こしの言い間違いや聞き間違いは、前後から自然に直してください。'};
+ kaigi:'@転記担当者会議録'};
 const MODEN={keika:'支援経過',kaigi:'担当者会議'};
 const OPTS=[
  ['tel','電話番号',true],['zip','郵便番号',true],['mail','メールアドレス',true],
@@ -256,10 +256,11 @@ $('add').addEventListener('click',()=>{st.regs.push({n:'',a:'',l:''});save();dra
 $('opts').innerHTML=OPTS.map(o=>`<label class="ck"><input type="checkbox" id="o_${o[0]}" ${st.opt[o[0]]?'checked':''}>${o[1]}</label>`).join('');
 $('opts').addEventListener('change',e=>{st.opt[e.target.id.slice(2)]=e.target.checked;save();render()});
 if(!st.prs)st.prs={...DEF};
+const OLD3='以下は、サービス担当者会議の文字起こしです。居宅サービス計画書の第4表「サービス担当者会議の要点」にそのまま転記できる形でまとめてください。\n【書き方】\n検討した項目、検討内容、結論、残された課題（次回の開催時期）の4つに分け、それぞれ「検討した項目：」のように見出しの言葉のあとに続けて、である調の短い文で書く。検討内容には誰の意見かがわかるように書く。箇条書きの記号（＊や＃や・）や太字は使わない。会話にない内容は足さない。\n「本人」「長男」「Aさん」などの呼び方は、書かれているとおりに使ってください。文字起こしの言い間違いや聞き間違いは、前後から自然に直してください。';
 const OLD2='以下は、ケアマネジャーが訪問や電話で話した内容の文字起こしです。居宅介護支援経過にそのまま転記できる文章にしてください。\n【書き方】\n・1行目に「手段（訪問・電話など）／相手」を書く\n・続けて、聞き取った内容、本人・家族の様子や言葉、ケアマネジャーの判断、今後の対応を、である調の短い文でつなげて書く\n・見出し、箇条書き、記号（＊や＃や・）、太字は使わない\n・200〜400字くらいにまとめる\n・会話にない内容は足さない\n「本人」「長男」「Aさん」などの呼び方は、書かれているとおりに使ってください。文字起こしの言い間違いや聞き間違いは、前後から自然に直してください。';
-const OLD={keika:'以下は、ケアマネジャーが訪問や電話で話した内容の文字起こしです。居宅介護支援経過の記録として、次の形で簡潔にまとめてください。\n・相手と手段（訪問・電話など）\n・聞き取った内容（本人・家族の言葉や様子）\n・ケアマネジャーの判断\n・今後の対応\n「本人」「長男」「Aさん」などの呼び方は、書かれているとおりに使ってください。文字起こしの言い間違いや聞き間違いは、前後から自然に直してください。',kaigi:'以下は、サービス担当者会議の文字起こしです。居宅サービス計画書の第4表「サービス担当者会議の要点」として、次の項目に分けて簡潔にまとめてください。\n・検討した項目\n・検討内容（出席者ごとの意見）\n・結論\n・残された課題（次回の開催時期）\n「本人」「長男」「Aさん」などの呼び方は、書かれているとおりに使ってください。文字起こしの言い間違いや聞き間違いは、前後から自然に直してください。'};for(const k in OLD)if(st.prs[k]===OLD[k])st.prs[k]=DEF[k];if(st.prs.keika===OLD2)st.prs.keika=DEF.keika;save();if(!MODEN[st.mode]&&st.mode!=='none')st.mode='keika';
+const OLD={keika:'以下は、ケアマネジャーが訪問や電話で話した内容の文字起こしです。居宅介護支援経過の記録として、次の形で簡潔にまとめてください。\n・相手と手段（訪問・電話など）\n・聞き取った内容（本人・家族の言葉や様子）\n・ケアマネジャーの判断\n・今後の対応\n「本人」「長男」「Aさん」などの呼び方は、書かれているとおりに使ってください。文字起こしの言い間違いや聞き間違いは、前後から自然に直してください。',kaigi:'以下は、サービス担当者会議の文字起こしです。居宅サービス計画書の第4表「サービス担当者会議の要点」として、次の項目に分けて簡潔にまとめてください。\n・検討した項目\n・検討内容（出席者ごとの意見）\n・結論\n・残された課題（次回の開催時期）\n「本人」「長男」「Aさん」などの呼び方は、書かれているとおりに使ってください。文字起こしの言い間違いや聞き間違いは、前後から自然に直してください。'};for(const k in OLD)if(st.prs[k]===OLD[k])st.prs[k]=DEF[k];if(st.prs.keika===OLD2)st.prs.keika=DEF.keika;if(st.prs.kaigi===OLD3)st.prs.kaigi=DEF.kaigi;save();if(!MODEN[st.mode]&&st.mode!=='none')st.mode='keika';
 const prKey=()=>st.mode==='none'?'keika':st.mode;
-const drawPr=()=>{$('md_'+st.mode).checked=true;$('prNow').textContent=st.mode==='none'?'お願い文はつけずに、消したあとの文だけを渡します。':st.mode==='keika'?'先頭に「'+curPr().slice(0,20)+'」をつけて渡します。':'第4表にそのまま転記できる形にするよう頼みます。';$('pr').value=st.prs[prKey()]??DEF[prKey()];$('prName').textContent='（'+MODEN[prKey()]+'）'};
+const drawPr=()=>{$('md_'+st.mode).checked=true;$('prNow').textContent=st.mode==='none'?'お願い文はつけずに、消したあとの文だけを渡します。':'先頭に「'+curPr().slice(0,20)+'」をつけて渡します。';$('pr').value=st.prs[prKey()]??DEF[prKey()];$('prName').textContent='（'+MODEN[prKey()]+'）'};
 $('mode').addEventListener('change',e=>{st.mode=e.target.value;save();drawPr()});
 $('pr').addEventListener('input',()=>{st.prs[prKey()]=$('pr').value;save()});
 $('prReset').addEventListener('click',()=>{st.prs[prKey()]=DEF[prKey()];save();drawPr()});
