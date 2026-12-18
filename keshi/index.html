@@ -5,19 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ケシモジ</title>
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#eef2f7">
+<meta name="theme-color" content="#eef1ff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#eef2f7,#121820);--card:light-dark(#ffffff,#1b2430);--line:light-dark(#d3dce8,#2e3a4a);
---ink:light-dark(#1d2733,#e6edf5);--sub:light-dark(#5d6b7c,#9fb0c3);
---main:light-dark(#2b5c9e,#7fb0ec);--mainink:light-dark(#fff,#121820);--soft:light-dark(#f4f7fb,#222d3a);
---blue:light-dark(#c2410c,#fdba74);
---m1:light-dark(#cfe1f7,#284466);--m2:light-dark(#ffe3b8,#5a4220);--m3:light-dark(#e5dcf5,#3e3358)}
+--bg:light-dark(#eef1ff,#0f1330);--card:light-dark(rgba(255,255,255,.55),rgba(30,36,80,.55));--line:light-dark(rgba(255,255,255,.85),rgba(255,255,255,.12));
+--ink:light-dark(#1b1f3a,#eef0ff);--sub:light-dark(#4c5375,#aeb4d8);
+--main:light-dark(#3b5bdb,#8ea2ff);--mainink:#fff;--soft:light-dark(rgba(255,255,255,.6),rgba(255,255,255,.08));
+--blue:light-dark(#3b5bdb,#a5b4ff);--field:light-dark(rgba(255,255,255,.75),rgba(10,14,40,.5));
+--g1:light-dark(#a9c8ff,#2b3a8f);--g2:light-dark(#ffc9e0,#6b2d63);--g3:light-dark(#c8f1ff,#14506b);
+--m1:light-dark(#c9d7ff,#33459a);--m2:light-dark(#ffe0c7,#6b4322);--m3:light-dark(#f2d7ff,#5a3275)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.6 "BIZ UDPGothic","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans JP","Hiragino Sans",sans-serif;overflow-x:clip}
 main{max-width:720px;margin:0 auto;padding:12px 14px 40px}
 header{display:flex;align-items:center;gap:10px;margin:0 0 4px}
 header img{width:38px;height:38px;border-radius:10px}
@@ -64,6 +65,22 @@ summary small{font-weight:400;color:var(--sub);font-size:13px}
 .seg input:focus-visible+label{outline:3px solid var(--blue);outline-offset:-3px}
 .safe{display:flex;gap:8px;align-items:flex-start;background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px;color:var(--sub);margin:0 0 12px}
 .safe svg{flex:none;margin-top:2px}
+
+/* ガラス風 */
+body{background:radial-gradient(60% 40% at 10% 0%,var(--g1) 0,transparent 70%),radial-gradient(50% 40% at 100% 20%,var(--g2) 0,transparent 70%),radial-gradient(60% 50% at 50% 100%,var(--g3) 0,transparent 70%),var(--bg);background-attachment:fixed;min-height:100vh}
+h1{font-size:32px;font-weight:900}
+section,details.sec{background:var(--card);-webkit-backdrop-filter:blur(18px) saturate(1.4);backdrop-filter:blur(18px) saturate(1.4);border:1px solid var(--line);border-top:1px solid var(--line);border-radius:28px;box-shadow:0 10px 30px rgba(60,70,140,.12)}
+textarea,#pv,input[type=text]{background:var(--field);border:1px solid var(--line);border-radius:20px;color:var(--ink)}
+input[type=text]{border-radius:14px}
+button{border-radius:99px;background:var(--soft);border:1px solid var(--line)}
+button.pri{background:linear-gradient(135deg,#3b5bdb,#7b61ff);color:#fff;border:0;box-shadow:0 8px 20px rgba(59,91,219,.35)}
+h2 b{border-radius:99px;background:linear-gradient(135deg,#3b5bdb,#7b61ff);color:#fff}
+.seg{border-radius:99px;background:var(--soft);border:1px solid var(--line)}.seg label{background:transparent}
+.seg input:checked+label{background:light-dark(#fff,rgba(255,255,255,.18));color:var(--main);border-radius:99px;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.safe{background:var(--soft);border-radius:20px}
+.chips span{background:var(--soft);border:1px solid var(--line)}
+.reg button{border-radius:14px}
+header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 </style>
 </head>
 <body>
