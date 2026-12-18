@@ -89,6 +89,45 @@ button{font:inherit;font-weight:700;cursor:pointer;color:inherit}
 .rule p:last-child{margin:0}
 .rule ul{margin:0 0 10px;padding-left:1.2em;font-size:15px}
 @media(max-width:380px){.cd .b{padding:12px 6px}}
+
+/* 1画面にまとめる */
+main{padding:12px 14px 32px}
+header{align-items:center;gap:10px;margin:0 0 10px}
+header svg{width:34px;height:34px}
+h1{font-size:clamp(18px,4.8vw,24px);margin:0;line-height:1.25}
+section{padding:14px 14px 12px;margin-bottom:10px;border-radius:20px}
+label.t{margin:0 0 6px;font-size:14px}
+.dbox{min-height:52px;padding:6px 14px}
+.dbox span{font-size:21px}
+.dbox .dl{margin-left:auto;color:var(--sub);font-size:13px;font-weight:700}
+.row3{margin:8px 0 12px;gap:8px}
+.row3 button{min-height:44px;border-radius:14px}
+.seg label{padding:8px 4px}
+.seg label small{font-size:13px}
+.adm{margin:10px 0 8px;font-size:16px;gap:6px}
+.cd h3{padding:7px 4px;font-size:clamp(15px,4vw,19px)}
+.cd .b{padding:6px 8px 10px}
+.cd .m{font-size:15px}
+.cd .d{font-size:clamp(48px,14vw,76px);margin:0}
+.cd .w{font-size:clamp(16px,4.2vw,20px)}
+.cd .r{margin-top:8px;padding-top:6px;font-size:13px}
+.note{margin-top:6px;padding:3px 10px;font-size:13px}
+.foot{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:10px}
+.stop{margin:0;font-size:15px;text-align:center}
+.copy{margin:0;min-height:46px;padding:0 22px;font-size:16px}
+.msg{margin:4px 0 0;min-height:0}
+.msg:empty{display:none}
+details.sec{background:var(--card);border:1px solid var(--line);border-radius:20px;margin-bottom:10px;padding:0 14px}
+details.sec.rule{background:var(--soft)}
+details.sec[open]{padding-bottom:14px}
+summary{cursor:pointer;min-height:48px;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;font-weight:700;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"▾";margin-left:auto;color:var(--sub)}
+details[open]>summary::after{content:"▴"}
+label.t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.cd .d{font-size:clamp(46px,13vw,64px)}
+.seg{margin-top:2px}
+summary .cur{margin:0;font-weight:500;font-size:14px}
 </style>
 </head>
 <body>
@@ -97,12 +136,12 @@ button{font:inherit;font-weight:700;cursor:pointer;color:inherit}
 <svg viewBox="0 0 52 52" aria-hidden="true"><g fill="none" stroke="#d68aa3" stroke-width="2">
 <ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de"/><ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de" transform="rotate(72 26 26)"/><ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de" transform="rotate(144 26 26)"/><ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de" transform="rotate(216 26 26)"/><ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de" transform="rotate(288 26 26)"/></g><circle cx="26" cy="26" r="3.4" fill="#b04a6c"/></svg>
 <div><h1>入院時情報連携加算の確認アプリ</h1>
-<p>入院した日と時間を入れると、（I）250単位と（II）200単位の情報提供の期限が出ます。</p></div>
+</div>
 </header>
 
 <section>
 <label class="t" for="day">入院した日</label>
-<div class="dbox"><span id="dtxt">日付を選ぶ</span><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="var(--main)" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="var(--main)" stroke-width="2" stroke-linecap="round"/></svg><input type="date" id="day" aria-label="入院した日"></div>
+<div class="dbox"><span id="dtxt">日付を選ぶ</span><small class="dl">入院した日</small><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="var(--main)" stroke-width="2"/><path d="M3 10h18M8 3v4M16 3v4" stroke="var(--main)" stroke-width="2" stroke-linecap="round"/></svg><input type="date" id="day" aria-label="入院した日"></div>
 <div class="row3" id="quick">
 <button type="button" data-o="-2">前々日</button><button type="button" data-o="-1">前日</button><button type="button" data-o="0">今日</button>
 </div>
@@ -113,24 +152,21 @@ button{font:inherit;font-weight:700;cursor:pointer;color:inherit}
 </div>
 <div class="adm" id="adm"></div>
 <div class="cards" id="cards"></div>
-<div class="strip" id="strip" aria-label="日ごとの算定区分"></div>
-<p class="stop" id="stop"></p>
-<button type="button" class="copy" id="copy">結果をコピー</button>
+<div class="foot"><p class="stop" id="stop"></p><button type="button" class="copy" id="copy">結果をコピー</button></div>
 <p class="msg" id="msg" aria-live="polite"></p>
 </section>
 
-<section>
-<h2><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true"><ellipse cx="11" cy="7" rx="10" ry="6" fill="#f6d3de" stroke="#d68aa3" stroke-width="1.5" transform="rotate(-15 11 7)"/></svg>休業日の設定</h2>
-<p class="cur" id="cur"></p>
+<details class="sec">
+<summary><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true"><ellipse cx="11" cy="7" rx="10" ry="6" fill="#f6d3de" stroke="#d68aa3" stroke-width="1.5" transform="rotate(-15 11 7)"/></svg>休業日の設定<span class="cur" id="cur"></span></summary>
 <div class="wk" id="wk"></div>
 <label class="ck"><input type="checkbox" id="hol" checked>祝日も休業日</label>
 <label class="ck"><input type="checkbox" id="ny" checked>年末年始（12月29日〜1月3日）も休業日</label>
 <div class="hrs"><span>営業時間</span><input type="time" id="hs" value="08:30" aria-label="営業開始"><span>〜</span><input type="time" id="he" value="17:00" aria-label="営業終了"></div>
 <p class="small">設定はこの端末に保存されます。事業所の運営規程に合わせて変えてください。</p>
-</section>
+</details>
 
-<section class="rule">
-<h2>算定のきまり</h2>
+<details class="sec rule">
+<summary>算定のきまり</summary>
 <ul>
 <li><b>（I）250単位</b>：入院した日のうちに情報提供。営業時間の終了後や休業日に入院したときは、入院の翌日でも算定できます。</li>
 <li><b>（II）200単位</b>：入院の翌日か翌々日に情報提供。営業時間の終了後に入院し、入院から3日目が休業日のときは、その翌日でも算定できます。</li>
@@ -138,7 +174,7 @@ button{font:inherit;font-weight:700;cursor:pointer;color:inherit}
 <p>入院日より前の情報提供も（I）です。</p>
 <p>決まり：留意事項通知第3の16、Q&amp;A（令和6年度 Vol.1）問119</p>
 <p id="hrnote">営業日・営業時間は、運営規程の定めで判断してください。</p>
-</section>
+</details>
 </main>
 
 <script>
@@ -199,7 +235,7 @@ function render(){
   if(st.hol)parts.push('祝日');if(st.ny)parts.push('年末年始');
   $('cur').innerHTML='休業日：'+(parts.length?parts.join('・'):'なし');
   document.querySelectorAll('#quick button').forEach(b=>b.classList.toggle('on',a&&key(add(today(),+b.dataset.o))===key(a)));
-  if(!a){$('adm').textContent='入院した日を入れてください';$('cards').innerHTML='';$('strip').innerHTML='';$('stop').textContent='';copyText='';return}
+  if(!a){$('adm').textContent='入院した日を入れてください';$('cards').innerHTML='';$('stop').textContent='';copyText='';return}
 
   const aOff=offReason(a);
   const e1=(out||aOff)?1:0;
@@ -213,9 +249,7 @@ function render(){
   const card=(t,d,r)=>{const o=offReason(d),c=wcls(d);return `<div class="cd"><h3>${t}</h3><div class="b"><div class="m">${d.getMonth()+1}月</div><div class="d ${c}">${d.getDate()}</div><div class="w"><b class="${c}">${WD[d.getDay()]}曜日</b><span>まで</span></div><div class="r">${r}</div>${o?`<div class="note">休業日です</div>`:''}</div></div>`};
   $('cards').innerHTML=card('（I）250単位',d1,r1)+card('（II）200単位',d2,r2);
 
-  $('strip').innerHTML=[0,1,2,3,4].map(i=>{const d=add(a,i),k=i<=e1?1:i<=e2?2:'x',o=offReason(d);
-    return `<div class="dy k${k}">${i===0?'入院':i+'日後'}<b class="${wcls(d)}">${d.getDate()}</b>${WD[d.getDay()]}${o?'<div class="h">休</div>':''}<i>${k===1?'（I）':k===2?'（II）':'×'}</i></div>`}).join('');
-  $('stop').innerHTML=`<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--red)" stroke-width="2"/><path d="M4 14 14 4" stroke="var(--red)" stroke-width="2"/></svg>${fmt(stopD)}からは算定できません`;
+    $('stop').innerHTML=`<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--red)" stroke-width="2"/><path d="M4 14 14 4" stroke="var(--red)" stroke-width="2"/></svg>${fmt(stopD)}からは算定できません`;
 
   copyText=`【入院時情報連携加算】\n入院日：${a.getFullYear()}年${fmt(a)}${out?'営業時間の終了後':'営業時間内'}${aOff?'（休業日）':''}\n（I）250単位：${fmt(d1)}まで${offReason(d1)?'※休業日':''}\n（II）200単位：${fmt(d2)}まで${offReason(d2)?'※休業日':''}\n${fmt(stopD)}からは算定できません`;
 }
