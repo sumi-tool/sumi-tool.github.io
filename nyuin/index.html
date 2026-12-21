@@ -7,9 +7,13 @@
 <meta name="claude:search" content="入院した日と時間を入れると、入院時情報連携加算（I）250単位と（II）200単位の情報提供の期限日を表示する確認ツール。土日・祝日・年末年始などの休業日を設定でき、期限日が休業日なら知らせ、。アースカラーのやさしい見た目のケアマネ向け期限計算アプリ。">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="入院加算"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#e9ebf2">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="fonts/mpr-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/mpr-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/mpr-500.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face{font-family:"M PLUS Rounded 1c";src:url(fonts/mpr-500.woff2) format("woff2");font-weight:400 500;font-display:swap}
+@font-face{font-family:"M PLUS Rounded 1c";src:url(fonts/mpr-700.woff2) format("woff2");font-weight:600 700;font-display:swap}
+@font-face{font-family:"M PLUS Rounded 1c";src:url(fonts/mpr-800.woff2) format("woff2");font-weight:800 900;font-display:swap}
 :root{color-scheme:light dark;
 --bg:light-dark(#f8e6ec,#23171c);--card:light-dark(#ffffff,#2f2026);--line:light-dark(#f0d2dc,#4a3039);
 --ink:light-dark(#2b2228,#f6e9ee);--sub:light-dark(#7a6870,#c4aab4);
@@ -325,5 +329,8 @@ setDay(today());
 }
 </script>
 
+<script>
+if('serviceWorker' in navigator&&isSecureContext)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
 </body>
 </html>
