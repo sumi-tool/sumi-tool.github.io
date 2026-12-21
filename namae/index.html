@@ -314,7 +314,7 @@ details li{margin-bottom:6px}
 
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.4.1', APP_DATE = '2026-12-21';
+const APP_VERSION = '1.4.2', APP_DATE = '2026-12-21';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -342,7 +342,7 @@ async function loadImage(file){
   catch (_) {
     src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('画像を開けませんでした')); im.src = URL.createObjectURL(file); });
   }
-  const w = src.width, h = src.height, k = Math.min(1, 2600 / Math.max(w, h)); // smaller pictures: the iPad keeps the page alive while the camera is open
+  const w = src.width, h = src.height, k = Math.min(1, 3000 / Math.max(w, h)); // smaller pictures: the iPad keeps the page alive while the camera is open
   const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
   const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(src, 0, 0, c.width, c.height);
   if (src.close) src.close();
@@ -395,7 +395,7 @@ async function addFiles2(list, input){
       else {
         const r = await scanEdit(await loadImage(f), { fromCam, left: files.length - n - 1 });
         if (r === null) break;            // stopped (or taking it again)
-        if (r){ pages.push({ canvas: r, rot: 0 }); origPdf = null; }
+        if (r){ pages.push({ canvas: r.canvas, raw: r.raw, rot: 0 }); origPdf = null; } // raw: the straightened photo before black/white, which reads best
       }
     }
     catch (e) { console.error(e); alert('このファイルは開けませんでした：' + f.name + '\n' + ((e && e.message) || '')); }
@@ -497,7 +497,7 @@ function warp(src, q){
   let w = Math.max(L(q[0], q[1]), L(q[3], q[2])), h = Math.max(L(q[0], q[3]), L(q[1], q[2]));
   const r = h / w, A4 = Math.SQRT2; // close to A4 → make it exactly A4
   if (Math.abs(r - A4) / A4 < 0.08) h = w * A4; else if (Math.abs(1 / r - A4) / A4 < 0.08) w = h * A4;
-  const s = Math.min(1.2, 2400 / Math.max(w, h)), W = Math.round(w * s), H = Math.round(h * s);
+  const s = Math.min(1.2, 2800 / Math.max(w, h)), W = Math.round(w * s), H = Math.round(h * s);
   const m = homography([[0, 0], [W, 0], [W, H], [0, H]], q);
   const sc = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, src.width, src.height), sd = sc.data, SW = src.width, SH = src.height;
   const out = document.createElement('canvas'); out.width = W; out.height = H; const octx = out.getContext('2d'), oi = octx.createImageData(W, H), od = oi.data;
@@ -512,18 +512,35 @@ function warp(src, q){
 }
 // make it look like a scan: even out shadows (divide by the paper's own brightness), white paper, dark ink
 function cleanScan(c){
-  const W = c.width, H = c.height, ctx = c.getContext('2d', { willReadFrequently: true }), img = ctx.getImageData(0, 0, W, H), d = img.data;
-  const B = 16, bw = Math.ceil(W / B), bh = Math.ceil(H / B), g = new Float32Array(W * H);
-  for (let j = 0, i = 0; j < g.length; j++, i += 4) g[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+  const W = c.width, H = c.height, ctx = c.getContext('2d', { willReadFrequently: true }), img = ctx.getImageData(0, 0, W, H), d = img.data, N = W * H;
+  const g = new Float32Array(N);
+  for (let j = 0, i = 0; j < N; j++, i += 4) g[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+  // the paper's own brightness: the brightest spots in a window bigger than a letter, smoothed
+  const B = Math.max(8, Math.round(Math.max(W, H) / 180)), bw = Math.ceil(W / B), bh = Math.ceil(H / B);
   let bg = new Float32Array(bw * bh);
-  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++){ let mx = 0; for (let y = by * B; y < Math.min(H, by * B + B); y++) for (let x = bx * B; x < Math.min(W, bx * B + B); x++) if (g[y * W + x] > mx) mx = g[y * W + x]; bg[by * bw + bx] = mx; }
-  const filt = (a, f, r) => { const o = new Float32Array(a.length); for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++){ let acc = f === 'max' ? 0 : 0, n = 0; for (let dy = -r; dy <= r; dy++){ const yy = y + dy; if (yy < 0 || yy >= bh) continue; for (let dx = -r; dx <= r; dx++){ const xx = x + dx; if (xx < 0 || xx >= bw) continue; const val = a[yy * bw + xx]; if (f === 'max'){ if (val > acc) acc = val; } else { acc += val; n++; } } } o[y * bw + x] = f === 'max' ? acc : acc / n; } return o; };
-  bg = filt(filt(filt(bg, 'max', 1), 'mean', 2), 'mean', 2);
+  for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++){
+    const vals = []; for (let y = by * B; y < Math.min(H, by * B + B); y += 2) for (let x = bx * B; x < Math.min(W, bx * B + B); x += 2) vals.push(g[y * W + x]);
+    vals.sort((p, q) => p - q); bg[by * bw + bx] = vals[Math.floor(vals.length * 0.9)] || 255; }
+  const filt = (a, f, r) => { const o = new Float32Array(a.length); for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++){ let acc = 0, n = 0; for (let dy = -r; dy <= r; dy++){ const yy = y + dy; if (yy < 0 || yy >= bh) continue; for (let dx = -r; dx <= r; dx++){ const xx = x + dx; if (xx < 0 || xx >= bw) continue; const val = a[yy * bw + xx]; if (f === 'max'){ if (val > acc) acc = val; } else { acc += val; n++; } } } o[y * bw + x] = f === 'max' ? acc : acc / n; } return o; };
+  bg = filt(filt(filt(bg, 'max', 2), 'mean', 2), 'mean', 2);
+  const n = new Float32Array(N);
   for (let y = 0; y < H; y++){ const fy = Math.min(bh - 1.001, Math.max(0, y / B - 0.5)), y0 = fy | 0, ty = fy - y0;
     for (let x = 0; x < W; x++){ const fx = Math.min(bw - 1.001, Math.max(0, x / B - 0.5)), x0 = fx | 0, tx = fx - x0;
       const b = (bg[y0 * bw + x0] * (1 - tx) + bg[y0 * bw + x0 + 1] * tx) * (1 - ty) + (bg[(y0 + 1) * bw + x0] * (1 - tx) + bg[(y0 + 1) * bw + x0 + 1] * tx) * ty;
-      let n = g[y * W + x] / Math.max(40, b); n = (n - 0.38) / (0.86 - 0.38); n = n < 0 ? 0 : n > 1 ? 1 : n;
-      const o = (y * W + x) * 4; d[o] = d[o + 1] = d[o + 2] = 255 * Math.pow(n, 1.35); } }
+      n[y * W + x] = Math.min(1.3, g[y * W + x] / Math.max(30, b)); } }
+  // sharpen a little (blurry photos), against a 3×3 average
+  const sh = new Float32Array(N);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++){
+    const j = y * W + x; if (!x || !y || x === W - 1 || y === H - 1){ sh[j] = n[j]; continue; }
+    const m = (n[j - W - 1] + n[j - W] + n[j - W + 1] + n[j - 1] + n[j] + n[j + 1] + n[j + W - 1] + n[j + W] + n[j + W + 1]) / 9;
+    sh[j] = n[j] + 0.4 * (n[j] - m); }
+  // white point just under the paper's usual brightness (grey mottle and copier haze go white); black point at the darkest ink
+  const hist = new Uint32Array(260); for (let j = 0; j < N; j += 3) hist[Math.max(0, Math.min(259, Math.round(sh[j] * 200)))]++;
+  let peak = 150; for (let v = 120; v < 260; v++) if (hist[v] > hist[peak]) peak = v;
+  let acc = 0, lo = 0, tot = 0; for (let v = 0; v < 260; v++) tot += hist[v];
+  for (; lo < 260; lo++){ acc += hist[lo]; if (acc > tot * 0.01) break; }
+  const wp = Math.max(0.6, peak / 200 - 0.13), bp = Math.min(wp - 0.25, Math.max(0.3, lo / 200 + 0.05));
+  for (let j = 0, o = 0; j < N; j++, o += 4){ let v = (sh[j] - bp) / (wp - bp); v = v < 0 ? 0 : v > 1 ? 1 : v; v = v * v * (3 - 2 * v) * 0.6 + v * 0.4; d[o] = d[o + 1] = d[o + 2] = 255 * v; }
   ctx.putImageData(img, 0, 0);
   return c;
 }
@@ -558,7 +575,7 @@ function scanEdit(src, opt){
     $('#scanMode').onclick = e => { const b = e.target.closest('button'); if (!b) return; scanMode = b.dataset.mode; localStorage.setItem('namae-scanmode', scanMode); [...$('#scanMode').children].forEach(x => x.classList.toggle('on', x === b)); };
     const close = v => { window.removeEventListener('resize', fit); cv.width = cv.height = 1; $('#scan').hidden = true; document.body.style.overflow = ''; scanOpen = false; resolve(v); };
     const finish = () => { $('#scanBusy').textContent = 'まっすぐにしています…'; $('#scanBusy').hidden = false;
-      return new Promise(r => setTimeout(() => { let out = warp(src, q); if (scanMode === 'clean') out = cleanScan(out); $('#scanBusy').hidden = true; $('#scanBusy').textContent = '紙をさがしています…'; src.width = src.height = 0; r(out); }, 30)); };
+      return new Promise(r => setTimeout(() => { const raw = warp(src, q); let out = raw; if (scanMode === 'clean'){ out = document.createElement('canvas'); out.width = raw.width; out.height = raw.height; out.getContext('2d').drawImage(raw, 0, 0); out = cleanScan(out); } $('#scanBusy').hidden = true; $('#scanBusy').textContent = '紙をさがしています…'; src.width = src.height = 0; r({ canvas: out, raw }); }, 30)); };
     $('#scanOk').onclick = async () => close(await finish());
     $('#scanMore').onclick = async () => { moreComing = true; $('#inCam').click(); close(await finish()); };
     $('#scanBack').onclick = () => { if (opt.fromCam) $('#inCam').click(); close(null); };
@@ -810,7 +827,7 @@ async function startRead(){
         setStatus('busy', `${i + 1}枚目を読んでいます…`, 0);
         onProg = m => { if (m.status === 'recognizing text') setBar(m.progress); };
         if (p.rows && deg === p.rot){ const a = analyze(p.rows); if (a.name || a.date){ found = a; at = i; break outer; } }
-        const src = rotated({ canvas: p.canvas, rot: deg });
+        const src = rotated({ canvas: p.raw || p.canvas, rot: deg });
         const r = await readPage(src, 0.5); // the title, name and date are usually in the top half
         let a = analyze(r.rows), good = r.good;
         // ケアプラン: the top half is enough once both are found. Other papers: the right date can be lower down, so read it all.
@@ -868,10 +885,10 @@ function updateName(){ const f = fileName(); $('#outName').textContent = f || '�
 
 // ---------------- PDF (the photos as they are, one per page) ----------------
 function jpegBytes(canvas){
-  const k = Math.min(1, 2400 / Math.max(canvas.width, canvas.height));
+  const k = Math.min(1, 2800 / Math.max(canvas.width, canvas.height));
   const c = document.createElement('canvas'); c.width = Math.round(canvas.width * k); c.height = Math.round(canvas.height * k);
   const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(canvas, 0, 0, c.width, c.height);
-  const b64 = c.toDataURL('image/jpeg', 0.82).split(',')[1], bin = atob(b64), u = new Uint8Array(bin.length);
+  const b64 = c.toDataURL('image/jpeg', 0.88).split(',')[1], bin = atob(b64), u = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
   return { u, w: c.width, h: c.height };
 }
