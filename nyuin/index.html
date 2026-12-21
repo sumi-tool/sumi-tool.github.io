@@ -200,6 +200,7 @@ header svg{width:34px;height:34px}
 @media(max-width:380px){.cd h3{gap:5px}.cd h3 .un{font-size:26px}.cd h3 .kn{font-size:21px;min-width:36px;height:36px;padding:0 6px;border-radius:13px}.cd h3 .un small{font-size:12px}}
 .cd .m{font-size:14px}
 header h1{font-size:24px;line-height:1.15}
+.clock{margin-left:auto;flex:none;font-weight:800;font-size:20px;color:var(--ink);background:var(--card);box-shadow:var(--clay);border-radius:99px;padding:4px 14px;white-space:nowrap;font-variant-numeric:tabular-nums}
 header .sub{margin:2px 0 0;font-size:12px;font-weight:700;color:var(--sub)}
 </style>
 </head>
@@ -207,7 +208,7 @@ header .sub{margin:2px 0 0;font-size:12px;font-weight:700;color:var(--sub)}
 <main>
 <header>
 <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="15" fill="#c690a6"/><rect x="2" y="2" width="44" height="44" rx="15" fill="url(#hl)"/><defs><linearGradient id="hl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="12" y="14" width="24" height="21" rx="5" fill="#fff"/><path d="M12 21h24" stroke="#c690a6" stroke-width="2.4"/><path d="M18 11v6M30 11v6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M24 24.5v7M20.5 28h7" stroke="#c690a6" stroke-width="2.8" stroke-linecap="round"/></svg>
-<div><h1>入院加算</h1><p class="sub">入院時情報連携加算の期限</p></div>
+<div><h1>入院加算</h1><p class="sub">入院時情報連携加算の期限</p></div><span class="clock" id="clock"></span>
 </header>
 
 <section>
@@ -308,10 +309,8 @@ function render(){
   else{if($('tmIn').disabled&&autoOut)$('tmIn').checked=true;autoOut=false;
     if(autoT)$(hm>=st.he?'tmOut':'tmIn').checked=true}
   $('tmIn').disabled=!!aOff0;
-  $('offnote').textContent=aOff0?'休業日なので、営業時間外として計算します'
-    :autoT?(hm>=st.he?'いま '+fmtT(hm)+'　営業時間が終わっています'
-      :hm<st.hs?'いま '+fmtT(hm)+'　営業開始前です（営業時間内で計算）'
-      :'いま '+fmtT(hm)+'　営業時間中です'):'';
+  $('offnote').textContent=aOff0?'休業日なので、営業時間外として計算します':'';
+  $('clock').textContent=fmtT(hm);
   const out=$('tmOut').checked;
   $('lbIn').textContent='（'+fmtT(st.hs)+'〜'+fmtT(st.he)+'）';
   $('lbOut').textContent='（'+fmtT(st.he)+'〜）';
