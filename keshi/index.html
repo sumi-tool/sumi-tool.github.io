@@ -114,6 +114,9 @@ h2 b{border-radius:99px;background:linear-gradient(135deg,#3b5bdb,#7b61ff);color
 .qg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .qg b{font-size:12px;color:var(--sub);width:100%;margin-top:2px}
 .selq button.on,.rq button.on{background:linear-gradient(135deg,#3b5bdb,#7b61ff);color:#fff;border:0}
+.myq{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
+.mq{display:inline-flex;align-items:center;gap:2px;padding-left:12px;border-radius:99px;background:var(--soft);border:1px solid var(--line);font-weight:700;font-size:14px}
+.mq button{min-height:34px;width:34px;padding:0;border:0;background:none}
 .rq{display:flex;flex-wrap:wrap;gap:6px}.rq button{min-height:34px;padding:0 10px;font-size:13px}
 .selq button{min-height:38px;padding:0 12px;font-size:14px}
 .selx{position:absolute;top:8px;right:8px;width:40px;min-height:40px;padding:0}
@@ -161,6 +164,13 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 </details>
 
 <details class="sec">
+<summary>置きかえる言葉のボタン<small id="myqN"></small></summary>
+<p class="hint" style="margin-top:0">名前をタップしたときに出るボタンに、自分の言葉を足せます。ここで消すこともできます。</p>
+<div class="myq" id="myq"></div>
+<div class="selr"><input type="text" id="myqIn" placeholder="例：ケアマネ、民生委員、長男の嫁" aria-label="足したい言葉"><button type="button" class="pri" id="myqAdd">追加</button></div>
+</details>
+
+<details class="sec">
 <summary>文字起こしの設定</summary>
 <div class="seg seg2" id="qual"><input type="radio" name="q" id="q_good" value="good"><label for="q_good">ていねい</label><input type="radio" name="q" id="q_fast" value="fast"><label for="q_fast">はやい</label></div>
 <p class="hint">「ていねい」は名前や言葉をよく聞き取りますが、時間がかかります。はじめて使うときだけ、文字起こしの部品をダウンロードします（ていねい 約250MB／はやい 約80MB）。Wi-Fiのときがおすすめです。2回目からはダウンロードしません。音声はどこにも送らず、この端末の中で文字にします。</p>
@@ -171,11 +181,11 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 <div id="opts"></div>
 </details>
 
-<p class="ver">ケシモジ v1.9（2026-12-21）</p>
+<p class="ver">ケシモジ v2.0（2026-12-21）</p>
 </main>
 <div id="sel" class="sel" hidden>
 <div class="selw">「<b id="selW"></b>」を</div><div class="hint" style="margin:2px 0 0">となりの言葉もタップすると、つなげて選べます</div>
-<div class="selr"><input type="text" id="selL" value="〇〇" aria-label="置きかえる言葉"><button type="button" class="pri" id="selGo">に変える</button></div>
+<div class="selr"><input type="text" id="selL" value="〇〇" aria-label="置きかえる言葉" placeholder="自由に書けます"><button type="button" class="pri" id="selGo">に変える</button></div>
 <div class="selq" id="selQ"></div>
 <label class="ck"><input type="checkbox" id="selMem" checked>次からも自動で変える（名前の登録に入れる）</label>
 <button type="button" id="selX" class="selx" aria-label="閉じる">✕</button>
@@ -280,7 +290,7 @@ function drawRegs(){
   const chips=st.regs.map((r,i)=>r.n.trim()&&i!==regEd?`<button type="button" class="rchip" data-ed="${i}">${esc(r.n)}<span>→ ${esc(r.l||'〇〇')}</span></button>`:'').join('');
   let form='';
   if(regEd>=0&&st.regs[regEd]){const r=st.regs[regEd],i=regEd;
-    form=`<div class="rform"><label>名前（姓と名の間はスペース）<input type="text" data-i="${i}" data-f="n" value="${esc(r.n)}" placeholder="例：山田 花子"></label><label>置きかえ<input type="text" data-i="${i}" data-f="l" value="${esc(r.l)}" placeholder="本人"></label><div class="rq">${["本人","妻","夫","長男","長女","次男","次女","嫁","孫","父","母","兄","姉","弟","妹","家族"].map(q=>`<button type="button" data-rq="${q}">${q}</button>`).join("")}</div><label>ほかの書き方<input type="text" data-i="${i}" data-f="a" value="${esc(r.a)}" placeholder="例：やまだ、ハナコ"></label><div class="row"><button type="button" class="pri" data-done="1">決定</button><button type="button" data-del="${i}">削除</button></div></div>`}
+    form=`<div class="rform"><label>名前（姓と名の間はスペース）<input type="text" data-i="${i}" data-f="n" value="${esc(r.n)}" placeholder="例：山田 花子"></label><label>置きかえ<input type="text" data-i="${i}" data-f="l" value="${esc(r.l)}" placeholder="本人"></label><div class="rq">${[...st.myq,"本人","妻","夫","長男","長女","次男","次女","嫁","孫","父","母","兄","姉","弟","妹","家族"].map(q=>`<button type="button" data-rq="${q}">${q}</button>`).join("")}</div><label>ほかの書き方<input type="text" data-i="${i}" data-f="a" value="${esc(r.a)}" placeholder="例：やまだ、ハナコ"></label><div class="row"><button type="button" class="pri" data-done="1">決定</button><button type="button" data-del="${i}">削除</button></div></div>`}
   $('regs').innerHTML=(chips?`<div class="rchips">${chips}</div>`:(regEd<0?'<p class="hint">まだ登録はありません。</p>':''))+form;
   $('regN').textContent=regCount()+'人';
 }
@@ -288,7 +298,7 @@ $('regs').addEventListener('input',e=>{const x=e.target;if(x.dataset.f==null)ret
 $('regs').addEventListener('click',e=>{
   const ed=e.target.closest('[data-ed]');if(ed){regEd=+ed.dataset.ed;drawRegs();$('regs').querySelector('input[data-f=n]').focus();return}
   const rq=e.target.closest('[data-rq]');if(rq){const inp=$('regs').querySelector('input[data-f=l]');inp.value=rq.dataset.rq;inp.dispatchEvent(new Event('input',{bubbles:true}));return}
-  if(e.target.closest('[data-done]')){regEd=-1;save();drawRegs();render();return}
+  if(e.target.closest('[data-done]')){const r=st.regs[regEd];if(r)learnQ((r.l||'').trim());regEd=-1;save();drawRegs();render();return}
   const b=e.target.closest('[data-del]');if(!b)return;st.regs.splice(+b.dataset.del,1);regEd=-1;save();drawRegs();render()});
 $('add').addEventListener('click',()=>{st.regs.push({n:'',a:'',l:''});regEd=st.regs.length-1;drawRegs();$('regs').querySelector('input[data-f=n]').focus()});
 
@@ -369,8 +379,14 @@ if(shared){$('src').value=shared;history.replaceState(null,'',location.pathname)
 const QG=[['よく使う',['〇〇','本人','Aさん','Bさん']],
  ['続柄',['妻','夫','長男','長女','次男','次女','三男','三女','嫁','婿','孫','父','母','兄','姉','弟','妹','義父','義母','甥','姪','親戚','家族']],
  ['そのほか',['ヘルパー','訪問看護師','主治医','事業所','病院','近所の人','友人']]];
-const qHTML=()=>QG.map(([h,a])=>`<div class="qg"><b>${h}</b>${a.map(q=>`<button type="button" data-q="${q}">${q}</button>`).join('')}</div>`).join('');
-$('selQ').innerHTML=qHTML();
+if(!Array.isArray(st.myq))st.myq=[];
+const qBtn=q=>`<button type="button" data-q="${esc(q)}">${esc(q)}</button>`;
+const qHTML=()=>(st.myq.length?`<div class="qg"><b>自分で入れた言葉</b>${st.myq.map(qBtn).join('')}</div>`:'')+QG.map(([h,a])=>`<div class="qg"><b>${h}</b>${a.map(qBtn).join('')}</div>`).join('');
+const allQ=()=>new Set(QG.flatMap(g=>g[1]));
+// 一覧にない言葉で置きかえたら、自分の言葉として覚える
+const learnQ=l=>{if(!l||allQ().has(l)||st.myq.includes(l))return;st.myq.unshift(l);if(st.myq.length>30)st.myq.length=30;save();drawMyq()};
+function drawMyq(){$('selQ').innerHTML=qHTML();
+  $('myq').innerHTML=st.myq.length?st.myq.map((q,i)=>`<span class="mq">${esc(q)}<button type="button" data-mqdel="${i}" aria-label="${esc(q)}を消す">✕</button></span>`).join(''):'<span class="hint">まだありません。下に書いて「追加」するか、置きかえるときに自由に書くと、ここに入ります。</span>'}
 let selWord='',selA=-1,selB=-1;
 const hideSel=()=>{$('sel').hidden=true;selWord='';selA=selB=-1;$('pv').querySelectorAll('.w.on').forEach(x=>x.classList.toggle('on',false))};
 // 言葉をタップして選ぶ（となりの言葉をタップすると広がる）
@@ -386,10 +402,14 @@ $('pv').addEventListener('click',e=>{const w=e.target.closest('.w');if(!w)return
   if(selB<=selA){hideSel();return}
   $('pv').querySelectorAll('.w').forEach(x=>x.classList.toggle('on',+x.dataset.a>=selA&&+x.dataset.b<=selB));
   selWord=t.slice(selA,selB).replace(/[\s　]+/g,'');$('selW').textContent=selWord;$('sel').hidden=false},true);
+$('myqAdd').addEventListener('click',()=>{const v=$('myqIn').value.trim();if(!v)return;if(!st.myq.includes(v)){st.myq.unshift(v);save()}$('myqIn').value='';drawMyq();$('myqN').textContent=st.myq.length+'こ'});
+$('myqIn').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('myqAdd').click()}});
+$('myq').addEventListener('click',e=>{const b=e.target.closest('[data-mqdel]');if(!b)return;st.myq.splice(+b.dataset.mqdel,1);save();drawMyq();$('myqN').textContent=st.myq.length?st.myq.length+'こ':''});
+drawMyq();$('myqN').textContent=st.myq.length?st.myq.length+'こ':'';
 $('selQ').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;$('selL').value=b.dataset.q;$('selQ').querySelectorAll('.on').forEach(x=>x.classList.toggle('on',false));b.classList.toggle('on',true)});
 $('selX').addEventListener('click',hideSel);
 $('selGo').addEventListener('click',()=>{
-  const w=selWord,l=$('selL').value.trim()||'〇〇';if(!w)return;
+  const w=selWord,l=$('selL').value.trim()||'〇〇';if(!w)return;learnQ(l);
   if(!$('src').value.includes(w)){say('もう置きかわっている所は選べません');hideSel();return}
   if($('selMem').checked){const empty=st.regs.find(r=>!r.n.trim()&&!r.a.trim());if(empty){empty.n=w;empty.l=l}else st.regs.push({n:w,a:'',l});save();drawRegs()}
   else manual.push([w,l]);
