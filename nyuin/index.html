@@ -189,14 +189,15 @@ header svg{width:34px;height:34px}
 .seg input:disabled+label{opacity:.45;cursor:default;box-shadow:none}
 .offnote{margin:8px 4px 0;font-size:13px;font-weight:700;color:var(--sub)}
 .offnote:empty{display:none}
+header h1{font-size:24px;line-height:1.15}
+header .sub{margin:2px 0 0;font-size:12px;font-weight:700;color:var(--sub)}
 </style>
 </head>
 <body>
 <main>
 <header>
 <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="15" fill="#c690a6"/><rect x="2" y="2" width="44" height="44" rx="15" fill="url(#hl)"/><defs><linearGradient id="hl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="12" y="14" width="24" height="21" rx="5" fill="#fff"/><path d="M12 21h24" stroke="#c690a6" stroke-width="2.4"/><path d="M18 11v6M30 11v6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M24 24.5v7M20.5 28h7" stroke="#c690a6" stroke-width="2.8" stroke-linecap="round"/></svg>
-<div><h1>入院時情報連携加算の確認アプリ</h1>
-</div>
+<div><h1>入院加算</h1><p class="sub">入院時情報連携加算の期限</p></div>
 </header>
 
 <section>
@@ -284,15 +285,23 @@ const fmtT=s=>s.replace(/^0/,'');
 $('wk').innerHTML=[1,2,3,4,5,6,0].map(i=>`<input type="checkbox" id="w${i}" class="s${i}" ${st.off.includes(i)?'checked':''}><label for="w${i}">${WD[i]}</label>`).join('');
 $('hol').checked=st.hol;$('ny').checked=st.ny;$('hs').value=st.hs;$('he').value=st.he;
 
-let autoOut=false;
+let autoOut=false,manualTm=false,lastDay='';
 function render(){
   const a=parse($('day').value);
   $('dtxt').textContent=a?a.getFullYear()+'/'+(a.getMonth()+1)+'/'+a.getDate()+'（'+WD[a.getDay()]+'）':'日付を選ぶ';
+  const dayK=$('day').value;if(dayK!==lastDay){manualTm=false;lastDay=dayK}
   const aOff0=a?offReason(a):'';
-  if(aOff0&&!$('tmIn').disabled){autoOut=!$('tmOut').checked;$('tmOut').checked=true}
-  if(!aOff0&&$('tmIn').disabled&&autoOut){$('tmIn').checked=true;autoOut=false}
+  const now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes());
+  const isToday=!!a&&key(a)===key(today());
+  const autoT=isToday&&!aOff0&&!manualTm;
+  if(aOff0){if(!$('tmIn').disabled)autoOut=!$('tmOut').checked;$('tmOut').checked=true}
+  else{if($('tmIn').disabled&&autoOut)$('tmIn').checked=true;autoOut=false;
+    if(autoT)$(hm>=st.he?'tmOut':'tmIn').checked=true}
   $('tmIn').disabled=!!aOff0;
-  $('offnote').textContent=aOff0?'休業日なので、営業時間外として計算します':'';
+  $('offnote').textContent=aOff0?'休業日なので、営業時間外として計算します'
+    :autoT?(hm>=st.he?'いま '+fmtT(hm)+'　営業時間が終わっています'
+      :hm<st.hs?'いま '+fmtT(hm)+'　営業開始前です（営業時間内で計算）'
+      :'いま '+fmtT(hm)+'　営業時間中です'):'';
   const out=$('tmOut').checked;
   $('lbIn').textContent='（'+fmtT(st.hs)+'〜'+fmtT(st.he)+'）';
   $('lbOut').textContent='（'+fmtT(st.he)+'〜）';
@@ -322,7 +331,8 @@ function render(){
 const setDay=d=>{$('day').value=key(d);render()};
 $('quick').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setDay(add(today(),+b.dataset.o))});
 $('day').addEventListener('input',render);$('day').addEventListener('change',render);
-document.querySelectorAll('input[name=tm]').forEach(r=>r.addEventListener('change',render));
+document.querySelectorAll('input[name=tm]').forEach(r=>r.addEventListener('change',()=>{manualTm=true;render()}));
+setInterval(render,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)render()});
 const readSet=()=>{st.off=[0,1,2,3,4,5,6].filter(i=>$('w'+i).checked);st.hol=$('hol').checked;st.ny=$('ny').checked;st.hs=$('hs').value||'08:30';st.he=$('he').value||'17:00';save();render()};
 document.querySelectorAll('#wk input,#hol,#ny,#hs,#he').forEach(x=>x.addEventListener('change',readSet));
 setDay(today());
