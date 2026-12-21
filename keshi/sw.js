@@ -1,6 +1,6 @@
 // ケシモジ：オフラインでも開けるようにする（文章・音声はどこにも送らない）
 // あわせて、文字起こしを複数のCPUで速く動かせるように、ページに必要な設定（ヘッダー）をつける
-const C='keshimoji-v17';
+const C='keshimoji-v18';
 const FILES=['./','index.html','stt.js','manifest.webmanifest','icon.png','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(FILES)));self.skipWaiting()});
 // 古いアプリの保存だけ消す（文字起こしの部品 transformers-cache は消さない）

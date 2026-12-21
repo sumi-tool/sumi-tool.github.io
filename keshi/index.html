@@ -101,7 +101,9 @@ h2 b{border-radius:99px;background:linear-gradient(135deg,#3b5bdb,#7b61ff);color
 .seg2{grid-template-columns:1fr 1fr;margin-bottom:6px}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 
-#pv{-webkit-user-select:text;user-select:text}
+#pv{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#pv .w{cursor:pointer;border-radius:4px}
+#pv .w.on{background:#3b5bdb;color:#fff;box-shadow:0 0 0 2px #3b5bdb}
 .sel{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9;max-width:700px;margin:0 auto;padding:14px 14px 8px;border-radius:24px;background:light-dark(rgba(255,255,255,.88),rgba(30,36,80,.9));-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid var(--line);box-shadow:0 12px 40px rgba(40,50,120,.28)}
 .sel[hidden]{display:none}
 .selw{font-weight:700;padding-right:40px;word-break:break-all}
@@ -128,7 +130,7 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 <div class="chips" id="chips"></div>
 <textarea id="src" placeholder="ボイスレコーダーの文字起こしをここに貼り付け"></textarea>
 <div id="pv" hidden></div>
-<p class="hint" id="pvHint" hidden>色のついた所が置きかわります。タップすると「消さない」に。残っている名前は、指でなぞって選ぶと「〇〇」などに変えられます。</p>
+<p class="hint" id="pvHint" hidden>色のついた所が置きかわります。タップすると「消さない」に。残っている名前は、タップすると「〇〇」などに変えられます。</p>
 <button type="button" class="pri aud" id="aud"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>音声ファイルから文字起こし</button>
 <input type="file" id="ain" accept="audio/*,.m4a,.mp3,.wav,.aac,.ogg,.amr,.3gp" hidden>
 <div class="stt" id="stt" hidden><div class="sttT" id="sttT">準備中</div><div class="bar"><i id="sttB"></i></div><div class="sttS" id="sttS"></div><button type="button" id="sttX">やめる</button></div>
@@ -165,10 +167,10 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 <div id="opts"></div>
 </details>
 
-<p class="ver">ケシモジ v1.7（2026-12-18）</p>
+<p class="ver">ケシモジ v1.8（2026-12-21）</p>
 </main>
 <div id="sel" class="sel" hidden>
-<div class="selw">「<b id="selW"></b>」を</div>
+<div class="selw">「<b id="selW"></b>」を</div><div class="hint" style="margin:2px 0 0">となりの言葉もタップすると、つなげて選べます</div>
 <div class="selr"><input type="text" id="selL" value="〇〇" aria-label="置きかえる言葉"><button type="button" class="pri" id="selGo">に変える</button></div>
 <div class="selq" id="selQ"></div>
 <label class="ck"><input type="checkbox" id="selMem" checked>次からも自動で変える（名前の登録に入れる）</label>
@@ -253,11 +255,13 @@ function render(){
   const t=$('src').value;
   if(!t.trim()){$('pv').innerHTML='<span class="empty">ここに、置きかえた文章が出ます。</span>';$('chips').innerHTML='';outText='';return}
   const ms=analyze(t);let html='',out='',p=0;const cnt={};
-  ms.forEach((m,i)=>{const pre=t.slice(p,m.s);html+=esc(pre);out+=pre;const orig=t.slice(m.s,m.e);
+  const seg=window.Intl&&Intl.Segmenter?new Intl.Segmenter('ja',{granularity:'word'}):null;
+  const plain=(a,b)=>{const x=t.slice(a,b);if(!seg)return esc(x);let h='';for(const g of seg.segment(x)){const s0=a+g.index,s1=s0+g.segment.length;h+=g.isWordLike?`<span class="w" data-a="${s0}" data-b="${s1}">${esc(g.segment)}</span>`:esc(g.segment)}return h};
+  ms.forEach((m,i)=>{const pre=t.slice(p,m.s);html+=plain(p,m.s);out+=pre;const orig=t.slice(m.s,m.e);
     if(skip.has(m.key)){html+=`<mark class="off" data-k="${esc(m.key)}">${esc(orig)}</mark>`;out+=orig}
     else{html+=`<mark class="${m.cls}" data-k="${esc(m.key)}" title="${esc(orig)}">${esc(m.rep)}</mark>`;out+=m.rep;cnt[m.type]=(cnt[m.type]||0)+1}
     p=m.e});
-  html+=esc(t.slice(p));out+=t.slice(p);
+  html+=plain(p,t.length);out+=t.slice(p);
   $('pv').innerHTML=html;outText=out;
   const c=Object.entries(cnt);
   $('chips').innerHTML=c.length?c.map(([k,v])=>`<span>${esc(k)} ${v}</span>`).join(''):'<span>置きかえる所は見つかりませんでした</span>';
@@ -290,7 +294,7 @@ const drawPr=()=>{$('md_'+st.mode).checked=true;$('prNow').textContent=st.mode==
 $('mode').addEventListener('change',e=>{st.mode=e.target.value;save();drawPr()});
 drawPr();
 
-$('pv').addEventListener('click',e=>{const m=e.target.closest('mark');if(!m)return;if(String(getSelection()).trim())return;const k=m.dataset.k;skip.has(k)?skip.delete(k):skip.add(k);render()});
+$('pv').addEventListener('click',e=>{const m=e.target.closest('mark');if(!m)return;const k=m.dataset.k;skip.has(k)?skip.delete(k):skip.add(k);render()});
 const render0=render;render=function(){render0();view()};
 let tm;$('src').addEventListener('input',e=>{if(e.inputType==='insertFromPaste'||e.inputType==='insertFromDrop'){editing=false;skip.clear();render();return}if($('src').value.trim())editing=true;clearTimeout(tm);tm=setTimeout(render,200)});
 $('edit').addEventListener('click',()=>{editing=true;render();$('src').focus()});
@@ -359,21 +363,29 @@ if(shared){$('src').value=shared;history.replaceState(null,'',location.pathname)
 // なぞって選んだ言葉を置きかえる
 const QL=['〇〇','本人','家族','Aさん','事業所','病院'];
 $('selQ').innerHTML=QL.map(q=>`<button type="button" data-q="${q}">${q}</button>`).join('');
-let selWord='',selT;
-const hideSel=()=>{$('sel').hidden=true;selWord=''};
-document.addEventListener('selectionchange',()=>{clearTimeout(selT);selT=setTimeout(()=>{
-  const g=getSelection();const w=String(g).replace(/[\s　]+/g,'').trim();
-  if(!w||!g.rangeCount||!$('pv').contains(g.getRangeAt(0).commonAncestorContainer)){if(!$('sel').contains(document.activeElement))hideSel();return}
-  if(w.length>30)return;
-  selWord=w;$('selW').textContent=w;$('sel').hidden=false},250)});
+let selWord='',selA=-1,selB=-1;
+const hideSel=()=>{$('sel').hidden=true;selWord='';selA=selB=-1;$('pv').querySelectorAll('.w.on').forEach(x=>x.classList.toggle('on',false))};
+// 言葉をタップして選ぶ（となりの言葉をタップすると広がる）
+const gapOK=(t,a,b)=>!t.slice(a,b).replace(/[\s　]/g,'');
+$('pv').addEventListener('click',e=>{const w=e.target.closest('.w');if(!w)return;e.stopPropagation();
+  const a=+w.dataset.a,b=+w.dataset.b,t=$('src').value;
+  if(selA<0){selA=a;selB=b}
+  else if(a===selA&&b===selB){hideSel();return}
+  else if(a>=selB&&gapOK(t,selB,a))selB=b;
+  else if(b<=selA&&gapOK(t,b,selA))selA=a;
+  else if(a>=selA&&b<=selB){if(a===selA)selA=b;else selB=a}
+  else{selA=a;selB=b}
+  if(selB<=selA){hideSel();return}
+  $('pv').querySelectorAll('.w').forEach(x=>x.classList.toggle('on',+x.dataset.a>=selA&&+x.dataset.b<=selB));
+  selWord=t.slice(selA,selB).replace(/[\s　]+/g,'');$('selW').textContent=selWord;$('sel').hidden=false},true);
 $('selQ').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)$('selL').value=b.dataset.q});
-$('selX').addEventListener('click',()=>{hideSel();getSelection().removeAllRanges()});
+$('selX').addEventListener('click',hideSel);
 $('selGo').addEventListener('click',()=>{
   const w=selWord,l=$('selL').value.trim()||'〇〇';if(!w)return;
   if(!$('src').value.includes(w)){say('もう置きかわっている所は選べません');hideSel();return}
   if($('selMem').checked){const empty=st.regs.find(r=>!r.n.trim()&&!r.a.trim());if(empty){empty.n=w;empty.l=l}else st.regs.push({n:w,a:'',l});save();drawRegs()}
   else manual.push([w,l]);
-  skip.delete(w);getSelection().removeAllRanges();hideSel();render();say('「'+w+'」を「'+l+'」にしました'+($('selMem').checked?'（登録しました）':''))});
+  skip.delete(w);hideSel();render();say('「'+w+'」を「'+l+'」にしました'+($('selMem').checked?'（登録しました）':''))});
 drawRegs();render();
 if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});
   // 速く動かす設定は、アプリの見張り役（サービスワーカー）が働きはじめてから効くので、はじめての時だけ1回読み直す
