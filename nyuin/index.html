@@ -6,7 +6,7 @@
 <title>入院時情報連携加算の確認アプリ</title>
 <meta name="claude:search" content="入院した日と時間を入れると、入院時情報連携加算（I）250単位と（II）200単位の情報提供の期限日を表示する確認ツール。土日・祝日・年末年始などの休業日を設定でき、期限日が休業日なら知らせ、結果をコピーできる。アースカラーのやさしい見た目のケアマネ向け期限計算アプリ。">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="入院加算"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#f8e6ec">
+<meta name="apple-mobile-web-app-title" content="入院加算"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#e9ebf2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;700;800&display=swap" rel="stylesheet">
 <style>
@@ -128,13 +128,72 @@ label.t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0
 .cd .d{font-size:clamp(46px,13vw,64px)}
 .seg{margin-top:2px}
 summary .cur{margin:0;font-weight:500;font-size:14px}
+
+/* クレイ（ぷっくり）・くすみ色 */
+:root{
+--bg:light-dark(#e9ebf2,#1f1e27);--bg2:light-dark(#f1e9ef,#26222c);
+--card:light-dark(#fbfaff,#2c2a36);--line:light-dark(#e2dfec,#3a3746);
+--ink:light-dark(#3e3b4f,#ece9f4);--sub:light-dark(#837e98,#aaa4bf);
+--main:light-dark(#8e86b6,#a89fd6);--mainink:light-dark(#fff,#1f1e27);--soft:light-dark(#f5f3fa,#34313f);
+--red:light-dark(#b0566d,#e59aac);--blue:light-dark(#5a74a8,#9fb4e0);
+--k1:light-dark(#f2ead2,#3d3828);--k2:light-dark(#dbeae3,#26362f);--rose:light-dark(#c690a6,#c98ba4);
+--hi:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.07));--lo:light-dark(rgba(120,110,170,.18),rgba(0,0,0,.4));
+--drop:light-dark(rgba(110,100,160,.18),rgba(0,0,0,.45));
+--clay:inset -5px -5px 10px var(--lo),inset 5px 5px 10px var(--hi),5px 9px 16px var(--drop);
+--clayon:inset -4px -4px 8px rgba(50,40,110,.28),inset 4px 4px 8px rgba(255,255,255,.3),4px 8px 14px var(--drop)}
+body{background:linear-gradient(180deg,var(--bg),var(--bg2)) fixed}
+header{margin:4px 2px 14px}
+header svg{width:40px;height:40px;filter:drop-shadow(3px 5px 6px var(--drop))}
+h1{font-weight:800}
+main>section{background:none;border:0;padding:0;margin-bottom:14px}
+.dbox{border:0;border-radius:24px;background:var(--card);box-shadow:var(--clay);min-height:60px;padding:8px 18px}
+.dbox span{font-size:23px;font-weight:800}
+.row3{gap:10px;margin:12px 0 12px}
+.row3 button{border:0;border-radius:99px;background:var(--card);box-shadow:var(--clay)}
+.row3 button.on{background:var(--main);color:var(--mainink);box-shadow:var(--clayon)}
+.seg{border:0;border-radius:0;overflow:visible;gap:10px;margin-top:0}
+.seg label{border-radius:99px;background:var(--card);box-shadow:var(--clay);padding:9px 4px}
+.seg input:checked+label{background:var(--main);color:var(--mainink);box-shadow:var(--clayon)}
+.seg input:focus-visible+label{outline-offset:2px}
+.adm{margin:14px 4px 10px}
+.badge{background:var(--card);border:0;box-shadow:var(--clay);padding:2px 12px}
+.badge.off{color:var(--red)}
+.cards{gap:12px}
+.cd{border:0;border-radius:28px;box-shadow:var(--clay);background:var(--k1)}
+.cd+.cd{background:var(--k2)}
+.cd h3{background:none;padding:12px 4px 0;font-size:clamp(14px,3.8vw,17px)}
+.cd .r{border-top:2px dashed light-dark(rgba(80,70,110,.15),rgba(255,255,255,.12))}
+.note{background:var(--card);color:var(--red);box-shadow:var(--clay);border-radius:99px}
+.foot{margin-top:14px;gap:12px;width:100%}
+.stop{background:light-dark(#f4e1e7,#3a2a31);color:var(--red);border-radius:22px;padding:10px 14px;box-shadow:var(--clay);width:100%}
+.copy{width:100%;min-height:54px;background:var(--rose);color:#fff;box-shadow:inset -5px -5px 10px rgba(130,50,90,.28),inset 5px 5px 10px rgba(255,255,255,.35),5px 9px 16px var(--drop);font-size:17px}
+.copy:active,.row3 button:active,.seg label:active{transform:scale(.97)}
+details.sec,details.sec.rule{border:0;border-radius:24px;background:var(--card);box-shadow:var(--clay);margin-bottom:14px;padding:0 16px}
+summary{flex-wrap:nowrap}
+summary .cur{flex:1;min-width:0}
+summary::after{flex:none}
+.wk label{border:0;background:var(--soft);box-shadow:var(--clay)}
+.wk input:checked+label{background:var(--main);color:var(--mainink);box-shadow:var(--clayon)}
+.wk input.s6:checked+label,.wk input.s0:checked+label{color:var(--mainink)}
+input[type=time]{border:0;background:var(--soft);box-shadow:var(--clay)}
+.sat{color:var(--blue)}.sun{color:var(--red)}
+.wk input.s6:checked+label,.wk input.s0:checked+label{box-shadow:var(--clayon)}
+@media(max-width:380px){
+h1{font-size:17px}
+header svg{width:34px;height:34px}
+.dbox span{font-size:19px;white-space:nowrap}
+.dbox .dl{display:none}
+.seg label{font-size:14px}
+.seg label small{font-size:12px}
+.adm{font-size:14px}
+.stop{font-size:13.5px}
+}
 </style>
 </head>
 <body>
 <main>
 <header>
-<svg viewBox="0 0 52 52" aria-hidden="true"><g fill="none" stroke="#d68aa3" stroke-width="2">
-<ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de"/><ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de" transform="rotate(72 26 26)"/><ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de" transform="rotate(144 26 26)"/><ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de" transform="rotate(216 26 26)"/><ellipse cx="26" cy="13" rx="8" ry="11" fill="#f6d3de" transform="rotate(288 26 26)"/></g><circle cx="26" cy="26" r="3.4" fill="#b04a6c"/></svg>
+<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="15" fill="#c690a6"/><rect x="2" y="2" width="44" height="44" rx="15" fill="url(#hl)"/><defs><linearGradient id="hl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect x="12" y="14" width="24" height="21" rx="5" fill="#fff"/><path d="M12 21h24" stroke="#c690a6" stroke-width="2.4"/><path d="M18 11v6M30 11v6" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M24 24.5v7M20.5 28h7" stroke="#c690a6" stroke-width="2.8" stroke-linecap="round"/></svg>
 <div><h1>入院時情報連携加算の確認アプリ</h1>
 </div>
 </header>
@@ -157,7 +216,7 @@ summary .cur{margin:0;font-weight:500;font-size:14px}
 </section>
 
 <details class="sec">
-<summary><svg width="22" height="14" viewBox="0 0 22 14" aria-hidden="true"><ellipse cx="11" cy="7" rx="10" ry="6" fill="#f6d3de" stroke="#d68aa3" stroke-width="1.5" transform="rotate(-15 11 7)"/></svg>休業日の設定<span class="cur" id="cur"></span></summary>
+<summary>休業日の設定<span class="cur" id="cur"></span></summary>
 <div class="wk" id="wk"></div>
 <label class="ck"><input type="checkbox" id="hol" checked>祝日も休業日</label>
 <label class="ck"><input type="checkbox" id="ny" checked>年末年始（12月29日〜1月3日）も休業日</label>
