@@ -263,7 +263,7 @@ details li{margin-bottom:6px}
   <div class="done"><div class="check"><svg class="i" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
   <p class="label">Saved</p><p class="nm" id="doneName"></p>
   <p class="sub" id="doneSub">「ケアプラン保存」を選んでいれば、<b id="doneFolder"></b> のフォルダに入っています</p></div>
-  <button class="go" id="btnNext" type="button">次のケアプランへ</button>
+  <button class="go" id="btnNext" type="button">次の書類へ</button>
   <div class="sub-btns"><button class="ghost" id="btnAgain" type="button">もう一度保存する</button></div>
 </section>
 </div>
@@ -314,7 +314,7 @@ details li{margin-bottom:6px}
 
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.4.2', APP_DATE = '2026-12-21';
+const APP_VERSION = '1.4.3', APP_DATE = '2026-12-21';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -921,8 +921,9 @@ async function save(){
   const ok = await deliver(file);
   if (!ok) return;
   remember($('#inName').value.normalize('NFKC').replace(/[\s　]+/g, ''));
+  clearWork(); // saved: the pages and the name go away at once (the saved file is kept only for 「もう一度保存する」)
   showSetup(); $('#doneName').textContent = name; $('#doneFolder').textContent = name.split('_')[0];
-  $('#sCheck').hidden = true; $('#sDone').hidden = false; setStep(3);
+  $('#sDone').hidden = false; setStep(3);
 }
 async function deliver(file){
   if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches){
@@ -939,12 +940,15 @@ $('#btnReread').onclick = () => { delete $('#inName').dataset.touched; delete $(
 $('#btnReset').onclick = () => resetAll();
 $('#btnNext').onclick = () => resetAll();
 function resetAll(){
-  readToken++; reading = false; pages.length = 0; readIdx = -1; lastFile = null; origPdf = null;
+  clearWork(); lastFile = null; $('#sDone').hidden = true; setStep(1);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function clearWork(){
+  readToken++; reading = false; moreComing = false; pages.length = 0; readIdx = -1; origPdf = null;
   $('#inName').value = ''; $('#inDate').value = ''; delete $('#inName').dataset.touched; delete $('#inDate').dataset.touched;
   $('#fName').hidden = $('#fDate').hidden = $('#fType').hidden = true;
   docType = 'care'; typeTouched = false; lastRows = null; $('#inOther').value = ''; showType();
-  drawPages(); $('#sCheck').hidden = true; $('#sDone').hidden = true; updateName(); setStep(1);
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+  drawPages(); $('#sCheck').hidden = true; updateName();
 }
 
 // ---------------- names this device remembers ----------------
