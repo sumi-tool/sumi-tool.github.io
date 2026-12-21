@@ -314,7 +314,7 @@ details li{margin-bottom:6px}
 
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.4.0', APP_DATE = '2026-12-21';
+const APP_VERSION = '1.4.1', APP_DATE = '2026-12-21';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -342,7 +342,7 @@ async function loadImage(file){
   catch (_) {
     src = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('画像を開けませんでした')); im.src = URL.createObjectURL(file); });
   }
-  const w = src.width, h = src.height, k = Math.min(1, 3000 / Math.max(w, h));
+  const w = src.width, h = src.height, k = Math.min(1, 2600 / Math.max(w, h)); // smaller pictures: the iPad keeps the page alive while the camera is open
   const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
   const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high'; ctx.drawImage(src, 0, 0, c.width, c.height);
   if (src.close) src.close();
@@ -368,14 +368,25 @@ async function loadPdf(file){
   }
   return out;
 }
+// while pages are being taken one after another, wait with the reading until the last one
+// (reading uses a lot of memory, and the iPad may reload the page when the camera opens on top of it)
+let moreComing = false, adding = 0;
+function resumeAfterCamera(){ if (!moreComing || adding || scanOpen) return; moreComing = false; if (pages.length && !reading && readIdx < 0) startRead(); else if (pages.length) setStatus('ok', '名前と日付を見てください'); }
+$('#inCam').addEventListener('cancel', resumeAfterCamera);
+window.addEventListener('focus', () => setTimeout(resumeAfterCamera, 1500));
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(resumeAfterCamera, 1500); });
 async function addFiles(list, input){
+  adding++;
+  try { await addFiles2(list, input); } finally { adding--; }
+}
+async function addFiles2(list, input){
   const files = [...(list || [])].filter(f => isPdf(f) || /^image\//.test(f.type) || /\.(jpe?g|png|heic|heif|webp)$/i.test(f.name));
   input.value = '';
   if (!files.length) return;
   const wasEmpty = pages.length === 0;
   origPdf = wasEmpty && files.length === 1 && isPdf(files[0]) ? files[0] : null;
   if (!wasEmpty || files.length > 1) origPdf = null;
-  const fromCam = input.id === 'inCam';
+  const fromCam = input.id === 'inCam'; if (fromCam) moreComing = false;
   if (files.some(isPdf)){ $('#sDone').hidden = true; $('#sCheck').hidden = false; setStatus('busy', 'ファイルを開いています…', 0); }
   for (let n = 0; n < files.length; n++){
     const f = files[n];
@@ -392,6 +403,7 @@ async function addFiles(list, input){
   if (!pages.length){ if (!scanOpen) resetAll(); return; }
   $('#sDone').hidden = true; $('#sCheck').hidden = false;
   drawPages(); setStep(2);
+  if (moreComing){ setStatus('wait', `${pages.length}枚 撮りました。続けて撮っています（撮り終わったら読み取ります）`); return; }
   if (wasEmpty || (!reading && (readIdx < 0 || !$('#inName').value))) startRead();
   else updateName();
 }
@@ -485,7 +497,7 @@ function warp(src, q){
   let w = Math.max(L(q[0], q[1]), L(q[3], q[2])), h = Math.max(L(q[0], q[3]), L(q[1], q[2]));
   const r = h / w, A4 = Math.SQRT2; // close to A4 → make it exactly A4
   if (Math.abs(r - A4) / A4 < 0.08) h = w * A4; else if (Math.abs(1 / r - A4) / A4 < 0.08) w = h * A4;
-  const s = Math.min(1.2, 2800 / Math.max(w, h)), W = Math.round(w * s), H = Math.round(h * s);
+  const s = Math.min(1.2, 2400 / Math.max(w, h)), W = Math.round(w * s), H = Math.round(h * s);
   const m = homography([[0, 0], [W, 0], [W, H], [0, H]], q);
   const sc = src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, src.width, src.height), sd = sc.data, SW = src.width, SH = src.height;
   const out = document.createElement('canvas'); out.width = W; out.height = H; const octx = out.getContext('2d'), oi = octx.createImageData(W, H), od = oi.data;
@@ -544,11 +556,11 @@ function scanEdit(src, opt){
     $('#scanBusy').hidden = false;
     setTimeout(() => { try { const f = findPaper(src); if (f) q = f; } catch (e) { console.error(e); } $('#scanBusy').hidden = true; place(); }, 30);
     $('#scanMode').onclick = e => { const b = e.target.closest('button'); if (!b) return; scanMode = b.dataset.mode; localStorage.setItem('namae-scanmode', scanMode); [...$('#scanMode').children].forEach(x => x.classList.toggle('on', x === b)); };
-    const close = v => { window.removeEventListener('resize', fit); $('#scan').hidden = true; document.body.style.overflow = ''; scanOpen = false; resolve(v); };
+    const close = v => { window.removeEventListener('resize', fit); cv.width = cv.height = 1; $('#scan').hidden = true; document.body.style.overflow = ''; scanOpen = false; resolve(v); };
     const finish = () => { $('#scanBusy').textContent = 'まっすぐにしています…'; $('#scanBusy').hidden = false;
-      return new Promise(r => setTimeout(() => { let out = warp(src, q); if (scanMode === 'clean') out = cleanScan(out); $('#scanBusy').hidden = true; $('#scanBusy').textContent = '紙をさがしています…'; r(out); }, 30)); };
+      return new Promise(r => setTimeout(() => { let out = warp(src, q); if (scanMode === 'clean') out = cleanScan(out); $('#scanBusy').hidden = true; $('#scanBusy').textContent = '紙をさがしています…'; src.width = src.height = 0; r(out); }, 30)); };
     $('#scanOk').onclick = async () => close(await finish());
-    $('#scanMore').onclick = async () => { $('#inCam').click(); close(await finish()); };
+    $('#scanMore').onclick = async () => { moreComing = true; $('#inCam').click(); close(await finish()); };
     $('#scanBack').onclick = () => { if (opt.fromCam) $('#inCam').click(); close(null); };
   });
 }
