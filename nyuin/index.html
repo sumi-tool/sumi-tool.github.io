@@ -182,6 +182,9 @@ header svg{width:34px;height:34px}
 .adm{font-size:14px}
 .stop{font-size:13.5px}
 }
+.seg input:disabled+label{opacity:.45;cursor:default;box-shadow:none}
+.offnote{margin:8px 4px 0;font-size:13px;font-weight:700;color:var(--sub)}
+.offnote:empty{display:none}
 </style>
 </head>
 <body>
@@ -203,6 +206,7 @@ header svg{width:34px;height:34px}
 <input type="radio" name="tm" id="tmIn" value="in" checked><label for="tmIn">営業時間内<small id="lbIn">（8:30〜17:00）</small></label>
 <input type="radio" name="tm" id="tmOut" value="out"><label for="tmOut">営業時間の終了後<small id="lbOut">（17:00〜）</small></label>
 </div>
+<p class="offnote" id="offnote"></p>
 <div class="adm" id="adm"></div>
 <div class="cards" id="cards"></div>
 <div class="foot"><p class="stop" id="stop"></p></div>
@@ -222,6 +226,7 @@ header svg{width:34px;height:34px}
 <ul>
 <li><b>（I）250単位</b>：入院した日のうちに情報提供。営業時間の終了後や休業日に入院したときは、入院の翌日でも算定できます。</li>
 <li><b>（II）200単位</b>：入院の翌日か翌々日に情報提供。営業時間の終了後に入院し、入院から3日目が休業日のときは、その翌日でも算定できます。</li>
+<li>休業日に入院したときは、営業時間外の入院として計算しています。</li>
 </ul>
 <p>入院日より前の情報提供も（I）です。</p>
 <p>決まり：留意事項通知第3の16、Q&amp;A（令和6年度 Vol.1）問119</p>
@@ -275,9 +280,15 @@ const fmtT=s=>s.replace(/^0/,'');
 $('wk').innerHTML=[1,2,3,4,5,6,0].map(i=>`<input type="checkbox" id="w${i}" class="s${i}" ${st.off.includes(i)?'checked':''}><label for="w${i}">${WD[i]}</label>`).join('');
 $('hol').checked=st.hol;$('ny').checked=st.ny;$('hs').value=st.hs;$('he').value=st.he;
 
+let autoOut=false;
 function render(){
   const a=parse($('day').value);
   $('dtxt').textContent=a?a.getFullYear()+'/'+(a.getMonth()+1)+'/'+a.getDate()+'（'+WD[a.getDay()]+'）':'日付を選ぶ';
+  const aOff0=a?offReason(a):'';
+  if(aOff0&&!$('tmIn').disabled){autoOut=!$('tmOut').checked;$('tmOut').checked=true}
+  if(!aOff0&&$('tmIn').disabled&&autoOut){$('tmIn').checked=true;autoOut=false}
+  $('tmIn').disabled=!!aOff0;
+  $('offnote').textContent=aOff0?'休業日なので、営業時間外として計算します':'';
   const out=$('tmOut').checked;
   $('lbIn').textContent='（'+fmtT(st.hs)+'〜'+fmtT(st.he)+'）';
   $('lbOut').textContent='（'+fmtT(st.he)+'〜）';
