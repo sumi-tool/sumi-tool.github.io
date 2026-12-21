@@ -110,8 +110,12 @@ h2 b{border-radius:99px;background:linear-gradient(135deg,#3b5bdb,#7b61ff);color
 .selr{display:flex;gap:8px;margin:8px 0}
 .selr input{flex:1}
 .selr button{flex:none;padding:0 18px}
-.selq{display:flex;flex-wrap:wrap;gap:6px}
-.selq button{min-height:38px;padding:0 14px;font-size:14px}
+.selq{display:grid;gap:6px;max-height:34vh;overflow-y:auto}
+.qg{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.qg b{font-size:12px;color:var(--sub);width:100%;margin-top:2px}
+.selq button.on,.rq button.on{background:linear-gradient(135deg,#3b5bdb,#7b61ff);color:#fff;border:0}
+.rq{display:flex;flex-wrap:wrap;gap:6px}.rq button{min-height:34px;padding:0 10px;font-size:13px}
+.selq button{min-height:38px;padding:0 12px;font-size:14px}
 .selx{position:absolute;top:8px;right:8px;width:40px;min-height:40px;padding:0}
 
 .chips span{background:var(--soft);border:1px solid var(--line)}
@@ -167,7 +171,7 @@ header img{border-radius:12px;box-shadow:0 4px 12px rgba(59,91,219,.25)}
 <div id="opts"></div>
 </details>
 
-<p class="ver">ケシモジ v1.8（2026-12-21）</p>
+<p class="ver">ケシモジ v1.9（2026-12-21）</p>
 </main>
 <div id="sel" class="sel" hidden>
 <div class="selw">「<b id="selW"></b>」を</div><div class="hint" style="margin:2px 0 0">となりの言葉もタップすると、つなげて選べます</div>
@@ -276,13 +280,14 @@ function drawRegs(){
   const chips=st.regs.map((r,i)=>r.n.trim()&&i!==regEd?`<button type="button" class="rchip" data-ed="${i}">${esc(r.n)}<span>→ ${esc(r.l||'〇〇')}</span></button>`:'').join('');
   let form='';
   if(regEd>=0&&st.regs[regEd]){const r=st.regs[regEd],i=regEd;
-    form=`<div class="rform"><label>名前（姓と名の間はスペース）<input type="text" data-i="${i}" data-f="n" value="${esc(r.n)}" placeholder="例：山田 花子"></label><label>置きかえ<input type="text" data-i="${i}" data-f="l" value="${esc(r.l)}" placeholder="本人"></label><label>ほかの書き方<input type="text" data-i="${i}" data-f="a" value="${esc(r.a)}" placeholder="例：やまだ、ハナコ"></label><div class="row"><button type="button" class="pri" data-done="1">決定</button><button type="button" data-del="${i}">削除</button></div></div>`}
+    form=`<div class="rform"><label>名前（姓と名の間はスペース）<input type="text" data-i="${i}" data-f="n" value="${esc(r.n)}" placeholder="例：山田 花子"></label><label>置きかえ<input type="text" data-i="${i}" data-f="l" value="${esc(r.l)}" placeholder="本人"></label><div class="rq">${["本人","妻","夫","長男","長女","次男","次女","嫁","孫","父","母","兄","姉","弟","妹","家族"].map(q=>`<button type="button" data-rq="${q}">${q}</button>`).join("")}</div><label>ほかの書き方<input type="text" data-i="${i}" data-f="a" value="${esc(r.a)}" placeholder="例：やまだ、ハナコ"></label><div class="row"><button type="button" class="pri" data-done="1">決定</button><button type="button" data-del="${i}">削除</button></div></div>`}
   $('regs').innerHTML=(chips?`<div class="rchips">${chips}</div>`:(regEd<0?'<p class="hint">まだ登録はありません。</p>':''))+form;
   $('regN').textContent=regCount()+'人';
 }
 $('regs').addEventListener('input',e=>{const x=e.target;if(x.dataset.f==null)return;st.regs[+x.dataset.i][x.dataset.f]=x.value;save();$('regN').textContent=regCount()+'人';render()});
 $('regs').addEventListener('click',e=>{
   const ed=e.target.closest('[data-ed]');if(ed){regEd=+ed.dataset.ed;drawRegs();$('regs').querySelector('input[data-f=n]').focus();return}
+  const rq=e.target.closest('[data-rq]');if(rq){const inp=$('regs').querySelector('input[data-f=l]');inp.value=rq.dataset.rq;inp.dispatchEvent(new Event('input',{bubbles:true}));return}
   if(e.target.closest('[data-done]')){regEd=-1;save();drawRegs();render();return}
   const b=e.target.closest('[data-del]');if(!b)return;st.regs.splice(+b.dataset.del,1);regEd=-1;save();drawRegs();render()});
 $('add').addEventListener('click',()=>{st.regs.push({n:'',a:'',l:''});regEd=st.regs.length-1;drawRegs();$('regs').querySelector('input[data-f=n]').focus()});
@@ -361,8 +366,11 @@ $('gem').addEventListener('click',async()=>{if(!(await copy()))return;say('コ�
 const q=new URLSearchParams(location.search);const shared=[q.get('title'),q.get('text'),q.get('url')].filter(Boolean).join('\n');
 if(shared){$('src').value=shared;history.replaceState(null,'',location.pathname)}
 // なぞって選んだ言葉を置きかえる
-const QL=['〇〇','本人','家族','Aさん','事業所','病院'];
-$('selQ').innerHTML=QL.map(q=>`<button type="button" data-q="${q}">${q}</button>`).join('');
+const QG=[['よく使う',['〇〇','本人','Aさん','Bさん']],
+ ['続柄',['妻','夫','長男','長女','次男','次女','三男','三女','嫁','婿','孫','父','母','兄','姉','弟','妹','義父','義母','甥','姪','親戚','家族']],
+ ['そのほか',['ヘルパー','訪問看護師','主治医','事業所','病院','近所の人','友人']]];
+const qHTML=()=>QG.map(([h,a])=>`<div class="qg"><b>${h}</b>${a.map(q=>`<button type="button" data-q="${q}">${q}</button>`).join('')}</div>`).join('');
+$('selQ').innerHTML=qHTML();
 let selWord='',selA=-1,selB=-1;
 const hideSel=()=>{$('sel').hidden=true;selWord='';selA=selB=-1;$('pv').querySelectorAll('.w.on').forEach(x=>x.classList.toggle('on',false))};
 // 言葉をタップして選ぶ（となりの言葉をタップすると広がる）
@@ -378,7 +386,7 @@ $('pv').addEventListener('click',e=>{const w=e.target.closest('.w');if(!w)return
   if(selB<=selA){hideSel();return}
   $('pv').querySelectorAll('.w').forEach(x=>x.classList.toggle('on',+x.dataset.a>=selA&&+x.dataset.b<=selB));
   selWord=t.slice(selA,selB).replace(/[\s　]+/g,'');$('selW').textContent=selWord;$('sel').hidden=false},true);
-$('selQ').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)$('selL').value=b.dataset.q});
+$('selQ').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;$('selL').value=b.dataset.q;$('selQ').querySelectorAll('.on').forEach(x=>x.classList.toggle('on',false));b.classList.toggle('on',true)});
 $('selX').addEventListener('click',hideSel);
 $('selGo').addEventListener('click',()=>{
   const w=selWord,l=$('selL').value.trim()||'〇〇';if(!w)return;
