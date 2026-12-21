@@ -100,6 +100,10 @@ label.f{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--ink2
 .found{font-size:.66rem;padding:1px 8px;border-radius:99px;background:var(--moss);color:#3f5208;letter-spacing:.04em}
 .found.no{background:var(--sand-soft);color:var(--warn)}
 
+.types{display:flex;flex-wrap:wrap;gap:8px}
+.types button{border:1px solid var(--hair);background:var(--bg);border-radius:99px;padding:8px 14px;font-size:.86rem;color:var(--ink2)}
+.types button.on{background:var(--ink);color:#f5f2ed;border-color:var(--ink)}
+.field input.other{font-size:1rem;min-height:44px;padding:8px 0;margin-top:10px}
 /* result */
 .result{background:var(--bg);border-radius:16px;padding:16px 18px;margin:6px 0 18px}
 .fname{display:flex;align-items:center;gap:12px;word-break:break-all}
@@ -218,7 +222,7 @@ details li{margin-bottom:6px}
 
 <div class="cols" id="cols">
 <section class="card" id="sGrab">
-  <p class="label">Step 01</p><p class="title">ケアプランを入れる</p>
+  <p class="label">Step 01</p><p class="title">ケアプランなどを入れる</p>
   <button class="hero" id="btnCam" type="button"><span class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16"/><path d="M4 12h16"/></svg></span><span><b>スキャンする</b><small>カメラで撮って、紙だけをきれいに切り取ります</small></span><svg class="i arr" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>
   <div class="alt">
     <button class="pill" id="btnFile" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span><b>PDFを選ぶ</b><small>スキャン済みのファイル</small></span></button>
@@ -230,17 +234,19 @@ details li{margin-bottom:6px}
   <div class="pages" id="pages" hidden></div>
   <div class="how" id="how">
     <div><em>SCAN</em>撮って紙だけ切り取る</div>
-    <div><em>READ</em>利用者名と作成年月日を読む</div>
+    <div><em>READ</em>書類の種類・名前・日付を読む</div>
     <div><em>SAVE</em>名前のフォルダに保存</div>
   </div>
 </section>
 
 <section class="card" id="sCheck" hidden>
-  <p class="label">Step 02</p><p class="title">名前と日付をたしかめる</p>
+  <p class="label">Step 02</p><p class="title">種類・名前・日付をたしかめる</p>
   <div class="status" id="status"><div class="spin"></div><span id="stTxt" style="flex:1">準備しています…</span><div class="bar"><i id="stBar"></i></div></div>
+  <div class="field"><label class="f">書類の種類 <span class="found" id="fType" hidden></span></label>
+    <div class="types" id="types"></div><input id="inOther" class="other" placeholder="書類名（空いていれば「その他情報」）" autocomplete="off" hidden></div>
   <div class="field"><label class="f" for="inName">利用者名 <span class="found" id="fName" hidden></span></label>
     <input id="inName" list="nameList" autocomplete="off" placeholder="山田花子"><datalist id="nameList"></datalist></div>
-  <div class="field"><label class="f" for="inDate">作成年月日 <span class="found" id="fDate" hidden></span></label>
+  <div class="field"><label class="f" for="inDate"><span id="dateLabel">作成年月日</span> <span class="found" id="fDate" hidden></span></label>
     <input id="inDate" type="date"></div>
   <div class="result">
     <div class="fname"><span class="pdf">PDF</span><b id="outName">—</b></div>
@@ -267,7 +273,9 @@ details li{margin-bottom:6px}
   <li>「スキャンする」でカメラが開きます。撮ると紙のはしを自動で見つけるので、ずれていたら〇を動かして「これで決定」。まっすぐに直して、白黒でくっきりさせます。2枚目からは「次のページも撮る」か、下の「＋ページを追加」で続けて撮れます。</li>
   <li>スマホで撮った写真も「写真から選ぶ」で同じように切り取れます。</li>
   <li>「ファイル」アプリでスキャンしたPDFは「PDFを選ぶ」から。PDFは中身を変えず、名前だけ変えて保存します（元のファイルは残るので、いらなければ消してください）。</li>
-  <li>第1表（居宅サービス計画書（1））が入っていると、「利用者名」と「作成年月日」を読み取ります。まちがっていたら、その場で直してから保存してください。</li>
+  <li>ケアプランは第1表の「利用者名」と「作成年月日」を読んで「山田花子_20241128.pdf」にします。</li>
+  <li>認定情報・介護保険証・負担割合証・退院時情報・その他は、タイトルから種類を見分けて「山田花子_介護保険証_20241128.pdf」のようにします。日付は、認定情報＝認定日、介護保険証＝有効期間のはじめ、負担割合証＝適用期間のはじめ、退院時情報＝記入日、その他＝作成日など（読めなければ今日の日付）。種類や日付がちがっていたら、その場で直してから保存してください。</li>
+  <li>どの書類も、ファイル名のいちばん前が名前なので、同じ「ケアプラン保存」ショートカットで名前のフォルダに入ります。</li>
   <li>「ケアプラン保存」ショートカットを使うと、在宅や施設のフォルダを選ぶだけで、その中の名前のフォルダに入ります（ないときは自動で作られます）。</li>
   <li>保存した名前はこの端末に覚えて、次から候補に出したり、読みまちがいを近い名前に合わせたりします（端末の外には出ません）。</li>
   <li>ホーム画面に追加すると、アプリのように使えます（共有ボタン→「ホーム画面に追加」）。</li>
@@ -306,7 +314,7 @@ details li{margin-bottom:6px}
 
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.3.1', APP_DATE = '2026-12-18';
+const APP_VERSION = '1.4.0', APP_DATE = '2026-12-21';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -681,12 +689,12 @@ function findDate(rows){
   for (const r of rows){ if (/生年月日|有効期間|初回|認定日|昭和|大正/.test(r)) continue; const d = parseDate(r); if (d && /令和|R\d/.test(numFix(r))) return d; }
   return null;
 }
-const NAME_LABEL = /(利用者氏名|利用者名|被保険者氏名|利用者|氏名)/;
+const NAME_LABEL = /(利用者氏名|利用者名|被保険者氏名|患者氏名|患者名|利用者|氏名)/;
 const STOP = /(殿|頑|殴|段|股|毀|般|穀|嘩|殷|啓|様|さん|生年月日|生年|年月日|住所|性別|男|女|昭和|大正|平成|令和|\d)/;
 function findName(rows){
   for (let i = 0; i < rows.length; i++){
     const r = rows[i], m = r.match(NAME_LABEL); if (!m) continue;
-    if (/作成者|計画作成|介護支援専門員|家族|担当/.test(r.slice(Math.max(0, m.index - 10), m.index + m[0].length))) continue;
+    if (/作成者|計画作成|介護支援専門員|家族|担当|記入者|記載者|医師|看護師|調査員/.test(r.slice(Math.max(0, m.index - 10), m.index + m[0].length))) continue;
     let rest = r.slice(m.index + m[0].length).replace(/^[ :：・\-]+/, '');
     if (!rest || STOP.test(rest[0])) rest = (rows[i + 1] || '').trim();
     // take the words of the name: stop at 殿/生年月日…, and a lone letter after the name is 殿 misread
@@ -703,6 +711,58 @@ function findName(rows){
   }
   return null;
 }
+// ---------------- kinds of papers ----------------
+const TYPES = {
+  care:   { label: 'ケアプラン', file: '', date: '作成年月日' },
+  nintei: { label: '認定情報', file: '認定情報', date: '認定日' },
+  hoken:  { label: '介護保険証', file: '介護保険証', date: '有効期間のはじめ' },
+  futan:  { label: '負担割合証', file: '負担割合証', date: '適用期間のはじめ' },
+  taiin:  { label: '退院時情報', file: '退院時情報', date: '記入日' },
+  other:  { label: 'その他', file: 'その他情報', date: '日付' }
+};
+function detectType(rows){
+  const t = rows.map(ns).join('');
+  if (/居宅サービス計画書|施設サービス計画書|サービス計画書[(（]?1|支援計画表/.test(t)) return 'care';
+  if (/負担割合/.test(t)) return 'futan';
+  if (/被保険者証/.test(t)) return 'hoken';
+  if (/退院|退所|看護サマリ/.test(t)) return 'taiin';
+  if (/認定調査|主治医意見書|審査判定|資料提供|調査票/.test(t)) return 'nintei';
+  if (/作成年月日/.test(t)) return 'care';
+  return null;
+}
+const DATE_LABELS = {
+  nintei: [/認定年月日/, /認定日/, /審査会?判定日|二次判定日/, /有効期間/, /調査実施日|調査日/, /記入日|作成日/],
+  hoken:  [/有効期間/, /認定年月日/, /交付年月日/],
+  futan:  [/適用期間/, /交付年月日/],
+  taiin:  [/記入日|記載日|作成日/, /情報提供日/, /退院予定日|退院日/],
+  other:  [/作成年月日|作成日|記入日|記載日|発行年月日|発行日|交付年月日|交付日/]
+};
+function dateFor(type, rows){
+  if (type === 'care') return findDate(rows);
+  const R = rows.map(ns);
+  for (const re of DATE_LABELS[type]) for (let i = 0; i < R.length; i++){
+    const m = R[i].match(re); if (!m) continue;
+    const d = parseDate(R[i].slice(m.index + m[0].length, m.index + m[0].length + 32)) || parseDate((R[i + 1] || '').slice(0, 32));
+    if (d) return d;
+  }
+  return null;
+}
+let docType = 'care', typeTouched = false, lastRows = null;
+function analyze(rows){ const det = typeTouched ? docType : detectType(rows), t = det || (rows.join('').length > 60 ? 'other' : docType); return { type: t, detected: !!det, name: findName(rows), date: dateFor(t, rows), rows }; }
+function today(){ const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; }
+function showType(){
+  $('#types').innerHTML = Object.entries(TYPES).map(([k, v]) => `<button type="button" data-t="${k}" class="${k === docType ? 'on' : ''}">${v.label}</button>`).join('');
+  $('#dateLabel').textContent = TYPES[docType].date; $('#inOther').hidden = docType !== 'other';
+}
+$('#types').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  docType = b.dataset.t; typeTouched = true; $('#fType').hidden = true; showType();
+  if (lastRows && !$('#inDate').dataset.touched){ let d = dateFor(docType, lastRows), fb = false; if (!d && docType === 'other'){ d = today(); fb = true; } $('#inDate').value = d || ''; tag('#fDate', !!d && !fb, fb); }
+  updateName();
+};
+$('#inOther').addEventListener('input', updateName);
+showType();
+
 // match a misread name to one this device already knows (one or two letters off)
 function dist(a, b){ a = [...a]; b = [...b]; const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) dp[0][j] = j;
   for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); return dp[a.length][b.length]; }
@@ -720,7 +780,7 @@ async function readPage(canvas, region){
   const ws = words(data); let good = 0;
   for (const x of ws) if (x.confidence >= 60 && /[぀-ヿ一-鿿0-9]/.test(x.text || '')) good += [...x.text].length;
   const rows = rowsOf(ws);
-  return { rows, good, name: findName(rows), date: findDate(rows) };
+  return { rows, good };
 }
 let reading = false;
 async function startRead(){
@@ -729,7 +789,7 @@ async function startRead(){
   $('#btnSave').disabled = true;
   try {
     await getReader();
-    let found = { name: null, date: null }, at = -1;
+    let found = { name: null, date: null, type: docType, detected: false, rows: null }, at = -1;
     const order = pages.map((_, i) => i).slice(0, 4);
     outer: for (const i of order){
       const p = pages[i];
@@ -737,22 +797,35 @@ async function startRead(){
         if (token !== readToken) return;
         setStatus('busy', `${i + 1}枚目を読んでいます…`, 0);
         onProg = m => { if (m.status === 'recognizing text') setBar(m.progress); };
-        if (p.rows && deg === p.rot){ const r = { name: findName(p.rows), date: findDate(p.rows) }; if (r.name || r.date){ found = r; at = i; break outer; } }
+        if (p.rows && deg === p.rot){ const a = analyze(p.rows); if (a.name || a.date){ found = a; at = i; break outer; } }
         const src = rotated({ canvas: p.canvas, rot: deg });
-        let r = await readPage(src, 0.5); // name and date are in the top half of 第1表
-        if (!(r.name && r.date) && r.good >= 30) { const r2 = await readPage(src, 1); r = { ...r2, name: r.name || r2.name, date: r.date || r2.date, good: Math.max(r.good, r2.good) }; }
-        if (r.name || r.date){ if (deg !== p.rot){ p.rot = deg; origPdf = null; } found = r; at = i; break outer; }
-        if (r.good >= 30) break; // it reads fine this way up; just not a 第1表
+        const r = await readPage(src, 0.5); // the title, name and date are usually in the top half
+        let a = analyze(r.rows), good = r.good;
+        // ケアプラン: the top half is enough once both are found. Other papers: the right date can be lower down, so read it all.
+        if ((!(a.name && a.date) || a.type !== 'care') && r.good >= 30){
+          const r2 = await readPage(src, 1), a2 = analyze(r.rows.concat(r2.rows)); good = Math.max(good, r2.good);
+          const n2 = findName(r2.rows);
+          let nm = a.name || a2.name;
+          if (nm && n2 && nm.length === n2.length + 1 && nm.startsWith(n2)) nm = n2; // a stray letter (殿 misread) glued on in one read
+          a = { ...a2, name: nm, date: a2.type === 'care' && a.type === 'care' ? (a.date || a2.date) : (a2.date || (a2.type === a.type ? a.date : null)) };
+        }
+        if (a.name || a.date){ if (deg !== p.rot){ p.rot = deg; origPdf = null; } found = a; at = i; break outer; }
+        if (good >= 30){ if (!found.rows) found = a; break; } // it reads fine this way up
       }
     }
     if (token !== readToken) return;
     reading = false; onProg = null; readIdx = at; drawPages();
     let note = '';
     if (found.name){ const k = knownMatch(found.name); if (k && k !== found.name){ note = `（「${found.name}」と読めたので、覚えている名前に合わせました）`; found.name = k; } }
+    lastRows = found.rows; docType = found.type; showType();
+    if (found.detected && !typeTouched){ const t = $('#fType'); t.hidden = false; t.className = 'found'; t.textContent = '自動'; }
+    let fb = false; if (!found.date && docType === 'other'){ found.date = today(); fb = true; }
     if (!$('#inName').dataset.touched) $('#inName').value = found.name || '';
     if (!$('#inDate').dataset.touched) $('#inDate').value = found.date || '';
-    tag('#fName', !!found.name); tag('#fDate', !!found.date);
+    tag('#fName', !!found.name); tag('#fDate', !!found.date && !fb, fb);
+    if (fb) found.date = null;
     if (found.name && found.date) setStatus('ok', '名前と日付を読み取りました。合っているか見てください' + note);
+    else if (found.name && fb) setStatus('ok', '名前を読み取りました。日付は今日の日付にしています。合っているか見てください' + note);
     else if (found.name || found.date) setStatus('warn', (found.name ? '日付' : '名前') + 'が読み取れませんでした。入力してください' + note);
     else setStatus('warn', '読み取れませんでした。名前と日付を入力してください（明るい所で、まっすぐ撮ると読みやすくなります）');
   } catch (e) {
@@ -762,7 +835,7 @@ async function startRead(){
   if (token === readToken) reading = false;
   updateName();
 }
-function tag(sel, ok){ const t = $(sel); t.hidden = false; t.className = 'found' + (ok ? '' : ' no'); t.textContent = ok ? '読み取り' : '読めず'; }
+function tag(sel, ok, todayFb){ const t = $(sel); t.hidden = false; t.className = 'found' + (ok || todayFb ? '' : ' no'); t.textContent = todayFb ? '今日の日付' : ok ? '読み取り' : '読めず'; }
 function setStatus(kind, txt, bar){
   const s = $('#status'); s.className = 'status' + (kind === 'ok' ? ' ok' : kind === 'warn' ? ' warn' : '');
   s.querySelector('.spin').hidden = kind !== 'busy'; s.querySelector('.bar').hidden = kind !== 'busy';
@@ -775,7 +848,8 @@ function fileName(){
   const nm = $('#inName').value.normalize('NFKC').replace(/[\s　]+/g, '').replace(/[\\/:*?"<>|]/g, '');
   const d = $('#inDate').value.replace(/-/g, '');
   if (!nm && !d) return '';
-  return [nm || '名前なし', d || '日付なし'].join('_') + '.pdf';
+  const kind = docType === 'other' ? ($('#inOther').value.normalize('NFKC').replace(/[\s　_\\/:*?"<>|]/g, '') || TYPES.other.file) : TYPES[docType].file;
+  return [nm || '名前なし', ...(kind ? [kind] : []), d || '日付なし'].join('_') + '.pdf';
 }
 function updateName(){ const f = fileName(); $('#outName').textContent = f || '—'; $('#outFolder').textContent = f ? f.split('_')[0] : '—'; $('#btnSave').disabled = !f || !pages.length; }
 ['#inName', '#inDate'].forEach(s => $(s).addEventListener('input', e => { e.target.dataset.touched = '1'; updateName(); }));
@@ -838,7 +912,8 @@ $('#btnNext').onclick = () => resetAll();
 function resetAll(){
   readToken++; reading = false; pages.length = 0; readIdx = -1; lastFile = null; origPdf = null;
   $('#inName').value = ''; $('#inDate').value = ''; delete $('#inName').dataset.touched; delete $('#inDate').dataset.touched;
-  $('#fName').hidden = $('#fDate').hidden = true;
+  $('#fName').hidden = $('#fDate').hidden = $('#fType').hidden = true;
+  docType = 'care'; typeTouched = false; lastRows = null; $('#inOther').value = ''; showType();
   drawPages(); $('#sCheck').hidden = true; $('#sDone').hidden = true; updateName(); setStep(1);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
