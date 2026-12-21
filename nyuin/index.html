@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>入院時情報連携加算の確認アプリ</title>
-<meta name="claude:search" content="入院した日と時間を入れると、入院時情報連携加算（I）250単位と（II）200単位の情報提供の期限日を表示する確認ツール。土日・祝日・年末年始などの休業日を設定でき、期限日が休業日なら知らせ、結果をコピーできる。アースカラーのやさしい見た目のケアマネ向け期限計算アプリ。">
+<meta name="claude:search" content="入院した日と時間を入れると、入院時情報連携加算（I）250単位と（II）200単位の情報提供の期限日を表示する確認ツール。土日・祝日・年末年始などの休業日を設定でき、期限日が休業日なら知らせ、。アースカラーのやさしい見た目のケアマネ向け期限計算アプリ。">
 <link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="入院加算"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#e9ebf2">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -70,8 +70,6 @@ button{font:inherit;font-weight:700;cursor:pointer;color:inherit}
 .dy .h{font-size:12px;color:var(--red);font-weight:700}
 .stop{text-align:center;font-weight:800;font-size:18px;margin:16px 0 14px;color:var(--ink)}
 .stop svg{vertical-align:-3px;margin-right:6px}
-.copy{display:block;margin:0 auto;min-height:56px;padding:0 44px;border:0;border-radius:99px;background:var(--main);color:var(--mainink);font-size:18px}
-.msg{text-align:center;color:var(--sub);min-height:1.6em;margin:8px 0 0;font-size:14px}
 .cur{color:var(--sub);margin:0 0 14px}
 .wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-bottom:16px}
 .wk input{position:absolute;opacity:0;pointer-events:none}
@@ -114,9 +112,6 @@ label.t{margin:0 0 6px;font-size:14px}
 .note{margin-top:6px;padding:3px 10px;font-size:13px}
 .foot{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:10px}
 .stop{margin:0;font-size:15px;text-align:center}
-.copy{margin:0;min-height:46px;padding:0 22px;font-size:16px}
-.msg{margin:4px 0 0;min-height:0}
-.msg:empty{display:none}
 details.sec{background:var(--card);border:1px solid var(--line);border-radius:20px;margin-bottom:10px;padding:0 14px}
 details.sec.rule{background:var(--soft)}
 details.sec[open]{padding-bottom:14px}
@@ -166,8 +161,7 @@ main>section{background:none;border:0;padding:0;margin-bottom:14px}
 .note{background:var(--card);color:var(--red);box-shadow:var(--clay);border-radius:99px}
 .foot{margin-top:14px;gap:12px;width:100%}
 .stop{background:light-dark(#f4e1e7,#3a2a31);color:var(--red);border-radius:22px;padding:10px 14px;box-shadow:var(--clay);width:100%}
-.copy{width:100%;min-height:54px;background:var(--rose);color:#fff;box-shadow:inset -5px -5px 10px rgba(130,50,90,.28),inset 5px 5px 10px rgba(255,255,255,.35),5px 9px 16px var(--drop);font-size:17px}
-.copy:active,.row3 button:active,.seg label:active{transform:scale(.97)}
+.row3 button:active,.seg label:active{transform:scale(.97)}
 details.sec,details.sec.rule{border:0;border-radius:24px;background:var(--card);box-shadow:var(--clay);margin-bottom:14px;padding:0 16px}
 summary{flex-wrap:nowrap}
 summary .cur{flex:1;min-width:0}
@@ -211,8 +205,7 @@ header svg{width:34px;height:34px}
 </div>
 <div class="adm" id="adm"></div>
 <div class="cards" id="cards"></div>
-<div class="foot"><p class="stop" id="stop"></p><button type="button" class="copy" id="copy">結果をコピー</button></div>
-<p class="msg" id="msg" aria-live="polite"></p>
+<div class="foot"><p class="stop" id="stop"></p></div>
 </section>
 
 <details class="sec">
@@ -282,7 +275,6 @@ const fmtT=s=>s.replace(/^0/,'');
 $('wk').innerHTML=[1,2,3,4,5,6,0].map(i=>`<input type="checkbox" id="w${i}" class="s${i}" ${st.off.includes(i)?'checked':''}><label for="w${i}">${WD[i]}</label>`).join('');
 $('hol').checked=st.hol;$('ny').checked=st.ny;$('hs').value=st.hs;$('he').value=st.he;
 
-let copyText='';
 function render(){
   const a=parse($('day').value);
   $('dtxt').textContent=a?a.getFullYear()+'/'+(a.getMonth()+1)+'/'+a.getDate()+'（'+WD[a.getDay()]+'）':'日付を選ぶ';
@@ -294,7 +286,7 @@ function render(){
   if(st.hol)parts.push('祝日');if(st.ny)parts.push('年末年始');
   $('cur').innerHTML='休業日：'+(parts.length?parts.join('・'):'なし');
   document.querySelectorAll('#quick button').forEach(b=>b.classList.toggle('on',a&&key(add(today(),+b.dataset.o))===key(a)));
-  if(!a){$('adm').textContent='入院した日を入れてください';$('cards').innerHTML='';$('stop').textContent='';copyText='';return}
+  if(!a){$('adm').textContent='入院した日を入れてください';$('cards').innerHTML='';$('stop').textContent='';return}
 
   const aOff=offReason(a);
   const e1=(out||aOff)?1:0;
@@ -310,7 +302,6 @@ function render(){
 
     $('stop').innerHTML=`<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="var(--red)" stroke-width="2"/><path d="M4 14 14 4" stroke="var(--red)" stroke-width="2"/></svg>${fmt(stopD)}からは算定できません`;
 
-  copyText=`【入院時情報連携加算】\n入院日：${a.getFullYear()}年${fmt(a)}${out?'営業時間の終了後':'営業時間内'}${aOff?'（休業日）':''}\n（I）250単位：${fmt(d1)}まで${offReason(d1)?'※休業日':''}\n（II）200単位：${fmt(d2)}まで${offReason(d2)?'※休業日':''}\n${fmt(stopD)}からは算定できません`;
 }
 
 const setDay=d=>{$('day').value=key(d);render()};
@@ -319,12 +310,6 @@ $('day').addEventListener('input',render);$('day').addEventListener('change',ren
 document.querySelectorAll('input[name=tm]').forEach(r=>r.addEventListener('change',render));
 const readSet=()=>{st.off=[0,1,2,3,4,5,6].filter(i=>$('w'+i).checked);st.hol=$('hol').checked;st.ny=$('ny').checked;st.hs=$('hs').value||'08:30';st.he=$('he').value||'17:00';save();render()};
 document.querySelectorAll('#wk input,#hol,#ny,#hs,#he').forEach(x=>x.addEventListener('change',readSet));
-$('copy').addEventListener('click',async()=>{
-  if(!copyText)return;
-  try{await navigator.clipboard.writeText(copyText);$('msg').textContent='コピーしました'}
-  catch(e){$('msg').textContent='コピーできませんでした。長押しで選んでください'}
-  setTimeout(()=>$('msg').textContent='',2500);
-});
 setDay(today());
 }
 </script>
