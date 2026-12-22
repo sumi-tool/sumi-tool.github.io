@@ -103,6 +103,10 @@ label.f{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--ink2
 .types{display:flex;flex-wrap:wrap;gap:8px}
 .types button{border:1px solid var(--hair);background:var(--bg);border-radius:99px;padding:8px 14px;font-size:.86rem;color:var(--ink2)}
 .types button.on{background:var(--ink);color:#f5f2ed;border-color:var(--ink)}
+.picks{margin-top:12px}
+.picks p{font-size:.74rem;color:var(--ink3);margin:0 0 6px;letter-spacing:.04em}
+.picks .types button{padding:7px 13px;font-size:.9rem;color:var(--ink)}
+.picks .types button.on{background:var(--lime);border-color:var(--lime);color:var(--ink)}
 .field input.other{font-size:1rem;min-height:44px;padding:8px 0;margin-top:10px}
 /* result */
 .result{background:var(--bg);border-radius:16px;padding:16px 18px;margin:6px 0 18px}
@@ -246,7 +250,8 @@ details li{margin-bottom:6px}
     <div class="types" id="types"></div><input id="inOther" class="other" placeholder="書類名（空いていれば「その他情報」）" autocomplete="off" hidden></div>
   <div class="field"><label class="f" for="inName">利用者名 <span class="found" id="fName" hidden></span></label>
     <input id="inName" list="nameList" autocomplete="off" placeholder="山田花子"><datalist id="nameList"></datalist>
-    <p class="hint" id="suggest" hidden>前に保存した <b id="suggestName"></b> さんと1文字ちがいます。同じ人なら <button class="linkbtn" type="button" id="useSuggest">この名前にする</button></p></div>
+    <p class="hint" id="suggest" hidden>前に保存した <b id="suggestName"></b> さんと1文字ちがいます。同じ人なら <button class="linkbtn" type="button" id="useSuggest">この名前にする</button></p>
+    <div class="picks" id="picks" hidden><p id="picksHead">今までの名前から選ぶ（押すだけで入ります）</p><div class="types" id="pickList"></div></div></div>
   <div class="field"><label class="f" for="inDate"><span id="dateLabel">作成年月日</span> <span class="found" id="fDate" hidden></span></label>
     <input id="inDate" type="date"></div>
   <div class="result">
@@ -315,7 +320,7 @@ details li{margin-bottom:6px}
 
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.5.0', APP_DATE = '2026-12-22';
+const APP_VERSION = '1.5.1', APP_DATE = '2026-12-22';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -870,6 +875,7 @@ async function startRead(){
     if (found.detected && !typeTouched){ const t = $('#fType'); t.hidden = false; t.className = 'found'; t.textContent = '自動'; }
     let fb = false; if (!found.date && docType === 'other'){ found.date = today(); fb = true; }
     if (!$('#inName').dataset.touched) $('#inName').value = found.name || '';
+    showPicks();
     if (!$('#inDate').dataset.touched) $('#inDate').value = found.date || '';
     tag('#fName', !!found.name); tag('#fDate', !!found.date && !fb, fb);
     if (fb) found.date = null;
@@ -974,7 +980,7 @@ function resetAll(){
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function clearWork(){
-  $('#suggest').hidden = true;
+  $('#suggest').hidden = true; setTimeout(showPicks, 0);
   readToken++; reading = false; moreComing = false; pages.length = 0; readIdx = -1; origPdf = null;
   $('#inName').value = ''; $('#inDate').value = ''; delete $('#inName').dataset.touched; delete $('#inDate').dataset.touched;
   $('#fName').hidden = $('#fDate').hidden = $('#fType').hidden = true;
@@ -986,7 +992,18 @@ function clearWork(){
 const KEY = 'namae-scan-names';
 function names(){ try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (_) { return []; } }
 function remember(n){ if (!n || n.length < 2) return; const l = names().filter(x => x !== n); l.unshift(n); localStorage.setItem(KEY, JSON.stringify(l.slice(0, 300))); showNames(); }
-function showNames(){ const l = names(); $('#nameList').innerHTML = l.map(n => `<option value="${n.replace(/[&<>"]/g, '')}">`).join(''); $('#nameCount').textContent = l.length; }
+// names saved before, as buttons: one tap puts the name in (no typing when the reading fails)
+function showPicks(){
+  const l = names(), q = $('#inName').value.normalize('NFKC').replace(/[\s　]+/g, '');
+  const hit = q && !l.includes(q) ? l.filter(n => n.includes(q)) : [];
+  const list = (hit.length ? hit : l).slice(0, 12); // nothing matches (a misread name): show the recent ones anyway
+  $('#picks').hidden = !list.length;
+  $('#picksHead').textContent = hit.length ? `「${q}」をふくむ名前` : '今までの名前から選ぶ（押すだけで入ります）';
+  $('#pickList').innerHTML = list.map(n => { const e = n.replace(/[&<>"]/g, ''); return `<button type="button" data-n="${e}" class="${n === q ? 'on' : ''}">${e}</button>`; }).join('');
+}
+$('#pickList').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#inName').value = b.dataset.n; $('#inName').dataset.touched = '1'; $('#suggest').hidden = true; tag('#fName', true); $('#fName').textContent = '選んだ名前'; updateName(); showPicks(); };
+$('#inName').addEventListener('input', showPicks);
+function showNames(){ showPicks(); const l = names(); $('#nameList').innerHTML = l.map(n => `<option value="${n.replace(/[&<>"]/g, '')}">`).join(''); $('#nameCount').textContent = l.length; }
 $('#btnForget').onclick = () => { if (confirm('この端末で覚えた名前を全部消しますか？')){ localStorage.removeItem(KEY); showNames(); } };
 showNames();
 // has the shortcut been made? (only changes the wording)
