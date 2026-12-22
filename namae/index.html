@@ -153,6 +153,15 @@ details ul{padding-left:1.1em;margin:14px 0}
 details li{margin-bottom:6px}
 .remember{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid var(--hair);padding-top:14px}
 .remember .ghost{flex:none;padding:7px 14px}
+.nedit{margin-top:12px;border:1px solid var(--hair);border-radius:14px;padding:12px;background:#fff}
+.nedit .add{display:flex;gap:8px;margin-bottom:10px}
+.nedit .add input{flex:1;min-width:0;font:inherit;font-size:1rem;padding:9px 12px;border:1px solid var(--hair);border-radius:10px;background:#fff;color:var(--ink)}
+.nedit .add button,.nedit .row button{flex:none;font:inherit;font-size:.85rem;padding:8px 12px;border-radius:10px;border:1px solid var(--hair);background:#f3f1ec;color:var(--ink)}
+.nedit .add button{background:var(--ink);color:#f5f2ed;border-color:var(--ink)}
+.nedit .row{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--hair)}
+.nedit .row span{flex:1;min-width:0;font-size:1rem;overflow-wrap:anywhere}
+.nedit .row button.del{color:#b3261e}
+.nedit .empty{font-size:.85rem;color:var(--ink3);margin:4px 0}
 .links{text-align:center;margin:22px 0 6px;font-size:.85rem}
 .foot{text-align:center;font-family:var(--en);font-size:.7rem;letter-spacing:.12em;color:var(--ink3);margin:0}
 
@@ -283,10 +292,16 @@ details li{margin-bottom:6px}
   <li>認定情報・介護保険証・負担割合証・退院時情報・その他は、タイトルから種類を見分けて「山田花子_介護保険証_20241128.pdf」のようにします。日付は、認定情報＝認定日、介護保険証＝有効期間のはじめ、負担割合証＝適用期間のはじめ、退院時情報＝記入日、その他＝作成日など（読めなければ今日の日付）。種類や日付がちがっていたら、その場で直してから保存してください。</li>
   <li>どの書類も、ファイル名のいちばん前が名前なので、同じ「ケアプラン保存」ショートカットで名前のフォルダに入ります。</li>
   <li>「ケアプラン保存」ショートカットを使うと、在宅や施設のフォルダを選ぶだけで、その中の名前のフォルダに入ります（ないときは自動で作られます）。</li>
+  <li>「名前を追加・直す」から、名前を前もって入れておいたり、まちがいを直したり消したりできます。</li>
   <li>保存した名前はこの端末に覚えて、次から候補に出したり、読みまちがいを近い名前に合わせたりします（端末の外には出ません）。</li>
   <li>ホーム画面に追加すると、アプリのように使えます（共有ボタン→「ホーム画面に追加」）。</li>
   </ul>
-  <div class="remember"><span>覚えている名前：<span id="nameCount">0</span>人</span><button class="ghost" id="btnForget" type="button">覚えた名前を全部消す</button></div>
+  <div class="remember"><span>覚えている名前：<span id="nameCount">0</span>人</span><button class="ghost" id="btnEditNames" type="button">名前を追加・直す</button></div>
+  <div class="nedit" id="nedit" hidden>
+    <div class="add"><input id="inNew" type="text" placeholder="新しい名前（例：山田花子）" autocomplete="off"><button type="button" id="btnAddName">追加</button></div>
+    <div id="nrows"></div>
+    <p style="text-align:right;margin:10px 0 0"><button class="ghost" id="btnForget" type="button">覚えた名前を全部消す</button></p>
+  </div>
 </details>
 <p class="links"><button class="linkbtn" type="button" data-guide>「ケアプラン保存」ショートカットの作り方</button></p>
 <p class="foot" id="ver"></p>
@@ -320,7 +335,7 @@ details li{margin-bottom:6px}
 
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.5.1', APP_DATE = '2026-12-22';
+const APP_VERSION = '1.5.2', APP_DATE = '2026-12-22';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -1004,7 +1019,23 @@ function showPicks(){
 $('#pickList').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#inName').value = b.dataset.n; $('#inName').dataset.touched = '1'; $('#suggest').hidden = true; tag('#fName', true); $('#fName').textContent = '選んだ名前'; updateName(); showPicks(); };
 $('#inName').addEventListener('input', showPicks);
 function showNames(){ showPicks(); const l = names(); $('#nameList').innerHTML = l.map(n => `<option value="${n.replace(/[&<>"]/g, '')}">`).join(''); $('#nameCount').textContent = l.length; }
-$('#btnForget').onclick = () => { if (confirm('この端末で覚えた名前を全部消しますか？')){ localStorage.removeItem(KEY); showNames(); } };
+// edit the remembered names: add, fix a misspelled one, delete
+const cleanName = v => (v || '').normalize('NFKC').replace(/[\s　_\/\\:*?"<>|]+/g, '').slice(0, 20);
+function saveNames(l){ localStorage.setItem(KEY, JSON.stringify(l.slice(0, 300))); showNames(); drawRows(); }
+function drawRows(){
+  const l = names();
+  $('#nrows').innerHTML = l.length ? l.map((n, i) => { const e = n.replace(/[&<>"]/g, ''); return `<div class="row"><span>${e}</span><button type="button" data-fix="${i}">直す</button><button type="button" class="del" data-del="${i}">消す</button></div>`; }).join('') : '<p class="empty">まだ名前はありません。上から追加できます。</p>';
+}
+$('#btnEditNames').onclick = () => { const h = !$('#nedit').hidden; $('#nedit').hidden = h; $('#btnEditNames').textContent = h ? '名前を追加・直す' : 'とじる'; if (!h) drawRows(); };
+function addName(){ const n = cleanName($('#inNew').value); if (n.length < 2){ alert('名前を2文字以上入れてください'); return; } const l = names().filter(x => x !== n); l.unshift(n); $('#inNew').value = ''; saveNames(l); }
+$('#btnAddName').onclick = addName;
+$('#inNew').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addName(); } });
+$('#nrows').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const l = names();
+  if (b.dataset.del != null){ const i = +b.dataset.del; if (confirm(`「${l[i]}」を消しますか？`)){ l.splice(i, 1); saveNames(l); } }
+  if (b.dataset.fix != null){ const i = +b.dataset.fix; const v = prompt('正しい名前に直してください', l[i]); if (v == null) return; const n = cleanName(v); if (n.length < 2) return; l[i] = n; saveNames(l.filter((x, j) => x !== n || j === i)); }
+};
+$('#btnForget').onclick = () => { if (confirm('この端末で覚えた名前を全部消しますか？')){ localStorage.removeItem(KEY); showNames(); drawRows(); } };
 showNames();
 // has the shortcut been made? (only changes the wording)
 function showSetup(){ const made = localStorage.getItem('namae-shortcut') === '1'; $('#setup').hidden = made; $('#hintMade').hidden = !made;
