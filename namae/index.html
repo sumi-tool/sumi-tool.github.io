@@ -315,7 +315,7 @@ details li{margin-bottom:6px}
 
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.4.5', APP_DATE = '2026-12-22';
+const APP_VERSION = '1.5.0', APP_DATE = '2026-12-22';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -719,25 +719,39 @@ function findDate(rows){
   for (const r of rows){ if (/生年月日|有効期間|初回|認定日|昭和|大正/.test(r)) continue; const d = parseDate(r); if (d && /令和|R\d/.test(numFix(r))) return d; }
   return null;
 }
-const NAME_LABEL = /(利用者氏名|利用者名|被保険者氏名|患者氏名|患者名|利用者|氏名)/;
+// labels on official forms are often printed spaced out (氏　　名, 利 用 者 名), so a space may sit between the letters
+const spaced = w => [...w].join('\\s?');
+const NAME_LABEL = new RegExp('(' + ['利用者氏名', '利用者名', '被保険者氏名', '患者氏名', '患者名', '利用者', '氏名'].map(spaced).join('|') + ')');
+const FURI = /(フ\s?リ\s?ガ|リ\s?ガ+\s?ナ|ふ\s?り\s?が\s?な|ﾌﾘｶﾞﾅ)/;
 const STOP = /(殿|頑|殴|段|股|毀|般|穀|嘩|殷|啓|様|さん|生年月日|生年|年月日|住所|性別|男|女|昭和|大正|平成|令和|\d)/;
+const HONOR = /^(殿|頑|殴|段|股|毀|般|穀|嘩|殷|啓|様|さん)/;
+// take the words of the name: stop at 殿/生年月日…, and a lone letter after the name is 殿 misread
+function nameFrom(rest){
+  let nm = '';
+  for (let tok of rest.split(' ')){
+    const s = tok.search(STOP), cut = s >= 0 ? tok.slice(0, s) : tok;
+    if (s > 0 && nm.length >= 2 && !HONOR.test(tok.slice(s))) break; // 誠出年月日: the start of another label, not the name
+    const t = cut.replace(/[^一-鿿々〆ヶぁ-ゖァ-ヺー]/g, '');
+    if (t.length === 1 && nm.length >= 3 && !/[々]/.test(t)) break; // 山田花子 典: 殿 misread (but 田中 浩 is a whole name)
+    nm += t;
+    if (s >= 0 || nm.length >= 8) break;
+  }
+  return nm.length >= 2 && nm.length <= 7 ? nm : null; // longer is other text on the same line, not a name
+}
 function findName(rows){
   for (let i = 0; i < rows.length; i++){
     const r = rows[i], m = r.match(NAME_LABEL); if (!m) continue;
-    if (/作成者|計画作成|介護支援専門員|家族|担当|記入者|記載者|医師|看護師|調査員/.test(r.slice(Math.max(0, m.index - 10), m.index + m[0].length))) continue;
+    if (/作成者|計画作成|介護支援専門員|家族|担当|記入者|記載者|医師|看護師|調査員/.test(ns(r.slice(Math.max(0, m.index - 10), m.index + m[0].length)))) continue;
     let rest = r.slice(m.index + m[0].length).replace(/^[ :：・\-]+/, '');
+    if (/^負\s?担|^及\s?び/.test(rest)) continue; // 利用者負担の割合, 利用者及び家族の…
     if (!rest || STOP.test(rest[0])) rest = (rows[i + 1] || '').trim();
-    // take the words of the name: stop at 殿/生年月日…, and a lone letter after the name is 殿 misread
-    let nm = '';
-    for (let tok of rest.split(' ')){
-      const s = tok.search(STOP), cut = s >= 0 ? tok.slice(0, s) : tok;
-      const t = cut.replace(/[^一-鿿々〆ヶぁ-ゖァ-ヺー]/g, '');
-      if (t.length === 1 && nm.length >= 2 && !/[々]/.test(t)) break;
-      nm += t;
-      if (s >= 0 || nm.length >= 8) break;
-    }
-    nm = nm.slice(0, 10);
-    if (nm.length >= 2) return nm;
+    const nm = nameFrom(rest); if (nm) return nm;
+  }
+  // no name label read: most papers print フリガナ, and the name in kanji is on the line just under it
+  for (let i = 0; i < rows.length - 1; i++){
+    if (!FURI.test(rows[i])) continue;
+    const nx = rows[i + 1].replace(/^\s*(氏\s?名|氏|名)[\s:：]*/, '');
+    const nm = nameFrom(nx); if (nm && /[一-鿿]/.test(nm)) return nm;
   }
   return null;
 }
@@ -754,7 +768,7 @@ function detectType(rows){
   const t = rows.map(ns).join('');
   if (/居宅サービス計画書|施設サービス計画書|サービス計画書[(（]?1|支援計画表/.test(t)) return 'care';
   if (/負担割合/.test(t)) return 'futan';
-  if (/被保険者証/.test(t)) return 'hoken';
+  if (/保険者証|被保険者/.test(t)) return 'hoken';
   if (/退院|退所|看護サマリ/.test(t)) return 'taiin';
   if (/認定調査|主治医意見書|審査判定|資料提供|調査票/.test(t)) return 'nintei';
   if (/作成年月日/.test(t)) return 'care';
@@ -762,8 +776,8 @@ function detectType(rows){
 }
 const DATE_LABELS = {
   nintei: [/認定年月日/, /認定日/, /審査会?判定日|二次判定日/, /有効期間/, /調査実施日|調査日/, /記入日|作成日/],
-  hoken:  [/有効期間/, /認定年月日/, /交付年月日/],
-  futan:  [/適用期間/, /交付年月日/],
+  hoken:  [/有効期間|の有.期間/, /認定年月日/, /交付年月日/],
+  futan:  [/開始年月日/, /適用期間/, /交付年月日/],
   taiin:  [/記入日|記載日|作成日/, /情報提供日/, /退院予定日|退院日/],
   other:  [/作成年月日|作成日|記入日|記載日|発行年月日|発行日|交付年月日|交付日/]
 };
@@ -838,6 +852,8 @@ async function startRead(){
           const n2 = findName(r2.rows);
           let nm = a.name || a2.name;
           if (nm && n2 && nm.length === n2.length + 1 && nm.startsWith(n2)) nm = n2; // a stray letter (殿 misread) glued on in one read
+          else if (nm && n2 && nm !== n2 && n2.length > nm.length && n2.length <= 6 && !n2.startsWith(nm)) nm = n2;
+          else if (nm && n2 && /[ァ-ヺぁ-ゖ]/.test(nm) && /[一-鿿]/.test(nm) && !/[ァ-ヺぁ-ゖ]/.test(n2)) nm = n2; // 干ヒコ: kanji and kana mixed is a misread // the two reads disagree: a misread mostly loses letters
           a = { ...a2, name: nm, date: a2.type === 'care' && a.type === 'care' ? (a.date || a2.date) : (a2.date || (a2.type === a.type ? a.date : null)) };
         }
         if (a.name || a.date){ if (deg !== p.rot){ p.rot = deg; origPdf = null; } found = a; at = i; break outer; }
