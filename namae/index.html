@@ -355,7 +355,7 @@ details li{margin-bottom:6px}
 
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.6.0', APP_DATE = '2026-12-22';
+const APP_VERSION = '1.6.1', APP_DATE = '2026-12-22';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -1051,7 +1051,7 @@ function addName(){ const n = cleanName($('#inNew').value); if (n.length < 2){ a
 $('#btnAddName').onclick = addName;
 // paste many names at once: one per line (commas, 、 and tabs also split); spaces inside a name are dropped
 // names from a photo of a list (paper or screen): read on this iPad, one name per line, put in the box to check
-const NOT_NAME = /^(氏名|利用者|利用者名|利用者氏名|名前|フリガナ|ふりがな|住所|電話|番号|介護度|要介護|要支援|担当|備考|生年月日|性別|年齢|一覧|居宅|事業所|施設|在宅|合計|保険者|被保険者|認定|期間|有効|様|殿|さん)/;
+const NOT_NAME = /^(訪問|カナ|氏名|利用者|利用者名|利用者氏名|名前|フリガナ|ふりがな|住所|電話|番号|介護度|要介護|要支援|担当|備考|生年月日|性別|年齢|一覧|居宅|事業所|施設|在宅|合計|保険者|被保険者|認定|期間|有効|様|殿|さん)/;
 // one row of a list: 1 山田 花子 ヤマダハナコ 要介護1 臼杵市… → 山田花子 (a row with two columns gives two)
 const KANA = /^[ァ-ヺー・]+$/, PLACE = /^..+[市町村区郡]$|.市.|[都道府県市郡].*[町村区]|丁目|番地|要介|要支|介護|[0-9０-９]/;
 function namesInRow(r){
@@ -1059,12 +1059,17 @@ function namesInRow(r){
   const toks = r.replace(/(様|さん|殿)/g, ' ').split(/\s+/).map(t => t.replace(/[^一-鿿々〆ヶぁ-ゖァ-ヺー]/g, '')).filter(Boolean);
   const out = []; let cur = '';
   const end = () => { if (cur.length >= 2 && cur.length <= 7 && /[一-鿿]/.test(cur) && !NOT_NAME.test(cur)) out.push(cur); cur = ''; };
-  for (const raw of r.replace(/(様|さん|殿)/g, ' ').split(/\s+/)){
-    const t = raw.replace(/[^一-鿿々〆ヶぁ-ゖァ-ヺー]/g, '');
+  for (let raw of r.replace(/(様|さん|殿)/g, ' ').split(/\s+/)){
+    raw = raw.replace(/^[0-9０-９.．:：|｜\[\]()（）\-]+/, ''); // 12後藤: the row number stuck to the name
+    raw = raw.replace(/(要介|要支|要介護|[0-9０-９]).*$/, m => m === raw ? m : ''); // トシ子ヤマタ要介護5…: the next columns stuck on
+    let t = raw.replace(/[^一-鿿々〆ヶぁ-ゖァ-ヺー]/g, '');
     if (!t || PLACE.test(raw)){ end(); continue; }
-    if (KANA.test(t) && (t.length > 3 || !cur)){ end(); continue; } // furigana column
+    const glued = t.match(/^(.*[一-鿿々])([ァ-ヺー]{3,})$/); // 千代子タナカ: furigana stuck after the name
+    if (glued){ t = glued[1]; }
+    if (KANA.test(t) && (t.length > 2 || !cur)){ end(); continue; } // furigana column (a kana first name like ミツ is 2 letters)
     if (cur && /[一-鿿]/.test(cur) && cur.length + t.length <= 7 && (cur.length <= 3)) { cur += t; continue; } // 山田 花子, 吉田 トシ子
     end(); if (/[一-鿿]/.test(t) || cur === '') cur = t;
+    if (glued) end();
   }
   end();
   return out.slice(0, 3);
