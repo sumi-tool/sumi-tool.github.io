@@ -245,7 +245,8 @@ details li{margin-bottom:6px}
   <div class="field"><label class="f">書類の種類 <span class="found" id="fType" hidden></span></label>
     <div class="types" id="types"></div><input id="inOther" class="other" placeholder="書類名（空いていれば「その他情報」）" autocomplete="off" hidden></div>
   <div class="field"><label class="f" for="inName">利用者名 <span class="found" id="fName" hidden></span></label>
-    <input id="inName" list="nameList" autocomplete="off" placeholder="山田花子"><datalist id="nameList"></datalist></div>
+    <input id="inName" list="nameList" autocomplete="off" placeholder="山田花子"><datalist id="nameList"></datalist>
+    <p class="hint" id="suggest" hidden>前に保存した <b id="suggestName"></b> さんと1文字ちがいます。同じ人なら <button class="linkbtn" type="button" id="useSuggest">この名前にする</button></p></div>
   <div class="field"><label class="f" for="inDate"><span id="dateLabel">作成年月日</span> <span class="found" id="fDate" hidden></span></label>
     <input id="inDate" type="date"></div>
   <div class="result">
@@ -314,7 +315,7 @@ details li{margin-bottom:6px}
 
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.4.4', APP_DATE = '2026-12-22';
+const APP_VERSION = '1.4.5', APP_DATE = '2026-12-22';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -790,6 +791,7 @@ $('#types').onclick = e => {
   updateName();
 };
 $('#inOther').addEventListener('input', updateName);
+$('#useSuggest').onclick = () => { $('#inName').value = $('#suggestName').textContent; $('#inName').dataset.touched = '1'; $('#suggest').hidden = true; updateName(); };
 showType();
 
 // match a misread name to one this device already knows (one or two letters off)
@@ -845,7 +847,9 @@ async function startRead(){
     if (token !== readToken) return;
     reading = false; onProg = null; readIdx = at; drawPages();
     let note = '';
-    if (found.name){ const k = knownMatch(found.name); if (k && k !== found.name){ note = `（「${found.name}」と読めたので、覚えている名前に合わせました）`; found.name = k; } }
+    // a remembered name that is one letter off is only offered, never put in by itself: it may be another person (山田花子／山田春子)
+    $('#suggest').hidden = true;
+    if (found.name){ const k = knownMatch(found.name); if (k && k !== found.name){ $('#suggestName').textContent = k; $('#suggest').hidden = false; note = '（よく似た名前があります。下で確かめてください）'; } }
     lastRows = found.rows; docType = found.type; showType();
     if (found.detected && !typeTouched){ const t = $('#fType'); t.hidden = false; t.className = 'found'; t.textContent = '自動'; }
     let fb = false; if (!found.date && docType === 'other'){ found.date = today(); fb = true; }
@@ -954,6 +958,7 @@ function resetAll(){
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function clearWork(){
+  $('#suggest').hidden = true;
   readToken++; reading = false; moreComing = false; pages.length = 0; readIdx = -1; origPdf = null;
   $('#inName').value = ''; $('#inDate').value = ''; delete $('#inName').dataset.touched; delete $('#inDate').dataset.touched;
   $('#fName').hidden = $('#fDate').hidden = $('#fType').hidden = true;
