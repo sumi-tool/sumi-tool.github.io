@@ -103,6 +103,7 @@ label.f{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--ink2
 .types{display:flex;flex-wrap:wrap;gap:8px}
 .types button{border:1px solid var(--hair);background:var(--bg);border-radius:99px;padding:8px 14px;font-size:.86rem;color:var(--ink2)}
 .types button.on{background:var(--ink);color:#f5f2ed;border-color:var(--ink)}
+.namesbtn{display:block;width:100%;margin-top:12px;font:inherit;font-size:.95rem;padding:12px;border-radius:14px;border:1.5px dashed var(--hair);background:transparent;color:var(--ink);text-align:center}
 .picks{margin-top:12px}
 .picks p{font-size:.74rem;color:var(--ink3);margin:0 0 6px;letter-spacing:.04em}
 .picks .types{max-height:300px;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:2px}
@@ -250,6 +251,7 @@ details li{margin-bottom:6px}
     <button class="pill" id="btnFile" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span><b>PDFを選ぶ</b><small>スキャン済みのファイル</small></span></button>
     <button class="pill" id="btnPic" type="button"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 15.5l-4.5-4.5L8 19.5"/></svg><span><b>写真から選ぶ</b><small>スマホで撮った写真も</small></span></button>
   </div>
+  <button class="namesbtn" id="btnNames" type="button">👤 名前の登録・直す（<span id="nameCount2">0</span>人）</button>
   <input id="inCam" type="file" accept="image/*" capture="environment" hidden>
   <input id="inPic" type="file" accept="image/*" multiple hidden>
   <input id="inFile" type="file" accept="application/pdf,image/*" multiple hidden>
@@ -348,7 +350,7 @@ details li{margin-bottom:6px}
 
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.5.4', APP_DATE = '2026-12-22';
+const APP_VERSION = '1.5.5', APP_DATE = '2026-12-22';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -1031,7 +1033,7 @@ function showPicks(){
 }
 $('#pickList').onclick = e => { const b = e.target.closest('button'); if (!b) return; $('#inName').value = b.dataset.n; $('#inName').dataset.touched = '1'; $('#suggest').hidden = true; tag('#fName', true); $('#fName').textContent = '選んだ名前'; updateName(); showPicks(); };
 $('#inName').addEventListener('input', showPicks);
-function showNames(){ showPicks(); const l = names(); $('#nameList').innerHTML = l.map(n => `<option value="${n.replace(/[&<>"]/g, '')}">`).join(''); $('#nameCount').textContent = l.length; }
+function showNames(){ showPicks(); const l = names(); $('#nameList').innerHTML = l.map(n => `<option value="${n.replace(/[&<>"]/g, '')}">`).join(''); $('#nameCount').textContent = l.length; $('#nameCount2').textContent = l.length; }
 // edit the remembered names: add, fix a misspelled one, delete
 const cleanName = v => (v || '').normalize('NFKC').replace(/[\s　_\/\\:*?"<>|]+/g, '').slice(0, 20);
 function saveNames(l){ localStorage.setItem(KEY, JSON.stringify(l.slice(0, 300))); showNames(); drawRows(); }
@@ -1052,6 +1054,7 @@ $('#btnBulk').onclick = () => {
   $('#inBulk').value = ''; $('#bulkCount').textContent = '0人'; $('#bulk').open = false;
   alert(`${fresh.length}人を追加しました` + (add.length > fresh.length ? `（${add.length - fresh.length}人はもう入っていました）` : ''));
 };
+$('#btnNames').onclick = () => $('#btnPickEdit').onclick();
 $('#btnPickEdit').onclick = () => { $('details.card').open = true; if ($('#nedit').hidden) $('#btnEditNames').click(); $('#nedit').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 $('#inNew').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addName(); } });
 $('#nrows').onclick = e => {
