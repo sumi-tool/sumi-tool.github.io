@@ -264,7 +264,7 @@ details li{margin-bottom:6px}
   <p class="label">Saved</p><p class="nm" id="doneName"></p>
   <p class="sub" id="doneSub">「ケアプラン保存」を選んでいれば、<b id="doneFolder"></b> のフォルダに入っています</p></div>
   <button class="go" id="btnNext" type="button">次の書類へ</button>
-  <div class="sub-btns"><button class="ghost" id="btnAgain" type="button">もう一度保存する</button></div>
+  <div class="sub-btns"><button class="ghost" id="btnAgain" type="button">もう一度保存する</button><button class="ghost" id="btnBack" type="button">戻って直す</button></div>
 </section>
 </div>
 
@@ -314,7 +314,7 @@ details li{margin-bottom:6px}
 
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.4.3', APP_DATE = '2026-12-21';
+const APP_VERSION = '1.4.4', APP_DATE = '2026-12-22';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -918,17 +918,19 @@ async function save(){
   const name = fileName(); if (!name) return;
   const file = new File([origPdf ? origPdf : makePdf(pages.map(rotated))], name, { type: 'application/pdf' });
   lastFile = file;
-  const ok = await deliver(file);
-  if (!ok) return;
+  // iPad often reports "cancelled" even when a shortcut such as ケアプラン保存 took the file, so whatever the share
+  // screen says, the work is put away; 「戻って直す」 brings it back and 「もう一度保存する」 sends the same file again
+  await deliver(file);
   remember($('#inName').value.normalize('NFKC').replace(/[\s　]+/g, ''));
-  clearWork(); // saved: the pages and the name go away at once (the saved file is kept only for 「もう一度保存する」)
+  undo = { pages: pages.slice(), name: $('#inName').value, date: $('#inDate').value, docType, typeTouched, other: $('#inOther').value, lastRows, origPdf, readIdx };
+  clearWork();
   showSetup(); $('#doneName').textContent = name; $('#doneFolder').textContent = name.split('_')[0];
   $('#sDone').hidden = false; setStep(3);
 }
 async function deliver(file){
   if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer: coarse)').matches){
     try { await navigator.share({ files: [file] }); return true; }
-    catch (e) { if (e && e.name === 'AbortError') return false; }
+    catch (e) { if (e && (e.name === 'AbortError' || e.name === 'NotAllowedError')) return false; }
   }
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -936,11 +938,19 @@ async function deliver(file){
 }
 $('#btnSave').onclick = save;
 $('#btnAgain').onclick = () => { if (lastFile) deliver(lastFile); };
+let undo = null;
+$('#btnBack').onclick = () => {
+  if (!undo) return; const u = undo; undo = null;
+  pages.push(...u.pages); readIdx = u.readIdx; origPdf = u.origPdf; lastRows = u.lastRows; docType = u.docType; typeTouched = u.typeTouched;
+  $('#inName').value = u.name; $('#inDate').value = u.date; $('#inName').dataset.touched = $('#inDate').dataset.touched = '1'; $('#inOther').value = u.other;
+  showType(); drawPages(); setStatus('ok', '保存する前にもどしました。直してから「保存する」を押してください');
+  $('#sDone').hidden = true; $('#sCheck').hidden = false; setStep(2); updateName();
+};
 $('#btnReread').onclick = () => { delete $('#inName').dataset.touched; delete $('#inDate').dataset.touched; startRead(); };
 $('#btnReset').onclick = () => resetAll();
 $('#btnNext').onclick = () => resetAll();
 function resetAll(){
-  clearWork(); lastFile = null; $('#sDone').hidden = true; setStep(1);
+  clearWork(); lastFile = null; undo = null; $('#sDone').hidden = true; setStep(1);
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function clearWork(){
