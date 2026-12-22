@@ -171,6 +171,8 @@ details li{margin-bottom:6px}
 .nedit .bulk .bbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
 .nedit .bulk .bbar span{font-size:.8rem;color:var(--ink3)}
 .nedit .bulk .bbar button{flex:none;font:inherit;font-size:.85rem;padding:8px 14px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:#f5f2ed}
+.nedit .photobtn{display:block;width:100%;margin:8px 0 6px;font:inherit;font-size:.95rem;padding:11px;border-radius:12px;border:1px solid var(--lime);background:var(--lime);color:var(--ink)}
+.nedit .phint{font-size:.78rem;color:var(--ink3);margin:0 0 4px;line-height:1.6}
 .nedit .empty{font-size:.85rem;color:var(--ink3);margin:4px 0}
 .links{text-align:center;margin:22px 0 6px;font-size:.85rem}
 .foot{text-align:center;font-family:var(--en);font-size:.7rem;letter-spacing:.12em;color:var(--ink3);margin:0}
@@ -310,7 +312,10 @@ details li{margin-bottom:6px}
   <div class="remember"><span>覚えている名前：<span id="nameCount">0</span>人</span><button class="ghost" id="btnEditNames" type="button">名前を追加・直す</button></div>
   <div class="nedit" id="nedit" hidden>
     <div class="add"><input id="inNew" type="text" placeholder="新しい名前（例：山田花子）" autocomplete="off"><button type="button" id="btnAddName">追加</button></div>
-    <details class="bulk" id="bulk"><summary>まとめて貼りつける（何人でも）</summary>
+    <details class="bulk" id="bulk" open><summary>まとめて貼りつける（何人でも）</summary>
+      <button type="button" class="photobtn" id="btnBulkPic">📷 一覧の写真から読み取る</button>
+      <input id="inBulkPic" type="file" accept="image/*" multiple hidden>
+      <p class="phint" id="bulkMsg">利用者一覧の紙やパソコン画面を撮った写真・スクショを選ぶと、名前を読み取って下に入れます。まちがいは直してから「まとめて追加」を押してください。</p>
       <textarea id="inBulk" placeholder="1行に1人ずつ。&#10;例：&#10;山田花子&#10;佐藤 美智子&#10;田中浩&#10;（メモやExcelからコピーして貼りつけてOK）"></textarea>
       <div class="bbar"><span id="bulkCount">0人</span><button type="button" id="btnBulk">まとめて追加</button></div>
     </details>
@@ -350,7 +355,7 @@ details li{margin-bottom:6px}
 
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.5.5', APP_DATE = '2026-12-22';
+const APP_VERSION = '1.6.0', APP_DATE = '2026-12-22';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -1045,13 +1050,54 @@ $('#btnEditNames').onclick = () => { const h = !$('#nedit').hidden; $('#nedit').
 function addName(){ const n = cleanName($('#inNew').value); if (n.length < 2){ alert('名前を2文字以上入れてください'); return; } const l = names().filter(x => x !== n); l.unshift(n); $('#inNew').value = ''; saveNames(l); }
 $('#btnAddName').onclick = addName;
 // paste many names at once: one per line (commas, 、 and tabs also split); spaces inside a name are dropped
+// names from a photo of a list (paper or screen): read on this iPad, one name per line, put in the box to check
+const NOT_NAME = /^(氏名|利用者|利用者名|利用者氏名|名前|フリガナ|ふりがな|住所|電話|番号|介護度|要介護|要支援|担当|備考|生年月日|性別|年齢|一覧|居宅|事業所|施設|在宅|合計|保険者|被保険者|認定|期間|有効|様|殿|さん)/;
+// one row of a list: 1 山田 花子 ヤマダハナコ 要介護1 臼杵市… → 山田花子 (a row with two columns gives two)
+const KANA = /^[ァ-ヺー・]+$/, PLACE = /^..+[市町村区郡]$|.市.|[都道府県市郡].*[町村区]|丁目|番地|要介|要支|介護|[0-9０-９]/;
+function namesInRow(r){
+  if (FURI.test(r)) return [];
+  const toks = r.replace(/(様|さん|殿)/g, ' ').split(/\s+/).map(t => t.replace(/[^一-鿿々〆ヶぁ-ゖァ-ヺー]/g, '')).filter(Boolean);
+  const out = []; let cur = '';
+  const end = () => { if (cur.length >= 2 && cur.length <= 7 && /[一-鿿]/.test(cur) && !NOT_NAME.test(cur)) out.push(cur); cur = ''; };
+  for (const raw of r.replace(/(様|さん|殿)/g, ' ').split(/\s+/)){
+    const t = raw.replace(/[^一-鿿々〆ヶぁ-ゖァ-ヺー]/g, '');
+    if (!t || PLACE.test(raw)){ end(); continue; }
+    if (KANA.test(t) && (t.length > 3 || !cur)){ end(); continue; } // furigana column
+    if (cur && /[一-鿿]/.test(cur) && cur.length + t.length <= 7 && (cur.length <= 3)) { cur += t; continue; } // 山田 花子, 吉田 トシ子
+    end(); if (/[一-鿿]/.test(t) || cur === '') cur = t;
+  }
+  end();
+  return out.slice(0, 3);
+}
+$('#btnBulkPic').onclick = () => { needOcr(); $('#inBulkPic').click(); };
+$('#inBulkPic').onchange = async e => {
+  const files = [...e.target.files]; e.target.value = ''; if (!files.length) return;
+  const btn = $('#btnBulkPic'); btn.disabled = true; const found = [];
+  try {
+    for (let k = 0; k < files.length; k++){
+      btn.textContent = `読み取り中… ${k + 1}/${files.length}枚（初回は少し時間がかかります）`;
+      let c = await loadImage(files[k]);
+      // a photo of paper: cut out the sheet and straighten it first (a screenshot has no paper edge and is read as it is)
+      try { const q = findPaper(c); if (q){ const w = warp(c, q); c.width = c.height = 0; c = w; } } catch (_) {}
+      const { rows } = await readPage(c, 1); c.width = c.height = 0;
+      for (const r of rows){
+        for (const nm of namesInRow(r)) if (!found.includes(nm)) found.push(nm);
+      }
+    }
+    const old = $('#inBulk').value.trim();
+    $('#inBulk').value = (old ? old + '\n' : '') + found.join('\n');
+    $('#inBulk').dispatchEvent(new Event('input'));
+    $('#bulkMsg').textContent = found.length ? `${found.length}人読み取りました。まちがいや名前でないものは直したり消したりしてから「まとめて追加」を押してください。` : '名前を読み取れませんでした。明るい所で、まっすぐ大きめに撮ってみてください。';
+  } catch (err) { $('#bulkMsg').textContent = '読み取れませんでした：' + (err.message || err); }
+  btn.disabled = false; btn.textContent = '📷 一覧の写真から読み取る';
+};
 const bulkList = () => [...new Set($('#inBulk').value.split(/[\n\r,，、\t]+/).map(cleanName).filter(n => n.length >= 2))];
 $('#inBulk').addEventListener('input', () => { $('#bulkCount').textContent = bulkList().length + '人'; });
 $('#btnBulk').onclick = () => {
   const add = bulkList(); if (!add.length){ alert('名前を1行に1人ずつ貼りつけてください'); return; }
   const old = names(), fresh = add.filter(n => !old.includes(n));
   saveNames([...add, ...old.filter(n => !add.includes(n))]);
-  $('#inBulk').value = ''; $('#bulkCount').textContent = '0人'; $('#bulk').open = false;
+  $('#inBulk').value = ''; $('#bulkCount').textContent = '0人'; 
   alert(`${fresh.length}人を追加しました` + (add.length > fresh.length ? `（${add.length - fresh.length}人はもう入っていました）` : ''));
 };
 $('#btnNames').onclick = () => $('#btnPickEdit').onclick();
