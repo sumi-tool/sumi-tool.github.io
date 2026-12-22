@@ -164,6 +164,12 @@ details li{margin-bottom:6px}
 .nedit .row{display:flex;align-items:center;gap:6px;padding:7px 0;border-top:1px solid var(--hair)}
 .nedit .row span{flex:1;min-width:0;font-size:1rem;overflow-wrap:anywhere}
 .nedit .row button.del{color:#b3261e}
+.nedit .bulk{margin:0 0 12px}
+.nedit .bulk summary{font-size:.85rem;color:var(--ink2,#555);cursor:pointer;padding:4px 0}
+.nedit .bulk textarea{width:100%;box-sizing:border-box;min-height:150px;font:inherit;font-size:1rem;padding:10px 12px;border:1px solid var(--hair);border-radius:10px;background:#fff;color:var(--ink);margin-top:6px}
+.nedit .bulk .bbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px}
+.nedit .bulk .bbar span{font-size:.8rem;color:var(--ink3)}
+.nedit .bulk .bbar button{flex:none;font:inherit;font-size:.85rem;padding:8px 14px;border-radius:10px;border:1px solid var(--ink);background:var(--ink);color:#f5f2ed}
 .nedit .empty{font-size:.85rem;color:var(--ink3);margin:4px 0}
 .links{text-align:center;margin:22px 0 6px;font-size:.85rem}
 .foot{text-align:center;font-family:var(--en);font-size:.7rem;letter-spacing:.12em;color:var(--ink3);margin:0}
@@ -302,6 +308,10 @@ details li{margin-bottom:6px}
   <div class="remember"><span>覚えている名前：<span id="nameCount">0</span>人</span><button class="ghost" id="btnEditNames" type="button">名前を追加・直す</button></div>
   <div class="nedit" id="nedit" hidden>
     <div class="add"><input id="inNew" type="text" placeholder="新しい名前（例：山田花子）" autocomplete="off"><button type="button" id="btnAddName">追加</button></div>
+    <details class="bulk" id="bulk"><summary>まとめて貼りつける（何人でも）</summary>
+      <textarea id="inBulk" placeholder="1行に1人ずつ。&#10;例：&#10;山田花子&#10;佐藤 美智子&#10;田中浩&#10;（メモやExcelからコピーして貼りつけてOK）"></textarea>
+      <div class="bbar"><span id="bulkCount">0人</span><button type="button" id="btnBulk">まとめて追加</button></div>
+    </details>
     <div id="nrows"></div>
     <p style="text-align:right;margin:10px 0 0"><button class="ghost" id="btnForget" type="button">覚えた名前を全部消す</button></p>
   </div>
@@ -338,7 +348,7 @@ details li{margin-bottom:6px}
 
 <script src="../shared/fix-text.js"></script>
 <script>
-const APP_VERSION = '1.5.3', APP_DATE = '2026-12-22';
+const APP_VERSION = '1.5.4', APP_DATE = '2026-12-22';
 const $ = s => document.querySelector(s);
 $('#ver').textContent = `NAMAE SCAN  v${APP_VERSION}`;
 function setStep(n){ [...$('#steps').children].forEach((d, i) => { d.className = i + 1 === n ? 'on' : i + 1 < n ? 'past' : ''; }); $('#cols').classList.toggle('two', n > 1); }
@@ -1032,6 +1042,16 @@ function drawRows(){
 $('#btnEditNames').onclick = () => { const h = !$('#nedit').hidden; $('#nedit').hidden = h; $('#btnEditNames').textContent = h ? '名前を追加・直す' : 'とじる'; if (!h) drawRows(); };
 function addName(){ const n = cleanName($('#inNew').value); if (n.length < 2){ alert('名前を2文字以上入れてください'); return; } const l = names().filter(x => x !== n); l.unshift(n); $('#inNew').value = ''; saveNames(l); }
 $('#btnAddName').onclick = addName;
+// paste many names at once: one per line (commas, 、 and tabs also split); spaces inside a name are dropped
+const bulkList = () => [...new Set($('#inBulk').value.split(/[\n\r,，、\t]+/).map(cleanName).filter(n => n.length >= 2))];
+$('#inBulk').addEventListener('input', () => { $('#bulkCount').textContent = bulkList().length + '人'; });
+$('#btnBulk').onclick = () => {
+  const add = bulkList(); if (!add.length){ alert('名前を1行に1人ずつ貼りつけてください'); return; }
+  const old = names(), fresh = add.filter(n => !old.includes(n));
+  saveNames([...add, ...old.filter(n => !add.includes(n))]);
+  $('#inBulk').value = ''; $('#bulkCount').textContent = '0人'; $('#bulk').open = false;
+  alert(`${fresh.length}人を追加しました` + (add.length > fresh.length ? `（${add.length - fresh.length}人はもう入っていました）` : ''));
+};
 $('#btnPickEdit').onclick = () => { $('details.card').open = true; if ($('#nedit').hidden) $('#btnEditNames').click(); $('#nedit').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
 $('#inNew').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); addName(); } });
 $('#nrows').onclick = e => {
